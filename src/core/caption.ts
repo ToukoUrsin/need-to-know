@@ -264,7 +264,7 @@ function locate(text: string, name: string, approx: number): [number, number] | 
   return i >= 0 ? [i, i + name.length] : null
 }
 
-const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:with)?in|at|on|near|nr\.?|by|from|beside|along|above|below|behind|outside|off|bei|im|am|an|in der|près de|à|au|dans|presso|cerca de|u|v|w)?\s*(?:the\s+)?$/i
+const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|somewhere)\s+)?(?:(?:with)?in|inside|at|on|near|nr\.?|by|from|beside|along|above|below|beneath|under|behind|outside|off|around|opposite|next\s+to|close\s+to|bei|im|am|an|in der|près de|à|au|dans|presso|cerca de|u|v|w)?\s*(?:the\s+)?$/i
 
 // "just past", "a few steps off", "a short walk from", "200 m from": distance words left dangling once the place is gone.
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+steps|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
@@ -280,6 +280,11 @@ function trimLead(head: string): string {
 
 const FACILITY_TAIL = /^\s+(?:(?:main|north|south|east|west|old|new|upper|lower)\s+)?(?:library|campus|parking(?:\s+lot)?|car\s+park|entrance|gate|boardwalk|trailhead|visitor\s+cent(?:er|re)|building|dam|bridge|outlet|inlet|shore|loop|overlook|lookout|grounds|river|creek|brook|stream|pond|lake)(?=\s*(?:[,.;:!?)]|$))/i
 
+// a plain feature word after the name goes with it ("the Max Patch summit", "the Kiutaköngäs rapids on the Karhunkierros trail")
+const FEATURE_TAIL = /^\s+(?:(?:upper|lower|north|south|east|west|main|old)\s+)?(?:summit|rapids|falls|trail|trails|path|area|road|loop|side|shore|section|campground|meadow|bog|fen|marsh|swamp|slope|ridge|peak|valley|junction|crossing|overlook|lookout|trailhead|parking(?:\s+lot)?|boardwalk|wetlands?|woods|preserve|reserve|property|tract|unit|site)\b(?:\s+(?:area|trail|loop|lot|side|edge|section))?/
+// "Amherst MA" or "Amherst, MA": the state code that came with a removed town
+const STATE_TAIL = new RegExp('^,?\\s+(?:' + US_STATES + ')\\b(?=\\s*(?:[,.;:!?)]|$))')
+
 /** Remove flagged spans (and the little word before them, such as "at the") and add the coarse area once. */
 export function rewrite(text: string, flags: Flag[], admin: Admin): string {
   if (!flags.length) return text
@@ -292,14 +297,19 @@ export function rewrite(text: string, flags: Flag[], admin: Admin): string {
     out += head
     last = f.end
     // a plain facility word left at the end of the clause goes with the place ("... University library.")
-    const ft = text.slice(f.end).match(FACILITY_TAIL)
+    const ft = text.slice(f.end).match(FACILITY_TAIL) ?? text.slice(f.end).match(FEATURE_TAIL)
     if (ft) last += ft[0].length
+    const st = text.slice(last).match(STATE_TAIL)
+    if (st) last += st[0].length
   }
   out += text.slice(last)
   out = out.replace(/\s+([,.;:)])/g, '$1').replace(/\(\s*\)/g, '').replace(/([.;:!?])\s*[,;:]+/g, '$1').replace(/([.!?])\s+([a-z])/g, (_m, p: string, c: string) => p + ' ' + c.toUpperCase()).replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '').trim()
   // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.
   const broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Okres|Municipality)\b/i.test(n))
   const area = broad.slice(0, 2).join(', ')
-  if (area && !admin.names.some(n => norm(out).includes(norm(n)))) out = out ? `${out} (${area})` : area
+  if (area && !admin.names.some(n => norm(out).includes(norm(n)))) {
+    const end = out.match(/[.!?]$/)
+    out = !out ? area : end ? `${out.slice(0, -1)} (${area})${end[0]}` : `${out} (${area})`
+  }
   return out
 }

@@ -66,6 +66,7 @@ export function Posted() {
   const [proofMsg, setProofMsg] = useState('')
   const [askSignIn, setAskSignIn] = useState(false)
   const [saved, setSaved] = useState('')
+  const [note, setNote] = useState('')
   const run = useRef(0)
 
   useEffect(() => {
@@ -78,13 +79,17 @@ export function Posted() {
     if (target && 'login' in target && !/^\d+$/.test(target.login)) history.replaceState(null, '', '/posted?u=' + encodeURIComponent(target.login))
     if (!target) { setErr('Write an iNaturalist username, or paste a link to a profile or an observation.'); return }
     const me = ++run.current
-    setErr(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setCells([0, 0])
+    setErr(''); setNote(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setCells([0, 0])
     const t0 = performance.now()
     try {
       setPhase('user')
       let login = 'login' in target ? target.login : ''
       // an observation link stands for its observer: the whole account is checked, as with a username
-      if ('obs' in target) login = (await getObservation(target.obs)).login
+      if ('obs' in target) {
+        const o = await getObservation(target.obs)
+        login = o.login
+        if (!o.obs) setNote('That observation shows its location openly, so it has nothing hidden to give away. Checking the rest of ' + o.login + '\'s account instead.')
+      }
       const u = await getUser(login)
       if (me !== run.current) return
       setWho(u)
@@ -189,6 +194,7 @@ export function Posted() {
             <span class="hint">Reads only public data. Nothing is posted to iNaturalist. Or <a href="#" onClick={e => { e.preventDefault(); tryDemo() }}>try a demo account</a>.</span>
           </form>
           {err && <p class="err" role="alert">{err}</p>}
+          {note && !err && <p class="hint" role="status">{note}</p>}
 
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>

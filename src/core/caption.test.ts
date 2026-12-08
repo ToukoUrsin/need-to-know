@@ -62,6 +62,6 @@ describe('whole names and what is left after the rewrite', () => {
   ]
   const run = (text: string) => { const flags = scanCaption({ text, ...at, places, admin }); return { flags: flags.map(f => f.text), clean: rewrite(text, flags, admin) } }
   it('takes the whole capitalised name', () => expect(run('Pitcher plants along the Sudbury River, June 2026.').flags).toEqual(['Sudbury River']))
-  it('leaves no fragment behind', () => expect(run('Pitcher plants along the Sudbury River, June 2026.').clean).toBe('Pitcher plants, June 2026. (Massachusetts)'))
-  it('drops a facility word left at the end of the clause', () => expect(run('Pitcher plants behind the Framingham State University library.').clean).toBe('Pitcher plants. (Massachusetts)'))
+  it('leaves no fragment behind', () => expect(run('Pitcher plants along the Sudbury River, June 2026.').clean).toBe('Pitcher plants, June 2026 (Massachusetts).'))
+  it('drops a facility word left at the end of the clause', () => expect(run('Pitcher plants behind the Framingham State University library.').clean).toBe('Pitcher plants (Massachusetts).'))
 })

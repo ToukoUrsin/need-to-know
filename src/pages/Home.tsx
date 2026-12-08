@@ -129,9 +129,9 @@ export function Home() {
           </label>
           {err && <p class="err" role="alert">{err}</p>}
 
-          {!point || (photo && !photo.gps) ? (
-            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); if (c) locate(c.lat, c.lon); else setErr('Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
-              <span class="label">Where it was taken</span>
+          {!photo || !photo.gps ? (
+            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); if (c) { setErr(''); locate(c.lat, c.lon) } else setErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
+              <span class="label">{point && !photo ? 'Or type where your photo was taken' : 'Where it was taken'}</span>
               <div class="coord" style={{ gridTemplateColumns: '1fr auto' }}>
                 <input inputMode="decimal" placeholder="35.8993, -79.0336" value={coordText} onInput={e => setCoordText((e.target as HTMLInputElement).value)} aria-label="Latitude, longitude" />
                 <button class="btn ghost">Set</button>
