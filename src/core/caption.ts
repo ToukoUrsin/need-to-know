@@ -144,17 +144,17 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const ntext = norm(text)
   const seen = new Set<string>()
   const cands = places
-    .map(p => ({ p, name: p.name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim() }))
+    .map(p => ({ p, name: p.name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim(), d: distanceKm(lat, lon, p) }))
     .filter(c => c.name.length >= 4 && !GENERIC.has(norm(c.name)) && !speciesWords.has(norm(c.name)))
-    .sort((a, b) => b.name.length - a.name.length)
+    // longest name first; of places sharing a name, the nearest one explains the flag
+    .sort((a, b) => b.name.length - a.name.length || a.d - b.d)
   // a name is coarse when any place carrying it is at least cell-sized (Wikipedia gives a point, OpenStreetMap the outline)
   const coarseNames = new Set(cands.filter(c => isCoarsePlace(c.p, cell)).map(c => norm(c.name)))
   const coarseMulti = [...coarseNames].filter(n => n.includes(' '))
   const isCoarseKnown = (phrase: string) => { const k = norm(phrase); return coarseNames.has(k) || coarseMulti.some(n => k.endsWith(' ' + n)) }
-  for (const { p, name } of cands) {
+  for (const { p, name, d } of cands) {
     const key = norm(name)
     if (seen.has(key)) continue
-    const d = distanceKm(lat, lon, p)
     if (d > 25) continue
     if (coarseNames.has(key) || isCoarseName(name, admin)) continue
     const oneWord = !key.includes(' ')
