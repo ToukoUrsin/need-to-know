@@ -1,0 +1,98 @@
+# Need to Know
+
+Check a rare-plant photo before you post it. Need to Know removes the location from the file, and it flags every word in your caption that leads to the spot.
+
+Live: https://need-to-know.amplify.app
+
+## The problem
+
+iNaturalist hides the exact location of species that poachers want, and photo sites can remove GPS from a file. Neither reads the caption. "Pitcher plants on the boardwalk at the north end of the cranberry bog" finds the plant as well as coordinates do.
+
+## What it does
+
+1. **The file.** Drop a JPEG. The GPS position and other location fields are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay.
+2. **The caption.** The app takes the 0.2° grid square around the photo, which is the same square the public map shows, about 20 by 15 km. It looks up every named place inside that square in OpenStreetMap and Wikipedia and flags caption words that name something smaller: a bog, a trail, a creek or a hamlet. County and state names stay. Each flag shows what the word is and how far it is from where you stood. One click rewrites the caption without the flagged words.
+3. **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
+4. **The private tag.** Save the find, and the public page shows only the square. The exact point is stored in a separate table that only you and the people you invite can read. Each invite link works once and expires after 14 days.
+
+The lookups send only the square, never your point.
+
+## Built on the new AWS Amplify
+
+- Hosting with **preview and production environments**. Every change went to a preview URL first.
+- **Managed Postgres** with migrations in `migrations/`, applied by `aws amplifygen3 deploy`.
+- **Sign-in** with email and password.
+- The **Data API**, protected by **row level security**.
+
+A find has two halves:
+
+- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there.
+- `find_secrets` holds the point and the original caption. Policies give it to the owner and to invited viewers. The anonymous role has no grant on it at all.
+
+An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
+
+Every find page has an "Ask the database as a stranger" button. It sends the real query without a session and shows the answer: HTTP 401, code 42501.
+
+## Evidence
+
+Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
+
+**Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). A separate rater, who never saw the tool's output, marked the words in each title and description that lead to the spot.
+
+| | Photos that still lead to the spot | 95% interval |
+|---|---|---|
+| As posted (page coordinates) | 135 of 135 | |
+| GPS removed | 58 (43%) | 36.3–52.6% |
+| GPS removed and caption rewritten | 22 (16.3%) | 11.1–23.7% |
+
+The tool flags 69% of the words the rater marked. 48.3% of its flags are words the rater marked. 17 of the 77 harmless captions get at least one flag. It misses names that OpenStreetMap does not tag as places, such as research stations, museums and state capitols.
+
+On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
+
+**Access (the Amplify feature, with and without).** `scripts/access-probe.ts` signs up an owner, an invited viewer and a stranger, saves a find, and makes 10 attempts to read the point, list invites or change the find without an invite.
+
+| | Attempts that got something | Owner reads the point | Viewer reads the point |
+|---|---|---|---|
+| Row level security on (Amplify cloud preview and local stack) | 0 of 10 | yes | yes |
+| Same tables and grants, RLS off (Amplify local stack) | 7 of 10 | yes | yes |
+
+The 3 attempts that fail in both runs are the signed-out ones, because the anonymous role has no grant on those tables.
+
+## Run it
+
+```
+npm ci
+aws amplifygen3 local run          # local backend (Postgres, auth, Data API) + Vite dev server
+npx tsx scripts/access-probe.ts http://localhost:3001 hpk_v1.local local   # the access test
+npx tsx eval/run.ts <cases.json> <out.json>                               # the caption scan over a case file
+```
+
+Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env production`.
+
+## Layout
+
+- `src/core/jpeg.ts` cuts location segments out of a JPEG without touching the image data.
+- `src/core/gazetteer.ts` fetches the place names in one grid cell from OpenStreetMap (Overpass), Wikipedia (GeoSearch) and Nominatim.
+- `src/core/caption.ts` holds the flag rules and the rewrite. They are deterministic, with no model in the path.
+- `src/core/sensitivity.ts` runs the iNaturalist geoprivacy lookup and the watchlist.
+- `migrations/` holds the schema and the policies.
+- `scripts/access-probe.ts` is the with/without access test.
+- `eval/run.ts` is the caption benchmark runner.
+
+## Data and licences
+
+- Place names © OpenStreetMap contributors (ODbL) and Wikipedia (CC BY-SA).
+- Area names come from Nominatim.
+- Species status comes from the iNaturalist API.
+- Evaluation photos are Wikimedia Commons files under their own licences. They are referenced by title and are not redistributed.
+- Fonts: Archivo and Martian Mono (SIL OFL).
+
+## Limits
+
+- Only JPEG files can be cleaned without re-encoding.
+- Place names that appear in neither OpenStreetMap nor Wikipedia are not flagged. Neither is a description with no name, such as "the third pool past the gate".
+- The rules were written for English captions.
+
+MIT licence.
+
+Built by Touko Ursin with AI agents (Claude)

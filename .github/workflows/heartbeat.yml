@@ -1,0 +1,23 @@
+# The free-plan backend pauses after 7 idle days. One write a day keeps it awake.
+name: heartbeat
+on:
+  schedule: [{ cron: '17 6 * * *' }]
+  workflow_dispatch: {}
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Touch the heartbeat row
+        env:
+          KEY: ${{ secrets.NTK_PUBLISHABLE_KEY }}
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o out.json -w '%{http_code}' -m 30 -X POST -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' https://need-to-know.backend.amplify.app/rest/rpc/beat)
+            cat out.json; echo " -> $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 60
+          done
+          exit 1
+      - name: Check the site answers
+        run: curl -sf -m 30 -o /dev/null https://need-to-know.amplify.app/

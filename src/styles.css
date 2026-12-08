@@ -238,7 +238,14 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .dots .cells { display: flex; flex-wrap: wrap; gap: 3px; }
 .dots .cells i { width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--rule); }
 .dots .cells i.leak { background: var(--tape); }
+.dots .cells.many { display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); gap: 2px; }
+.dots .cells.many i { width: auto; height: auto; aspect-ratio: 1; border-radius: 1px; }
 .dots .count { font-family: var(--mono); font-size: 0.85rem; text-align: right; }
+.probe { width: 100%; border-collapse: collapse; font-size: var(--step--1); align-self: start; }
+.probe th { text-align: left; font-weight: 650; padding: 0 0.6rem 0.5rem 0; border-bottom: 1.5px solid var(--ink); }
+.probe td { padding: 0.45rem 0.6rem 0.45rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.probe td.mono { font-family: var(--mono); font-size: 0.75rem; white-space: nowrap; }
+.probe td.bad { color: var(--tape-ink); font-weight: 650; }
 .fine { font-size: 0.8rem; color: var(--ink-3); max-width: 70ch; }
 
 .cellmap { width: 100%; height: auto; background: var(--sheet); border-radius: 10px; }

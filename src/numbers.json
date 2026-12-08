@@ -1,8 +1,118 @@
 {
- "set": "dev",
- "n": 37,
- "asPublished": 25,
- "afterStrip": 15,
- "afterNtk": 0,
- "note": "development set; held-out numbers pending"
+ "set": "heldout",
+ "n": 135,
+ "asPublished": 135,
+ "afterStrip": 58,
+ "afterNtk": 22,
+ "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen and labelled by a separate rater. 95% interval for \"GPS removed and caption flagged\": 11–24%.",
+ "heldout": {
+  "what": "Wikimedia Commons photos of species iNaturalist obscures, with page coordinates; collected and labelled blind after the caption rules were frozen",
+  "rulesSha1": "da5ff2c07f",
+  "n": 135,
+  "asPublished": 135,
+  "afterStrip": 58,
+  "afterNtk": 22,
+  "afterStripPct": 43,
+  "afterNtkPct": 16.3,
+  "ci95": {
+   "afterStripPct": [
+    36.3,
+    52.6
+   ],
+   "afterNtkPct": [
+    11.1,
+    23.7
+   ],
+   "phraseRecallPct": [
+    57.7,
+    80.6
+   ],
+   "flagPrecisionPct": [
+    39.6,
+    57.8
+   ]
+  },
+  "leakingCaptionsFullyCleaned": 36,
+  "phraseRecallPct": 69,
+  "flagPrecisionPct": 48.3,
+  "cleanCaptions": 77,
+  "cleanCaptionsWithAFlag": 17,
+  "bootstrap": "10,000 resamples of cases, seeded"
+ },
+ "dev": {
+  "n": 37,
+  "asPublished": 25,
+  "afterStrip": 15,
+  "afterNtk": 0,
+  "note": "the set the rules were tuned on"
+ },
+ "sponsorFeature": {
+  "feature": "Amplify managed Postgres row level security on the Data API",
+  "script": "scripts/access-probe.ts",
+  "attempts": 10,
+  "withRls": {
+   "leaked": 0,
+   "ownerReads": true,
+   "viewerReads": true,
+   "cloudPreviewLeaked": 0
+  },
+  "withoutRls": {
+   "leaked": 7,
+   "ownerReads": true,
+   "viewerReads": true,
+   "note": "same tables and grants on the Amplify local stack, RLS disabled"
+  },
+  "rows": [
+   {
+    "attempt": "signed out: read the point",
+    "withRls": "401 42501",
+    "withoutRls": "401 42501"
+   },
+   {
+    "attempt": "signed out: list invite links",
+    "withRls": "401 42501",
+    "withoutRls": "401 42501"
+   },
+   {
+    "attempt": "signed out: list viewers",
+    "withRls": "401 42501",
+    "withoutRls": "401 42501"
+   },
+   {
+    "attempt": "stranger: read the point",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   },
+   {
+    "attempt": "stranger: read every point",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   },
+   {
+    "attempt": "stranger: read the original caption",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   },
+   {
+    "attempt": "stranger: list invite links",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   },
+   {
+    "attempt": "stranger: list viewers",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   },
+   {
+    "attempt": "stranger: delete the point",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   },
+   {
+    "attempt": "stranger: rewrite the public caption",
+    "withRls": "200 no rows",
+    "withoutRls": "leaked"
+   }
+  ]
+ }
 }

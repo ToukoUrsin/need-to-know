@@ -88,7 +88,7 @@ function Invites(p: { id: string }) {
   const [viewers, setViewers] = useState<number>(0); const [err, setErr] = useState('')
   const load = () => {
     backend.from('find_invites').select('token,label,uses_left,expires_at').eq('find_id', p.id).order('created_at', { ascending: false }).then(({ data }) => setLinks((data as any) ?? []))
-    backend.from('find_viewers').select('viewer_id', { count: 'exact', head: true }).eq('find_id', p.id).then(({ count }) => setViewers(count ?? 0))
+    backend.from('find_viewers').select('viewer_id').eq('find_id', p.id).then(({ data }) => setViewers(((data as any[]) ?? []).length))
   }
   useEffect(load, [p.id])
   async function make(e: Event) {
