@@ -1,0 +1,211 @@
+// Caption scan: find the words in a caption that are more precise than the public grid cell.
+// Pure and deterministic: the same caption, point and gazetteer always give the same flags.
+import { Cell, cellOf, cellSizeKm, km } from './geo'
+
+export interface Place {
+  name: string
+  lat: number
+  lon: number
+  /** bounding box [south, west, north, east] when the place is an area or a line */
+  bbox?: [number, number, number, number]
+  kind: string      // e.g. nature_reserve, wetland, stream, path, hamlet, wikipedia
+  source: 'osm' | 'wikipedia'
+}
+
+export interface Admin { names: string[] }   // county, state, country... names that are coarser than the cell
+
+export type Reason = 'coordinates' | 'grid-ref' | 'named-place' | 'named-feature' | 'near-place'
+
+export interface Flag {
+  start: number
+  end: number
+  text: string
+  reason: Reason
+  /** plain words for the photographer */
+  why: string
+  km?: number
+  severity: 'high' | 'medium'
+}
+
+// Feature words: a capitalised name next to one of these is a site, not a region.
+const FEATURE_AFTER = [
+  'Trail', 'Trailhead', 'Bog', 'Fen', 'Marsh', 'Swamp', 'Mire', 'Moss', 'Run', 'Creek', 'Brook', 'Stream', 'Branch', 'Fork', 'Spring', 'Springs',
+  'Lake', 'Pond', 'Pool', 'Tarn', 'Loch', 'Lough', 'Reservoir', 'Cove', 'Canyon', 'Gulch', 'Gorge', 'Hollow', 'Glen', 'Dale', 'Valley', 'Ravine',
+  'Natural Area', 'Natural Site', 'Nature Reserve', 'Nature Preserve', 'Reserve', 'Preserve', 'Sanctuary', 'Refuge', 'Wildlife Area', 'Wildlife Management Area',
+  'State Park', 'Park', 'Garden Bog', 'Heath', 'Barrens', 'Prairie', 'Meadow', 'Meadows', 'Savanna', 'Glade', 'Glades', 'Bald', 'Knob',
+  'Mountain', 'Mtn', 'Mount', 'Peak', 'Hill', 'Ridge', 'Bluff', 'Bluffs', 'Cliff', 'Cliffs', 'Rock', 'Rocks', 'Crag', 'Tor', 'Butte', 'Mesa', 'Pass', 'Gap', 'Notch', 'Saddle',
+  'Head', 'Headland', 'Point', 'Beach', 'Dunes', 'Island', 'Isle', 'Key', 'Bay', 'Inlet', 'Falls', 'Cascade', 'Wood', 'Woods', 'Forest Preserve', 'Copse', 'Common',
+  'Road', 'Rd', 'Lane', 'Highway', 'Quarry', 'Mine', 'Farm', 'Ranch', 'Campground', 'Overlook', 'Lookout', 'Down', 'Downs', 'Moor', 'Wetland', 'Wetlands',
+  // German, French, Dutch, Czech, Nordic (Commons captions are often not English)
+  'Moor', 'Ried', 'See', 'Weiher', 'Bach', 'Tal', 'Berg', 'Wald', 'Heide', 'Wiese', 'Rain',
+]
+const FEATURE_BEFORE = [
+  'Lake', 'Mount', 'Mt', 'Mt.', 'Isle of', 'Loch', 'Lough', 'Glen', 'Lac', 'Lac de', 'Mont', 'Monte', 'Bois de', 'Forêt de', 'Marais de', 'Tourbière de',
+  'Naturschutzgebiet', 'NSG', 'Réserve naturelle de', 'Réserve naturelle', 'Parc', 'Parco', 'Riserva', 'Reserva', 'Naturreservat', 'Luonnonsuojelualue',
+  'přírodní rezervace', 'PR', 'PP', 'NPR', 'NPP', 'Natura 2000',
+]
+// Area words that are coarser than a 0.2 degree cell (about 20 x 15 km) almost everywhere.
+const COARSE_WORDS = /\b(County|Co\.|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians)\b/
+
+const GENERIC = new Set(['the', 'park', 'lake', 'creek', 'bog', 'trail', 'mount', 'spring', 'springs', 'mill', 'wood', 'woods', 'point', 'beach', 'island', 'meadow', 'garden',
+  'botanical garden', 'state park', 'nature reserve', 'reserve', 'preserve', 'forest', 'river', 'valley', 'hill', 'road', 'church', 'school', 'farm', 'station', 'center', 'centre',
+  'north', 'south', 'east', 'west', 'upper', 'lower', 'little', 'big', 'great', 'new', 'old', 'saint', 'st', 'san', 'santa', 'fort', 'camp', 'lodge', 'cemetery'])
+
+const STOP_CAPS = new Set(['The', 'A', 'An', 'This', 'That', 'These', 'Those', 'In', 'On', 'At', 'Near', 'By', 'From', 'Of', 'And', 'Or', 'With', 'My', 'Our', 'Its', 'It',
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+  'Jan', 'Feb', 'Mar', 'Apr', 'Jun', 'Jul', 'Aug', 'Sep', 'Sept', 'Oct', 'Nov', 'Dec', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+  'Spring', 'Summer', 'Autumn', 'Fall', 'Winter', 'Flower', 'Flowers', 'Plant', 'Plants', 'Orchid', 'Orchids', 'Photo', 'Photograph', 'Image', 'Picture', 'Taken', 'Seen', 'Found',
+  'Bloom', 'Blooming', 'Flowering', 'Habitat', 'Wild', 'Native', 'Rare', 'Endangered', 'Threatened', 'Iphone', 'IPhone', 'Canon', 'Nikon', 'Sony', 'Day', 'Morning', 'Evening', 'Dawn', 'Dusk'])
+
+const WORD = "[A-ZÀ-ÖØ-Þ][\\p{L}'’.\\-]*"
+
+function norm(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
+}
+
+function escapeRe(s: string): string { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
+
+/** Distance from a point to a place: 0 inside its box, else to the nearest edge of the box (or to its point). */
+export function distanceKm(lat: number, lon: number, p: Place): number {
+  if (!p.bbox) return km(lat, lon, p.lat, p.lon)
+  const [s, w, n, e] = p.bbox
+  const clat = Math.min(Math.max(lat, s), n), clon = Math.min(Math.max(lon, w), e)
+  return km(lat, lon, clat, clon)
+}
+
+/** A place is coarse (safe to name) when its box is at least as large as the public cell in both directions. */
+export function isCoarsePlace(p: Place, cell: Cell): boolean {
+  if (!p.bbox) return false
+  const [s, w, n, e] = p.bbox
+  const size = cellSizeKm(cell)
+  const ns = km(s, (w + e) / 2, n, (w + e) / 2), ew = km((s + n) / 2, w, (s + n) / 2, e)
+  return ns * ew >= size.ns * size.ew * 0.8 && Math.min(ns, ew) >= Math.min(size.ns, size.ew) * 0.6
+}
+
+function overlaps(flags: Flag[], s: number, e: number): boolean { return flags.some(f => s < f.end && e > f.start) }
+
+function isCoarseName(name: string, admin: Admin): boolean {
+  const n = norm(name)
+  if (COARSE_WORDS.test(name)) return true
+  return admin.names.some(a => { const x = norm(a); return x.length > 2 && (n === x || n === x.replace(/ county$/, '') || x.startsWith(n + ' ')) })
+}
+
+export interface ScanInput { text: string; lat: number; lon: number; places: Place[]; admin: Admin; species?: string[] }
+
+export function scanCaption(inp: ScanInput): Flag[] {
+  const { text, lat, lon, places, admin } = inp
+  const cell = cellOf(lat, lon)
+  const flags: Flag[] = []
+  const speciesWords = new Set((inp.species ?? []).flatMap(s => norm(s).split(' ')).filter(w => w.length > 2))
+
+  // 1. Coordinates written out in the text.
+  const coordRes: Array<[RegExp, Reason, string]> = [
+    [/-?\d{1,3}\.\d{3,}\s*°?\s*[NS]?\s*[,;/ ]\s*-?\d{1,3}\.\d{3,}\s*°?\s*[EW]?/g, 'coordinates', 'GPS coordinates written in the caption'],
+    [/\d{1,3}\s*°\s*\d{1,2}\s*['′]\s*(\d{1,2}(\.\d+)?\s*["″]\s*)?[NSEW]?/g, 'coordinates', 'coordinates in degrees and minutes'],
+    [/\b[HJNOST][A-HJ-Z]\s?\d{3,5}\s?\d{3,5}\b/g, 'grid-ref', 'an Ordnance Survey grid reference'],
+    [/\b\d{1,2}[C-HJ-NP-X]\s?[A-HJ-NP-Z]{2}\s?\d{4,5}\s?\d{4,5}\b/g, 'grid-ref', 'an MGRS/UTM grid reference'],
+  ]
+  for (const [re, reason, why] of coordRes) for (const m of text.matchAll(re)) {
+    if (m[0].replace(/\D/g, '').length < 5) continue
+    const s = m.index!, e = s + m[0].trimEnd().length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: text.slice(s, e), reason, why, severity: 'high' })
+  }
+
+  // 2. Names from the gazetteer (OpenStreetMap and Wikipedia places in and around the cell) that are smaller than the cell.
+  const ntext = norm(text)
+  const seen = new Set<string>()
+  const cands = places
+    .map(p => ({ p, name: p.name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim() }))
+    .filter(c => c.name.length >= 4 && !GENERIC.has(norm(c.name)) && !speciesWords.has(norm(c.name)))
+    .sort((a, b) => b.name.length - a.name.length)
+  for (const { p, name } of cands) {
+    const key = norm(name)
+    if (seen.has(key)) continue
+    const d = distanceKm(lat, lon, p)
+    if (d > 25) continue
+    if (isCoarsePlace(p, cell) || isCoarseName(name, admin)) continue
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(?=$|[^\\p{L}\\p{N}])', 'gu')
+    for (const m of ntext.matchAll(re)) {
+      // map back to the original text: norm() keeps character count except for decomposed accents and collapsed spaces
+      const pos = locate(text, name, m.index! + m[1].length)
+      if (!pos) continue
+      const [s, e] = pos
+      if (overlaps(flags, s, e)) continue
+      seen.add(key)
+      const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(p.kind)
+      flags.push({ start: s, end: e, text: text.slice(s, e), reason: 'named-place', km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
+        why: d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
+    }
+  }
+
+  // 3. Named landscape features the gazetteer may not know: "Doe Run", "Tannersville Cranberry Bog", "Lake Hope", "NSG Hoher Meißner".
+  const after = FEATURE_AFTER.slice().sort((a, b) => b.length - a.length).map(escapeRe).join('|')
+  const before = FEATURE_BEFORE.slice().sort((a, b) => b.length - a.length).map(escapeRe).join('|')
+  const reAfter = new RegExp(`((?:${WORD}\\s+){1,4})(?:${after})\\b`, 'gu')
+  const reBefore = new RegExp(`\\b(?:${before})\\s+(?:${WORD})(?:\\s+(?:${WORD}|de|du|des|la|le|am|an|im|der|di|del|von|van|of|on))*`, 'gu')
+  for (const re of [reAfter, reBefore]) for (const m of text.matchAll(re)) {
+    let s = m.index!, e = s + m[0].length
+    let phrase = text.slice(s, e)
+    // drop leading stop words ("The", "In", months)
+    const words = phrase.split(/\s+/)
+    while (words.length > 1 && STOP_CAPS.has(words[0].replace(/[.,]/g, ''))) { s += words[0].length; phrase = phrase.slice(words[0].length); s += phrase.length - phrase.trimStart().length; phrase = phrase.trimStart(); words.shift() }
+    e = s + phrase.length
+    if (words.length < 2) continue
+    if (words.every(w => STOP_CAPS.has(w) || speciesWords.has(norm(w)))) continue
+    if (isCoarseName(phrase, admin)) continue
+    if (overlaps(flags, s, e)) continue
+    flags.push({ start: s, end: e, text: phrase, reason: 'named-feature', severity: 'high', why: 'names a specific site (a trail, bog, stream, reserve, peak...)' })
+  }
+
+  // 4. "near X" / "at X" / "bei X" with a capitalised name we do not already know: probably a small place.
+  const reNear = new RegExp(`\\b(?:near|nr\\.?|at|outside|behind|above|below|by|bei|nahe|près de|vers|presso|vicino a|cerca de|u|v|ve|w|nära|lähellä)\\s+((?:${WORD})(?:\\s+${WORD}){0,3})`, 'gu')
+  for (const m of text.matchAll(reNear)) {
+    const name = m[1]
+    const s = m.index! + m[0].length - name.length, e = s + name.length
+    const first = name.split(/\s+/)[0]
+    if (STOP_CAPS.has(first) || speciesWords.has(norm(first))) continue
+    if (isCoarseName(name, admin)) continue
+    if (overlaps(flags, s, e)) continue
+    flags.push({ start: s, end: e, text: name, reason: 'near-place', severity: 'medium', why: 'looks like a small place name; a town or hamlet narrows the search to a few km' })
+  }
+
+  return flags.sort((a, b) => a.start - b.start)
+}
+
+function fmtKm(d: number): string { return d < 1 ? `${Math.round(d * 1000 / 50) * 50} m` : `${d.toFixed(1)} km` }
+
+/** Find name in text at or near a normalized index; returns original-text span. */
+function locate(text: string, name: string, approx: number): [number, number] | null {
+  const n = norm(name)
+  for (const delta of [0, -1, 1, -2, 2, -3, 3, -5, 5, -8, 8]) {
+    const s = approx + delta
+    if (s < 0) continue
+    for (let len = name.length - 2; len <= name.length + 4; len++) {
+      const seg = text.slice(s, s + len)
+      if (norm(seg) === n) return [s, s + len]
+    }
+  }
+  const i = norm(text).indexOf(n)
+  return i >= 0 ? [i, i + name.length] : null
+}
+
+const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:with)?in|at|on|near|nr\.?|by|from|beside|along|above|below|behind|outside|off|bei|im|am|an|in der|près de|à|au|dans|presso|cerca de|u|v|w)?\s*(?:the\s+)?$/i
+
+/** Remove flagged spans (and the little word before them, such as "at the") and add the coarse area once. */
+export function rewrite(text: string, flags: Flag[], admin: Admin): string {
+  if (!flags.length) return text
+  let out = ''
+  let last = 0
+  for (const f of flags.slice().sort((a, b) => a.start - b.start)) {
+    if (f.start < last) continue
+    let head = text.slice(last, f.start)
+    head = head.replace(LEAD, '')
+    out += head
+    last = f.end
+  }
+  out += text.slice(last)
+  out = out.replace(/\s+([,.;:)])/g, '$1').replace(/\(\s*\)/g, '').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '').trim()
+  const area = admin.names.slice(0, 2).join(', ')
+  if (area && !norm(out).includes(norm(admin.names[0] ?? '#'))) out = out ? `${out} (${area})` : area
+  return out
+}
