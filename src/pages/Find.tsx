@@ -17,6 +17,8 @@ export function FindPage(p: { id: string }) {
   const [proof, setProof] = useState<string>('')
   useEffect(() => {
     if (!ready) return
+    // not a find id at all: answer at once instead of sending a query the database will reject
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)) { setFind(null); setSecret(null); return }
     backend.from('finds').select('*').eq('id', p.id).maybeSingle().then(({ data }) => setFind(data as any))
     if (user) backend.from('find_secrets').select('lat, lon, original_caption, taken_at, accuracy_m').eq('find_id', p.id).maybeSingle().then(({ data }) => setSecret(data as any))
     else setSecret(null)

@@ -1,0 +1,999 @@
+[
+ {
+  "id": "h001",
+  "leak": true,
+  "phrases": [
+   "Highlands-Biological-Station"
+  ],
+  "note": "field station named in title"
+ },
+ {
+  "id": "h002",
+  "leak": true,
+  "phrases": [
+   "Highlands Biological Station"
+  ],
+  "note": "field station"
+ },
+ {
+  "id": "h007",
+  "leak": true,
+  "phrases": [
+   "Hilden"
+  ],
+  "note": "town"
+ },
+ {
+  "id": "h008",
+  "leak": true,
+  "phrases": [
+   "Hilden"
+  ],
+  "note": "town"
+ },
+ {
+  "id": "h009",
+  "leak": true,
+  "phrases": [
+   "Hilden"
+  ],
+  "note": "town"
+ },
+ {
+  "id": "h010",
+  "leak": true,
+  "phrases": [
+   "Ashdown Forest",
+   "Ashdown Forest",
+   "Broadstone visitor centre"
+  ],
+  "note": "Ashdown Forest (~25 km2) smaller than square; visitor centre"
+ },
+ {
+  "id": "h011",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h012",
+  "leak": false,
+  "phrases": [],
+  "note": "Naturpark ~480 km2, regional scale; unsure"
+ },
+ {
+  "id": "h013",
+  "leak": true,
+  "phrases": [
+   "NSG Murnauer Moos",
+   "Langen Filzen",
+   "Naturschutzgebiet Murnauer Moos"
+  ],
+  "note": "nature reserve and named bog section"
+ },
+ {
+  "id": "h014",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h015",
+  "leak": true,
+  "phrases": [
+   "Las Cienegas National Conservation Area",
+   "Las Cienegas National Conservation Area"
+  ],
+  "note": "NCA ~180 km2, smaller than square"
+ },
+ {
+  "id": "h016",
+  "leak": true,
+  "phrases": [
+   "Rattlers and Reptiles museum",
+   "Fort Davis"
+  ],
+  "note": "museum and town"
+ },
+ {
+  "id": "h021",
+  "leak": true,
+  "phrases": [
+   "Smyrna Dunes Park"
+  ],
+  "note": "small park"
+ },
+ {
+  "id": "h022",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h023",
+  "leak": true,
+  "phrases": [
+   "Doerun Pitcherplant Bog",
+   "Doerun Pitcherplant Bog Wildlife Management Area"
+  ],
+  "note": "named bog/WMA"
+ },
+ {
+  "id": "h024",
+  "leak": true,
+  "phrases": [
+   "Caspersen Beach",
+   "Caspersen Beach",
+   "Venice"
+  ],
+  "note": "beach and town"
+ },
+ {
+  "id": "h025",
+  "leak": true,
+  "phrases": [
+   "Sanibel Island",
+   "Sanibel Island"
+  ],
+  "note": "island ~5 km wide, smaller than square"
+ },
+ {
+  "id": "h026",
+  "leak": true,
+  "phrases": [
+   "Caspersen Beach",
+   "Caspersen Beach",
+   "Venice"
+  ],
+  "note": "beach and town"
+ },
+ {
+  "id": "h027",
+  "leak": true,
+  "phrases": [
+   "Smyrna Dunes Park"
+  ],
+  "note": "small park"
+ },
+ {
+  "id": "h028",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h029",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h030",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h031",
+  "leak": true,
+  "phrases": [
+   "Ann M. Banchoff Park",
+   "Mountainview",
+   "Ewing Township",
+   "Ann M. Banchoff Park",
+   "Mountainview",
+   "Ewing Township"
+  ],
+  "note": "park, neighbourhood, township"
+ },
+ {
+  "id": "h032",
+  "leak": false,
+  "phrases": [],
+  "note": "Jacksonville city limits larger than square; unsure"
+ },
+ {
+  "id": "h033",
+  "leak": true,
+  "phrases": [
+   "University of Mississippi Field Station"
+  ],
+  "note": "field station"
+ },
+ {
+  "id": "h034",
+  "leak": true,
+  "phrases": [
+   "Ann M. Banchoff Park",
+   "Mountainview",
+   "Ewing Township",
+   "Ann M. Banchoff Park",
+   "Mountainview",
+   "Ewing Township"
+  ],
+  "note": "park, neighbourhood, township"
+ },
+ {
+  "id": "h035",
+  "leak": true,
+  "phrases": [
+   "Ann M. Banchoff Park",
+   "Mountainview",
+   "Ewing Township",
+   "Ann M. Banchoff Park",
+   "Mountainview",
+   "Ewing Township"
+  ],
+  "note": "park, neighbourhood, township"
+ },
+ {
+  "id": "h036",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h037",
+  "leak": true,
+  "phrases": [
+   "Central Park"
+  ],
+  "note": "park; NYC itself larger than square"
+ },
+ {
+  "id": "h038",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h039",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h040",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h041",
+  "leak": true,
+  "phrases": [
+   "倫敦植物園",
+   "Kew Gardens"
+  ],
+  "note": "botanic garden (cultivated)"
+ },
+ {
+  "id": "h044",
+  "leak": false,
+  "phrases": [],
+  "note": "county only"
+ },
+ {
+  "id": "h045",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h046",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h047",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h048",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h049",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h050",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h051",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h052",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h053",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge"
+  ],
+  "note": "refuge ~31 km2"
+ },
+ {
+  "id": "h059",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h060",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h061",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h062",
+  "leak": true,
+  "phrases": [
+   "Ring Mountain",
+   "Tiburon"
+  ],
+  "note": "peak and town"
+ },
+ {
+  "id": "h063",
+  "leak": true,
+  "phrases": [
+   "Ring Mountain",
+   "Tiburon Peninsula"
+  ],
+  "note": "peak and small peninsula"
+ },
+ {
+  "id": "h064",
+  "leak": true,
+  "phrases": [
+   "Ring Mountain",
+   "Tiburon Peninsula"
+  ],
+  "note": "peak and small peninsula"
+ },
+ {
+  "id": "h065",
+  "leak": true,
+  "phrases": [
+   "Ring Mountain Preserve",
+   "Corte Madera"
+  ],
+  "note": "preserve and town"
+ },
+ {
+  "id": "h066",
+  "leak": true,
+  "phrases": [
+   "Radolfzell am Bodensee",
+   "Naturschutzgebiet Mindelsee"
+  ],
+  "note": "town and nature reserve"
+ },
+ {
+  "id": "h067",
+  "leak": false,
+  "phrases": [],
+  "note": "Somme is a department/region"
+ },
+ {
+  "id": "h068",
+  "leak": true,
+  "phrases": [
+   "Radolfzell am Bodensee",
+   "Naturschutzgebiet Mindelsee"
+  ],
+  "note": "town and nature reserve"
+ },
+ {
+  "id": "h069",
+  "leak": true,
+  "phrases": [
+   "Radolfzell am Bodensee",
+   "Naturschutzgebiet Mindelsee"
+  ],
+  "note": "town and nature reserve"
+ },
+ {
+  "id": "h070",
+  "leak": true,
+  "phrases": [
+   "Beverly Turnpike (#1391)"
+  ],
+  "note": "named trail; Teanaway area treated as region (unsure), NF/county excluded"
+ },
+ {
+  "id": "h071",
+  "leak": true,
+  "phrases": [
+   "Weldon Wagon Road"
+  ],
+  "note": "named trail/road; Columbia River Gorge is region"
+ },
+ {
+  "id": "h072",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h073",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h074",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h075",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h076",
+  "leak": true,
+  "phrases": [
+   "Waterloo recreation area"
+  ],
+  "note": "state recreation area ~80 km2"
+ },
+ {
+  "id": "h077",
+  "leak": true,
+  "phrases": [
+   "Waterloo",
+   "Waterloo State Recreation Area"
+  ],
+  "note": "state recreation area"
+ },
+ {
+  "id": "h078",
+  "leak": true,
+  "phrases": [
+   "Waterloo recreation area"
+  ],
+  "note": "state recreation area ~80 km2"
+ },
+ {
+  "id": "h080",
+  "leak": true,
+  "phrases": [
+   "Watson Rare Native Plant Preserve",
+   "Warren",
+   "Watson Rare Native Plant Preserve",
+   "Warren"
+  ],
+  "note": "preserve and town"
+ },
+ {
+  "id": "h081",
+  "leak": true,
+  "phrases": [
+   "Texas Freshwater Fisheries Center",
+   "Athens"
+  ],
+  "note": "facility and town"
+ },
+ {
+  "id": "h082",
+  "leak": false,
+  "phrases": [],
+  "note": "Big Thicket is a large multi-unit region"
+ },
+ {
+  "id": "h083",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h084",
+  "leak": true,
+  "phrases": [
+   "Watson Rare Native Plant Preserve",
+   "Warren",
+   "Watson Rare Native Plant Preserve",
+   "Warren"
+  ],
+  "note": "preserve and town"
+ },
+ {
+  "id": "h086",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h087",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h088",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h089",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h090",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h091",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h092",
+  "leak": true,
+  "phrases": [
+   "Tannersville Cranberry Bog",
+   "Pocono Township",
+   "Tannersville Cranberry Bog",
+   "Pocono Township"
+  ],
+  "note": "named bog and township"
+ },
+ {
+  "id": "h093",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h094",
+  "leak": true,
+  "phrases": [
+   "Tamarack Swamp"
+  ],
+  "note": "named swamp"
+ },
+ {
+  "id": "h095",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h096",
+  "leak": false,
+  "phrases": [],
+  "note": "'San Bernardino Mountains' is part of common name / range"
+ },
+ {
+  "id": "h097",
+  "leak": false,
+  "phrases": [],
+  "note": "'Santa Clara Valley' is part of common name"
+ },
+ {
+  "id": "h098",
+  "leak": true,
+  "phrases": [
+   "37.2136 117.6959"
+  ],
+  "note": "coordinates; Mojave R./Cajon Pass refer to 1854 type collection, not photo spot; Death Valley NP and Last Chance Mtns large"
+ },
+ {
+  "id": "h099",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h100",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h101",
+  "leak": false,
+  "phrases": [],
+  "note": "Big Bend area/county are regions"
+ },
+ {
+  "id": "h102",
+  "leak": false,
+  "phrases": [],
+  "note": "Big Bend area/county are regions"
+ },
+ {
+  "id": "h103",
+  "leak": true,
+  "phrases": [
+   "Chattahoochee Nature Center"
+  ],
+  "note": "nature center"
+ },
+ {
+  "id": "h104",
+  "leak": true,
+  "phrases": [
+   "Chattahoochee Nature Center"
+  ],
+  "note": "nature center"
+ },
+ {
+  "id": "h110",
+  "leak": true,
+  "phrases": [
+   "Assabet River"
+  ],
+  "note": "named river"
+ },
+ {
+  "id": "h111",
+  "leak": true,
+  "phrases": [
+   "Bristol County Agricultural School"
+  ],
+  "note": "named school facility; unsure if photo spot"
+ },
+ {
+  "id": "h112",
+  "leak": true,
+  "phrases": [
+   "New Boston Air Force Base"
+  ],
+  "note": "base ~11 km2"
+ },
+ {
+  "id": "h113",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h114",
+  "leak": true,
+  "phrases": [
+   "second marsh",
+   "oshawa"
+  ],
+  "note": "named marsh and city"
+ },
+ {
+  "id": "h115",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h116",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h117",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h118",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h119",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h120",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h121",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h122",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h123",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h124",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h125",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h126",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h127",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h128",
+  "leak": true,
+  "phrases": [
+   "Smithsonian"
+  ],
+  "note": "museum (specimen); institution"
+ },
+ {
+  "id": "h129",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h131",
+  "leak": true,
+  "phrases": [
+   "Raven's Horn Vista",
+   "Golden Eagle Trail",
+   "Wolf Run Wild Area"
+  ],
+  "note": "vista, trail, small wild area; state forest excluded as large"
+ },
+ {
+  "id": "h132",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h133",
+  "leak": true,
+  "phrases": [
+   "State Capitol",
+   "Raleigh",
+   "State Capitol",
+   "Raleigh"
+  ],
+  "note": "capitol building and city"
+ },
+ {
+  "id": "h134",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h135",
+  "leak": true,
+  "phrases": [
+   "SupremeCourt",
+   "WDC",
+   "US Supreme Court",
+   "1st Street",
+   "Maryland Avenue",
+   "East Capitol Street",
+   "Washington DC"
+  ],
+  "note": "building, streets; DC smaller than square"
+ },
+ {
+  "id": "h136",
+  "leak": true,
+  "phrases": [
+   "St. Paul",
+   "Minnesota capitol"
+  ],
+  "note": "city and capitol building"
+ },
+ {
+  "id": "h137",
+  "leak": true,
+  "phrases": [
+   "SupremeCourt",
+   "WDC",
+   "US Supreme Court",
+   "1st Street",
+   "Maryland Avenue",
+   "East Capitol Street",
+   "Washington DC"
+  ],
+  "note": "building, streets; DC smaller than square"
+ },
+ {
+  "id": "h139",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h140",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h141",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h142",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h143",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h144",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h145",
+  "leak": true,
+  "phrases": [
+   "Henderson Bird Viewing Preserve",
+   "Las Vegas"
+  ],
+  "note": "preserve and city (Las Vegas size unsure)"
+ },
+ {
+  "id": "h146",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h147",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge",
+   "Great Swamp National Wildlife Refuge"
+  ],
+  "note": "refuge ~31 km2"
+ },
+ {
+  "id": "h148",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge",
+   "Great Swamp National Wildlife Refuge"
+  ],
+  "note": "refuge ~31 km2"
+ },
+ {
+  "id": "h149",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h150",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge",
+   "Great Swamp National Wildlife Refuge"
+  ],
+  "note": "refuge ~31 km2"
+ },
+ {
+  "id": "h151",
+  "leak": true,
+  "phrases": [
+   "Great Allegheny Passage",
+   "Meyersdale"
+  ],
+  "note": "named trail and town"
+ },
+ {
+  "id": "h152",
+  "leak": true,
+  "phrases": [
+   "Colorado River Canyon",
+   "Orange Cliffs District"
+  ],
+  "note": "river canyon side + district; Glen Canyon NRA large; Boise is observers' home (unsure)"
+ },
+ {
+  "id": "h153",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h154",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h155",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h156",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h157",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h158",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ },
+ {
+  "id": "h159",
+  "leak": false,
+  "phrases": [],
+  "note": "no place named beyond species/region/country"
+ }
+]

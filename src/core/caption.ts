@@ -64,6 +64,15 @@ const STOP_CAPS = new Set(['The', 'A', 'An', 'This', 'That', 'These', 'Those', '
 
 const WORD = "[A-ZÀ-ÖØ-Þ][\\p{L}'’.\\-]*"
 
+// Ordinary words that are also the whole name of some mapped path or hamlet ("Purple", "Past", "Rose").
+// A one-word gazetteer name is only flagged when it is capitalised in the caption and is not one of these.
+const COMMON = new Set(`purple yellow white red blue green pink orange violet golden gold silver black brown grey gray scarlet crimson lavender
+past near over under above below beyond along across around after before between behind inside outside through toward towards within without about again also back down here there just still only very really well even ever never once twice soon later
+full open wild native rare common early late tall short long wide deep high low small large tiny giant young mature fresh sunny cloudy rainy misty foggy wet dry warm cold cool hot bright dark pretty beautiful lovely nice good best first last next single double many several some few other same
+bloom blooms blooming flower flowers flowering plant plants leaf leaves stem root seed seeds fruit berry berries moss fern ferns grass tree trees shrub bud buds petal petals pitcher pitchers orchid orchids lily lilies rose roses iris daisy aster sundew sundews trillium cactus cacti mushroom bee bird birds
+sun rain snow wind frost dew morning evening night afternoon today yesterday spring summer autumn fall winter week month year trip walk hike visit way side edge shore bank view area spot place site home yard field water hill rock stone sand bridge gate fence sign house barn
+along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
+
 function norm(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 }
@@ -135,12 +144,16 @@ export function scanCaption(inp: ScanInput): Flag[] {
     const d = distanceKm(lat, lon, p)
     if (d > 25) continue
     if (coarseNames.has(key) || isCoarseName(name, admin)) continue
+    const oneWord = !key.includes(' ')
+    if (oneWord && COMMON.has(key)) continue
     const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(?=$|[^\\p{L}\\p{N}])', 'gu')
     for (const m of ntext.matchAll(re)) {
       // map back to the original text: norm() keeps character count except for decomposed accents and collapsed spaces
       const pos = locate(text, name, m.index! + m[1].length)
       if (!pos) continue
       const [s, e] = pos
+      // a one-word name written in lower case is an ordinary word here ("past the gate"), not the place
+      if (oneWord && !/^\p{Lu}/u.test(text.slice(s, e))) continue
       seen.add(key)
       const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(p.kind)
       flags.push({ start: s, end: e, text: text.slice(s, e), reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',

@@ -35,7 +35,8 @@ function App() {
   else if (pn.startsWith('/i/')) page = <InvitePage token={pn.slice(3)} />
   else if (pn === '/evidence') page = <EvidencePage />
   else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn onDone={() => go('/')} /></section>
-  else page = <Home />
+  else if (pn === '/' || pn === '/index.html') page = <Home />
+  else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h2>Nothing here</h2><p>This address is not a page of Need to Know. <a href="/">Check a photo</a> or read <a href="/evidence">the evidence</a>.</p></section>
   return (
     <>
       <Top path={pn} />

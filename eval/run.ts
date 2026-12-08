@@ -1,12 +1,15 @@
 // Runs the caption scan over a case file and writes the flags per case. Network answers are cached per cell in eval/cache/.
-// Usage: npx tsx eval/run.ts <cases.json> <out.json>
+// Usage: npx tsx eval/run.ts <cases.json> <out.json> [gazetteer-snapshot.json.gz]
+// With a snapshot path: the gazetteer for each cell is read from it when it exists (no network, same answer every run),
+// else built from the live sources and written there.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { cellOf } from '../src/core/geo'
 import { gazetteerFor } from '../src/core/gazetteer'
 import { scanCaption, rewrite } from '../src/core/caption'
 
-const [inPath, outPath] = process.argv.slice(2)
+const [inPath, outPath, snapPath] = process.argv.slice(2)
 const cases: any[] = JSON.parse(readFileSync(inPath, 'utf8'))
 mkdirSync('eval/cache', { recursive: true })
 const UA = { 'User-Agent': 'need-to-know-eval/0.1 (open-source privacy check; github.com/ToukoUrsin)' }
@@ -33,7 +36,8 @@ export function caseText(c: any): string {
 }
 
 const out: any[] = []
-const gz = new Map<string, any>()
+const gz = new Map<string, any>(snapPath && existsSync(snapPath) ? Object.entries(JSON.parse(gunzipSync(readFileSync(snapPath)).toString('utf8'))) : [])
+const hadSnap = gz.size > 0
 for (const [i, c] of cases.entries()) {
   const cell = cellOf(c.lat, c.lon)
   if (!gz.has(cell.id)) gz.set(cell.id, await gazetteerFor(cell, f as any))
@@ -44,4 +48,9 @@ for (const [i, c] of cases.entries()) {
   if (i % 10 === 0) console.error(i, '/', cases.length, c.title)
 }
 writeFileSync(outPath, JSON.stringify(out, null, 1))
+if (snapPath && !hadSnap) {
+  // keep only what the scan reads, so the snapshot stays small enough to commit
+  const slim = Object.fromEntries([...gz].map(([id, g]) => [id, { admin: g.admin, errors: g.errors, places: g.places.map((p: any) => ({ name: p.name, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), ...(p.bbox ? { bbox: p.bbox.map((x: number) => +x.toFixed(5)) } : {}), kind: p.kind, source: p.source })) }]))
+  writeFileSync(snapPath, gzipSync(JSON.stringify(slim), { level: 9 }))
+}
 console.error('wrote', out.length)

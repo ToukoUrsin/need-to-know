@@ -4,6 +4,8 @@ Check a rare-plant photo before you post it. Need to Know removes the location f
 
 Live: https://need-to-know.amplify.app
 
+A saved find to try: https://need-to-know.amplify.app/p/19fc722b-5fe6-48da-9b8e-26980e88df37. Press "Ask the database as a stranger" to see the database refuse the exact spot. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
+
 ## The problem
 
 iNaturalist hides the exact location of species that poachers want, and photo sites can remove GPS from a file. Neither reads the caption. "Pitcher plants on the boardwalk at the north end of the cranberry bog" finds the plant as well as coordinates do.
@@ -26,7 +28,7 @@ The lookups send only the square, never your point.
 
 A find has two halves:
 
-- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there.
+- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there. The box must also sit on the 0.2° grid and match its cell id, and the public photo is refused if it still carries an EXIF, XMP or IPTC block. Those two checks hold even against a modified client.
 - `find_secrets` holds the point and the original caption. Policies give it to the owner and to invited viewers. The anonymous role has no grant on it at all.
 
 An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
@@ -47,6 +49,8 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 The tool flags 69% of the words the rater marked. 48.3% of its flags are words the rater marked. 17 of the 77 harmless captions get at least one flag. It misses names that OpenStreetMap does not tag as places, such as research stations, museums and state capitols.
 
+After the held-out run I added two rules: ordinary one-word names such as "Purple" and lower-case words such as "past" are no longer flagged. On the same 135 photos that keeps 22 leaks and the 69% recall, and lifts precision to 51.9% (43.4–61.1%). The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
+
 On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
 
 **Access (the Amplify feature, with and without).** `scripts/access-probe.ts` signs up an owner, an invited viewer and a stranger, saves a find, and makes 10 attempts to read the point, list invites or change the find without an invite.
@@ -65,6 +69,8 @@ npm ci
 aws amplifygen3 local run          # local backend (Postgres, auth, Data API) + Vite dev server
 npx tsx scripts/access-probe.ts http://localhost:3001 hpk_v1.local local   # the access test
 npx tsx eval/run.ts <cases.json> <out.json>                               # the caption scan over a case file
+npm run eval                       # re-runs the 135-photo held-out test offline and prints the numbers
+npm test                           # unit tests: JPEG cleaning and caption rules
 ```
 
 Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env production`.
@@ -77,14 +83,15 @@ Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env produc
 - `src/core/sensitivity.ts` runs the iNaturalist geoprivacy lookup and the watchlist.
 - `migrations/` holds the schema and the policies.
 - `scripts/access-probe.ts` is the with/without access test.
-- `eval/run.ts` is the caption benchmark runner.
+- `eval/run.ts` is the caption benchmark runner, `eval/score.ts` scores it, and `eval/heldout/` holds the cases, the rater's labels and the place-name snapshot.
+- `src/core/*.test.ts` are the unit tests.
 
 ## Data and licences
 
 - Place names © OpenStreetMap contributors (ODbL) and Wikipedia (CC BY-SA).
 - Area names come from Nominatim.
 - Species status comes from the iNaturalist API.
-- Evaluation photos are Wikimedia Commons files under their own licences. They are referenced by title and are not redistributed.
+- Evaluation photos are Wikimedia Commons files under their own licences. Only their titles, descriptions and page coordinates are kept, in `eval/heldout/cases.json`; the photos are not redistributed.
 - Fonts: Archivo and Martian Mono (SIL OFL).
 
 ## Limits

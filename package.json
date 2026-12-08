@@ -7,7 +7,8 @@
   "dev": "vite",
   "build": "tsc --noEmit && vite build",
   "preview": "vite preview",
-  "test": "vitest run"
+  "test": "vitest run",
+  "eval": "tsx eval/run.ts eval/heldout/cases.json eval/heldout/out.tmp.json eval/heldout/gazetteer.json.gz && tsx eval/score.ts eval/heldout/out.tmp.json eval/heldout/labels.json"
  },
  "dependencies": {
   "@aws-amplifygen3/backend-client-js": "^1.0.0",

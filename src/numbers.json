@@ -114,5 +114,17 @@
     "withoutRls": "leaked"
    }
   ]
+ },
+ "afterFreeze": {
+  "note": "Two rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
+  "date": "2026-12-08",
+  "leakAfterNtk": 22,
+  "recall": 69,
+  "precision": 51.9,
+  "precisionCI": [
+   43.4,
+   61.1
+  ],
+  "harmlessFlagged": "17/77"
  }
 }

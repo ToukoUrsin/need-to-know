@@ -143,7 +143,7 @@ export function Home() {
               {!busy && point && Object.values(steps).some(x => x?.[0] === 'fail') && <button type="button" class="btn ghost" style={{ marginTop: '0.5rem' }} onClick={() => locate(point.lat, point.lon)}>Check again</button>}
             </div>
           )}
-          <div class="fine">Try a sample: {SAMPLES.map((s, i) => <>{i ? ', ' : ''}<a href="#" onClick={e => { e.preventDefault(); useSample(s) }}>{s.short}</a></>)}</div>
+          <div class="fine">Try a sample: {SAMPLES.map((s, i) => <>{i ? ', ' : ''}<a href="#" onClick={e => { e.preventDefault(); useSample(s) }}>{s.short}</a></>)}. Or open <a href="/p/19fc722b-5fe6-48da-9b8e-26980e88df37">a saved find</a>.</div>
         </aside>
       </section>
 
