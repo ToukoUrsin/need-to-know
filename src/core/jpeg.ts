@@ -37,7 +37,7 @@ function ascii(b: Uint8Array, from: number, n: number): string {
 
 function labelOf(b: Uint8Array, m: number, p: number): string {
   const head = ascii(b, p + 4, 30)
-  if (m === 0xe1) return head.startsWith('Exif') ? 'EXIF' : head.startsWith('http://ns.adobe.com/xap') ? 'XMP' : 'APP1'
+  if (m === 0xe1) return head.startsWith('Exif') ? 'EXIF camera details' : head.startsWith('http://ns.adobe.com/xap') ? 'XMP' : 'APP1'
   if (m === 0xe0) return 'JFIF'
   if (m === 0xe2) return head.startsWith('ICC_PROFILE') ? 'ICC profile' : 'APP2'
   if (m === 0xed) return 'IPTC / Photoshop'

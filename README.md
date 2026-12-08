@@ -10,7 +10,7 @@ iNaturalist hides the exact location of species that poachers want, and photo si
 
 ## What it does
 
-1. **The file.** Drop a JPEG. The GPS position and other location fields are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay.
+1. **The file.** Drop a JPEG. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay.
 2. **The caption.** The app takes the 0.2° grid square around the photo, which is the same square the public map shows, about 20 by 15 km. It looks up every named place inside that square in OpenStreetMap and Wikipedia and flags caption words that name something smaller: a bog, a trail, a creek or a hamlet. County and state names stay. Each flag shows what the word is and how far it is from where you stood. One click rewrites the caption without the flagged words.
 3. **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
 4. **The private tag.** Save the find, and the public page shows only the square. The exact point is stored in a separate table that only you and the people you invite can read. Each invite link works once and expires after 14 days.

@@ -5,7 +5,7 @@ import type { Admin, Place } from './caption'
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>
 
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse'
 
 export function overpassQuery(c: Cell, margin = 0.05): string {
@@ -48,15 +48,18 @@ export function parseOverpass(j: any): Place[] {
 export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
   const statuses: number[] = []
   const body = 'data=' + encodeURIComponent(overpassQuery(c))
-  try {
-    return await Promise.any(OVERPASS.map(async url => {
-      const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-      if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
-      return parseOverpass(await r.json())
-    }))
-  } catch {
-    throw new Error('OpenStreetMap place lookup failed (HTTP ' + (statuses.join(', ') || 0) + ')')
+  // up to three rounds: busy servers usually answer a few seconds later
+  for (let round = 0; round < 3; round++) {
+    if (round) await new Promise(res => setTimeout(res, 2500 * round))
+    try {
+      return await Promise.any(OVERPASS.map(async url => {
+        const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+        if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
+        return parseOverpass(await r.json())
+      }))
+    } catch { /* next round */ }
   }
+  throw new Error('OpenStreetMap place lookup failed (HTTP ' + (statuses.join(', ') || 0) + ')')
 }
 
 export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = ['en']): Promise<Place[]> {

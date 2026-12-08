@@ -12,7 +12,8 @@ const REASON: Record<string, string> = { 'coordinates': 'coordinates', 'grid-ref
 export function facts(f: Flag): string {
   if (f.reason === 'named-place') {
     const kind = KIND[f.kind ?? ''] ?? (f.kind ?? '').replace(/_/g, ' ')
-    return [SRC[f.source ?? ''] ?? 'map', kind, f.km !== undefined ? (f.km < 1 ? Math.round(f.km * 1000 / 50) * 50 + ' m' : f.km.toFixed(1) + ' km') + ' away' : ''].filter(Boolean).join(' · ')
+    // the distance is already in the line above ("Names a place 450 m from where you stood"); one number, not two
+    return [SRC[f.source ?? ''] ?? 'map', kind].filter(Boolean).join(' · ')
   }
   return REASON[f.reason] ?? f.reason
 }

@@ -33,6 +33,8 @@ export function Home() {
   const [coordText, setCoordText] = useState('')
   const [err, setErr] = useState('')
   const pending = useRef('')
+  // the caption as written, kept for the private tag after "Use this caption" replaces it
+  const original = useRef<string | null>(null)
   const benchRef = useRef<HTMLElement>(null)
   async function loadSample(s: Sample) {
     pending.current = s.id
@@ -64,7 +66,7 @@ export function Home() {
 
   async function onFile(f: File | undefined) {
     if (!f) return
-    setErr(''); setSample(null); pending.current = ''
+    setErr(''); setSample(null); pending.current = ''; original.current = null; setTaxon(null)
     try {
       const ph = await readPhoto(f)
       setPhoto(ph)
@@ -76,7 +78,7 @@ export function Home() {
   }
 
   function useSample(s: Sample) {
-    setSample(s); setPhoto(null); setCaption(s.caption); setPoint({ lat: s.lat, lon: s.lon }); setGaz(null); loadSample(s); setTaxon(s.taxon); setSteps({}); setPicked(null); setWrapKey(k => k + 1)
+    original.current = null; setSample(s); setPhoto(null); setCaption(s.caption); setPoint({ lat: s.lat, lon: s.lon }); setGaz(null); loadSample(s); setTaxon(s.taxon); setSteps({}); setPicked(null); setWrapKey(k => k + 1)
   }
 
   const cell = point ? cellOf(point.lat, point.lon) : null
@@ -138,13 +140,16 @@ export function Home() {
                 <span class="row" key={s}><span class={'dot ' + ({ run: 'run', ok: 'ok', fail: 'bad', wait: '' } as any)[steps[s]![0]]} />
                   {STEP_NAME[s]}{steps[s]![0] === 'ok' ? <span class="num">&nbsp;{steps[s]![1]}</span> : steps[s]![0] === 'fail' ? ' failed: flags may be missing, treat the caption as unchecked' : '…'}</span>
               ))}
+              {!busy && point && Object.values(steps).some(x => x?.[0] === 'fail') && <button type="button" class="btn ghost" style={{ marginTop: '0.5rem' }} onClick={() => locate(point.lat, point.lon)}>Check again</button>}
             </div>
           )}
           <div class="fine">Try a sample: {SAMPLES.map((s, i) => <>{i ? ', ' : ''}<a href="#" onClick={e => { e.preventDefault(); useSample(s) }}>{s.short}</a></>)}</div>
         </aside>
       </section>
 
-      <Result caption={caption} clean={clean} flags={flags} photo={photo} point={point} taxon={taxon} verdict={verdict} onUse={() => { setCaption(clean); setPicked(null) }} />
+      <Result caption={caption} original={original.current ?? caption} clean={clean} flags={flags} photo={photo} point={point} taxon={taxon} verdict={verdict}
+        checking={!!point && (busy || !gaz)} failed={Object.values(steps).some(s => s?.[0] === 'fail')}
+        onUse={() => { if (original.current === null) original.current = caption; setCaption(clean); setPicked(null) }} />
 
       <section class="wrap sect" id="how">
         <div class="cols">
@@ -195,13 +200,13 @@ function SensitivityNote(p: { verdict: Verdict | null; taxon: Taxon }) {
   return <div class="verdict"><b>Not on a hidden list here</b>Neither iNaturalist nor the watchlist hides {p.taxon.name} in this area. The caption check still runs: a named spot is a named spot.</div>
 }
 
-function Result(p: { caption: string; clean: string; flags: Flag[]; photo: Photo | null; point: { lat: number; lon: number } | null; taxon: Taxon | null; verdict: Verdict | null; onUse: () => void }) {
+function Result(p: { caption: string; original: string; clean: string; flags: Flag[]; photo: Photo | null; point: { lat: number; lon: number } | null; taxon: Taxon | null; verdict: Verdict | null; checking: boolean; failed: boolean; onUse: () => void }) {
   const { user } = useSession()
   const [saving, setSaving] = useState(false); const [err, setErr] = useState(''); const [ask, setAsk] = useState(false)
   const [copied, setCopied] = useState(false)
   async function save(signedIn = !!user) {
     if (!signedIn) { setAsk(true); return }
-    if (!p.photo || !p.point || !p.taxon) return
+    if (!p.photo || !p.point || !p.taxon || p.checking) return
     setSaving(true); setErr('')
     try {
       const c = cellOf(p.point.lat, p.point.lon)
@@ -210,12 +215,13 @@ function Result(p: { caption: string; clean: string; flags: Flag[]; photo: Photo
       const { data, error } = await backend.from('finds').insert({
         taxon_id: p.taxon.id, species: p.taxon.name, common_name: p.taxon.commonName ?? null, cell_id: c.id,
         cell_south: c.south, cell_west: c.west, cell_north: c.north, cell_east: c.east,
-        caption: p.flags.length ? p.clean : p.caption, credit, image_mime: img.mime, image_b64: img.b64,
+        // an unfinished check never publishes words: the caption then lives only on the private tag
+        caption: p.failed ? '' : p.flags.length ? p.clean : p.caption, credit, image_mime: img.mime, image_b64: img.b64,
         sensitive: p.verdict ? p.verdict.sensitive : true, sensitivity_basis: p.verdict?.basis ?? 'lookup-failed',
       }).select('id').single()
       if (error) throw new Error(error.message)
       const id = (data as any).id
-      const s = await backend.from('find_secrets').insert({ find_id: id, lat: p.point.lat, lon: p.point.lon, original_caption: p.caption, taken_at: p.photo.takenAt ?? null })
+      const s = await backend.from('find_secrets').insert({ find_id: id, lat: p.point.lat, lon: p.point.lon, original_caption: p.original, taken_at: p.photo.takenAt ?? null })
       if (s.error) { await backend.from('finds').delete().eq('id', id); throw new Error(s.error.message) }
       go('/p/' + id)
     } catch (e) { setErr('Could not save: ' + (e as Error).message) } finally { setSaving(false) }
@@ -246,13 +252,15 @@ function Result(p: { caption: string; clean: string; flags: Flag[]; photo: Photo
             </ul>
             <div class="row-btns">
               {ph.clean && <button class="btn primary" onClick={() => download(ph.clean!, ph.name.replace(/(\.[a-z]+)?$/i, '-clean.jpg'))}><I.Down />Download clean photo</button>}
-              {ph.gps && p.taxon && <button class="btn ghost" disabled={saving} onClick={() => save()}><I.Lock />{saving ? 'Saving…' : 'Save and share privately'}</button>}
+              {ph.gps && p.taxon && <button class="btn ghost" disabled={saving || p.checking} onClick={() => save()}><I.Lock />{saving ? 'Saving…' : p.checking ? 'Checking the caption…' : 'Save and share privately'}</button>}
             </div>
+            {ph.gps && !p.taxon && <p class="fine">Pick the species (right) to save and share this find.</p>}
+            {ph.gps && p.taxon && p.failed && !p.checking && <p class="fine">A place lookup failed, so the caption is not fully checked. If you save now, the public page shows no caption; your caption stays on the private tag.</p>}
             {err && <p class="err" role="alert">{err}</p>}
             {ask && !user && <div style={{ marginTop: '1rem', maxWidth: '26rem' }}><SignIn why="Saving keeps the exact spot in a record only you and the people you invite can open." onDone={() => { setAsk(false); save(true) }} /></div>}
           </>
         ) : (
-          <p class="fine" style={{ marginTop: 0 }}>Drop a JPEG above and its GPS position and other location fields are removed here, in your browser. Your name and copyright stay in the file, and the picture itself is not re-compressed.</p>
+          <p class="fine" style={{ marginTop: 0 }}>Drop a JPEG above and its GPS position, camera details and other text blocks are removed here, in your browser. Your name and copyright stay in the file, and the picture itself is not re-compressed.</p>
         )}
       </div>
     </section>
