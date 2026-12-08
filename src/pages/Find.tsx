@@ -7,20 +7,25 @@ import { CellMap } from '../ui/CellMap'
 import { go } from '../router'
 import * as I from '../ui/icons'
 
-interface Find { id: string; owner_id: string; created_at: string; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
+interface Find { id: string; created_at: string; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
   caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
+
+const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis'
 
 export function FindPage(p: { id: string }) {
   const { user, ready } = useSession()
   const [find, setFind] = useState<Find | null | undefined>(undefined)
   const [secret, setSecret] = useState<Secret | null | undefined>(undefined)
   const [proof, setProof] = useState<string>('')
+  const [mine, setMine] = useState(false)
   useEffect(() => {
     if (!ready) return
     // not a find id at all: answer at once instead of sending a query the database will reject
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)) { setFind(null); setSecret(null); return }
-    backend.from('finds').select('*').eq('id', p.id).maybeSingle().then(({ data }) => setFind(data as any))
+    backend.from('finds').select(FIND_COLS).eq('id', p.id).maybeSingle().then(({ data }) => setFind(data as any))
+    // owner_id is not readable through the API; the database answers "is it mine?" instead
+    if (user) backend.rpc('owns_find', { fid: p.id }).then(({ data }: any) => setMine(data === true)); else setMine(false)
     if (user) backend.from('find_secrets').select('lat, lon, original_caption, taken_at, accuracy_m').eq('find_id', p.id).maybeSingle().then(({ data }) => setSecret(data as any))
     else setSecret(null)
   }, [p.id, user?.id, ready])
@@ -58,7 +63,6 @@ export function FindPage(p: { id: string }) {
 
   if (find === undefined) return <section class="wrap find"><p class="fine">Loading…</p></section>
   if (find === null) return <section class="wrap sect"><h2>No find here</h2><p>This link points to a find that was deleted, or that its owner made private.</p><a class="btn plain" href="/">Check a photo</a></section>
-  const mine = user?.id === find.owner_id
   const cell = { id: find.cell_id, south: find.cell_south, west: find.cell_west, north: find.cell_north, east: find.cell_east, centerLat: (find.cell_south + find.cell_north) / 2, centerLon: (find.cell_west + find.cell_east) / 2 }
   return (
     <section class="wrap find">

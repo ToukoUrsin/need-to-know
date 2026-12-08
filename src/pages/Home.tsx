@@ -219,15 +219,16 @@ function Result(p: { caption: string; original: string; clean: string; flags: Fl
       const c = cellOf(p.point.lat, p.point.lon)
       const img = await shareCopy(p.photo.url)
       const credit = [p.photo.artist, p.photo.copyright].filter(Boolean).join(' · ')
-      const { data, error } = await backend.from('finds').insert({
-        taxon_id: p.taxon.id, species: p.taxon.name, common_name: p.taxon.commonName ?? null, cell_id: c.id,
+      // the id is made here, so the insert needs no read-back (owner_id is not readable through the API)
+      const id = crypto.randomUUID()
+      const { error } = await backend.from('finds').insert({
+        id, taxon_id: p.taxon.id, species: p.taxon.name, common_name: p.taxon.commonName ?? null, cell_id: c.id,
         cell_south: c.south, cell_west: c.west, cell_north: c.north, cell_east: c.east,
         // an unfinished check never publishes words: the caption then lives only on the private tag
         caption: p.failed ? '' : p.flags.length ? p.clean : p.caption, credit, image_mime: img.mime, image_b64: img.b64,
         sensitive: p.verdict ? p.verdict.sensitive : true, sensitivity_basis: p.verdict?.basis ?? 'lookup-failed',
-      }).select('id').single()
+      })
       if (error) throw new Error(error.message)
-      const id = (data as any).id
       const s = await backend.from('find_secrets').insert({ find_id: id, lat: p.point.lat, lon: p.point.lon, original_caption: p.original, taken_at: p.photo.takenAt ?? null })
       if (s.error) { await backend.from('finds').delete().eq('id', id); throw new Error(s.error.message) }
       go('/p/' + id)

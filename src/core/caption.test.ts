@@ -44,5 +44,20 @@ describe('ordinary words are not places', () => {
 describe('coordinates and grid references', () => {
   const scan = (text: string) => scanCaption({ text, lat: 51.5, lon: -0.1, places: [], admin: { names: [] } }).map(f => f.reason)
   it('decimal coordinates', () => expect(scan('found at 51.50123, -0.12345')).toContain('coordinates'))
+  it('two-decimal coordinates (about 1 km)', () => expect(scan('found at 42.34, -71.42')).toContain('coordinates'))
+  it('one decimal is coarser than the square, so not flagged', () => expect(scan('somewhere near 42.3, -71.4')).not.toContain('coordinates'))
   it('OS grid reference', () => expect(scan('grid ref TQ 30123 80456')).toContain('grid-ref'))
+})
+
+describe('whole names and what is left after the rewrite', () => {
+  const at = { lat: 42.3376, lon: -71.4243 }
+  const admin = { names: ['Massachusetts'] }
+  const places: Place[] = [
+    { name: 'Sudbury', lat: 42.38, lon: -71.41, kind: 'town', source: 'osm' },
+    { name: 'Framingham', lat: 42.28, lon: -71.42, kind: 'town', source: 'osm' },
+  ]
+  const run = (text: string) => { const flags = scanCaption({ text, ...at, places, admin }); return { flags: flags.map(f => f.text), clean: rewrite(text, flags, admin) } }
+  it('takes the whole capitalised name', () => expect(run('Pitcher plants along the Sudbury River, June 2026.').flags).toEqual(['Sudbury River']))
+  it('leaves no fragment behind', () => expect(run('Pitcher plants along the Sudbury River, June 2026.').clean).toBe('Pitcher plants, June 2026. (Massachusetts)'))
+  it('drops a facility word left at the end of the clause', () => expect(run('Pitcher plants behind the Framingham State University library.').clean).toBe('Pitcher plants. (Massachusetts)'))
 })

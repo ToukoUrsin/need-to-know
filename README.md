@@ -12,7 +12,7 @@ iNaturalist hides the exact location of species that poachers want, and photo si
 
 ## What it does
 
-1. **The file.** Drop a JPEG. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay.
+1. **The file.** Drop a JPEG. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay. That clean file is the one you download. The copy on the share page is a smaller re-encode drawn on a canvas, which carries no metadata at all.
 2. **The caption.** The app takes the 0.2° grid square around the photo, which is the same square the public map shows, about 20 by 15 km. It looks up every named place inside that square in OpenStreetMap and Wikipedia and flags caption words that name something smaller: a bog, a trail, a creek or a hamlet. County and state names stay. Each flag shows what the word is and how far it is from where you stood. One click rewrites the caption without the flagged words.
 3. **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
 4. **The private tag.** Save the find, and the public page shows only the square. The exact point is stored in a separate table that only you and the people you invite can read. Each invite link works once and expires after 14 days.
@@ -28,10 +28,13 @@ The lookups send only the square, never your point.
 
 A find has two halves:
 
-- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there. The box must also sit on the 0.2° grid and match its cell id. The public photo is refused if it carries any metadata block other than JFIF, a colour profile or the Adobe colour marker, and the public caption and credit are refused if they contain coordinates. These checks run in Postgres, so they hold even against a modified client.
+- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there. The box must also sit on the 0.2° grid and match its cell id. The public photo is refused if it carries any metadata block other than JFIF, a colour profile or the Adobe colour marker, if a metadata marker shows up after the image data starts, or if any bytes trail the end of the image. Every text column (caption, credit, species, common name, licence) is refused if it holds a coordinate pair, down to two decimals (about 1 km), or degrees and minutes. These checks run in Postgres, so they hold even against a modified client.
+- Nobody reads `finds.owner_id` through the API: the public columns are granted one by one, and a page asks the `owns_find()` function whether a find is yours. So a public find does not reveal which account posted it, and no one can list every find by one person.
 - `find_secrets` holds the point and the original caption. Policies give it to the owner and to invited viewers. The anonymous role has no grant on it at all.
 
 An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
+
+The share copy of the photo lives in Postgres as base64, not in object storage. It is at most about 650 KB, there is one per find, and keeping it in the row means the same metadata check and the same delete cover it. Deleting a find removes the photo, the point and the invites in one statement.
 
 Every find page has two buttons that send the real query for the point and show the answer. "Ask as a signed-out stranger" gets HTTP 401, code 42501, because the anonymous role has no grant. "Ask as a signed-in stranger" signs in a throwaway account the owner never invited (its session stays in memory, so yours is untouched) and gets HTTP 200 with no rows: that is row level security at work.
 
@@ -49,7 +52,7 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 The tool flags 69% of the words the rater marked. 48.3% of its flags are words the rater marked. 17 of the 77 harmless captions get at least one flag. It misses names that OpenStreetMap does not tag as places, such as research stations, museums and state capitols.
 
-After the held-out run I added two rules: ordinary one-word names such as "Purple" and lower-case words such as "past" are no longer flagged. On the same 135 photos that keeps 22 leaks and the 69% recall, and lifts precision to 51.9% (43.4–61.1%). The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
+After the held-out run I added two rules: ordinary one-word names such as "Purple" and lower-case words such as "past" are no longer flagged. On the same 135 photos that keeps 22 leaks and the 69% recall, and lifts precision to 51.9% (43.4–61.1%). Later still, a flagged name is widened to its whole phrase ("Sudbury River", not "Sudbury"), the rewrite leaves no stray "Pond" or "Trail" behind, and two-decimal coordinates are flagged. Those leave all three numbers where they were. The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
 
 On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
 

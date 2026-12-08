@@ -50,7 +50,7 @@ const FEATURE_BEFORE = [
   'přírodní rezervace', 'PR', 'PP', 'NPR', 'NPP', 'Natura 2000',
 ]
 // Area words that are coarser than a 0.2 degree cell (about 20 x 15 km) almost everywhere.
-const COARSE_WORDS = /\b(County|Co\.|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians)\b/
+const COARSE_WORDS = /\b(County|Co\.|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve|University|College|Hospital))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians)\b/
 
 const GENERIC = new Set(['the', 'park', 'lake', 'creek', 'bog', 'trail', 'mount', 'spring', 'springs', 'mill', 'wood', 'woods', 'point', 'beach', 'island', 'meadow', 'garden',
   'botanical garden', 'state park', 'nature reserve', 'reserve', 'preserve', 'forest', 'river', 'valley', 'hill', 'road', 'church', 'school', 'farm', 'station', 'center', 'centre',
@@ -116,7 +116,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
 
   // 1. Coordinates written out in the text.
   const coordRes: Array<[RegExp, Reason, string]> = [
-    [/-?\d{1,3}\.\d{3,}\s*°?\s*[NS]?\s*[,;/ ]\s*-?\d{1,3}\.\d{3,}\s*°?\s*[EW]?/g, 'coordinates', 'GPS coordinates written in the caption'],
+    [/-?\d{1,3}\.\d{2,}\s*°?\s*[NS]?\s*[,;/ ]\s*-?\d{1,3}\.\d{2,}\s*°?\s*[EW]?/g, 'coordinates', 'GPS coordinates written in the caption'],
     [/\d{1,3}\s*°\s*\d{1,2}\s*['′]\s*(\d{1,2}(\.\d+)?\s*["″]\s*)?[NSEW]?/g, 'coordinates', 'coordinates in degrees and minutes'],
     [/\b[HJNOST][A-HJ-Z]\s?\d{3,5}\s?\d{3,5}\b/g, 'grid-ref', 'an Ordnance Survey grid reference'],
     [/\b\d{1,2}[C-HJ-NP-X]\s?[A-HJ-NP-Z]{2}\s?\d{4,5}\s?\d{4,5}\b/g, 'grid-ref', 'an MGRS/UTM grid reference'],
@@ -154,9 +154,18 @@ export function scanCaption(inp: ScanInput): Flag[] {
       const [s, e] = pos
       // a one-word name written in lower case is an ordinary word here ("past the gate"), not the place
       if (oneWord && !/^\p{Lu}/u.test(text.slice(s, e))) continue
+      // a name that goes on in capitals is part of a longer name ("Sudbury River", "Framingham State University"):
+      // take the whole name, and skip it when the whole name is a coarse one
+      let end = e
+      const tail = text.slice(e).match(CAPS_TAIL)
+      if (tail) {
+        const whole = text.slice(s, e + tail[0].length)
+        if (isCoarseKnown(whole)) continue
+        end = e + tail[0].length
+      }
       seen.add(key)
       const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(p.kind)
-      flags.push({ start: s, end: e, text: text.slice(s, e), reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
+      flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
         why: d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
     }
   }
@@ -193,6 +202,11 @@ export function scanCaption(inp: ScanInput): Flag[] {
 
   return mergeFlags(text, flags)
 }
+
+// A name that goes on into a longer one: up to two more capitalised words, then a feature or institution noun
+// ("Sudbury River", "Framingham State University"). A species name or a credit after the place is left alone.
+const TAIL_NOUNS = ['River', 'University', 'College', 'Library', 'Museum', 'Station', 'Center', 'Centre', 'Airport', 'Hospital', 'Campus', ...FEATURE_AFTER.filter(w => !/^(Wood|Woods|Common|Down|Downs|Head|Key|Branch|Fork|Rain|Run|Spring|Moss|Rock|Bald|Down)$/.test(w))]
+const CAPS_TAIL = new RegExp(`^(?:[ \\t]+${WORD}){0,2}?[ \\t]+(?:${TAIL_NOUNS.sort((a, b) => b.length - a.length).map(escapeRe).join('|')})\\b`, 'u')
 
 const RANK: Record<Reason, number> = { 'coordinates': 0, 'grid-ref': 1, 'named-place': 2, 'named-feature': 3, 'near-place': 4 }
 // "on the east shore of", "the north end of": a relative position glued to a flagged name leaks with it.
@@ -251,6 +265,8 @@ function trimLead(head: string): string {
   return head
 }
 
+const FACILITY_TAIL = /^\s+(?:(?:main|north|south|east|west|old|new|upper|lower)\s+)?(?:library|campus|parking(?:\s+lot)?|car\s+park|entrance|gate|boardwalk|trailhead|visitor\s+cent(?:er|re)|building|dam|bridge|outlet|inlet|shore|loop|overlook|lookout|grounds|river|creek|brook|stream|pond|lake)(?=\s*(?:[,.;:!?)]|$))/i
+
 /** Remove flagged spans (and the little word before them, such as "at the") and add the coarse area once. */
 export function rewrite(text: string, flags: Flag[], admin: Admin): string {
   if (!flags.length) return text
@@ -262,6 +278,9 @@ export function rewrite(text: string, flags: Flag[], admin: Admin): string {
     head = trimLead(head)
     out += head
     last = f.end
+    // a plain facility word left at the end of the clause goes with the place ("... University library.")
+    const ft = text.slice(f.end).match(FACILITY_TAIL)
+    if (ft) last += ft[0].length
   }
   out += text.slice(last)
   out = out.replace(/\s+([,.;:)])/g, '$1').replace(/\(\s*\)/g, '').replace(/([.;:!?])\s*[,;:]+/g, '$1').replace(/([.!?])\s+([a-z])/g, (_m, p: string, c: string) => p + ' ' + c.toUpperCase()).replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:-]+|[\s,;:-]+$/g, '').trim()
