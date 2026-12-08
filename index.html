@@ -7,7 +7,14 @@
 <meta name="description" content="Check a rare-plant photo before you post it. Need to Know strips the GPS, finds the place names in your caption that point to the spot, and keeps the exact location for the people you invite.">
 </head>
 <body>
-<div id="app"><main><h1>Need to Know</h1><p>Share a rare plant without its address.</p></main></div>
+<div id="app"><main>
+<h1>Need to Know: the GPS is gone, but your caption still says where the plant is</h1>
+<p>Poachers read captions. Need to Know checks a rare-plant photo before you post it. It removes the location from the JPEG without re-encoding the picture. It then flags every word in the caption that names a place smaller than the 0.2° grid square the public sees, using OpenStreetMap and Wikipedia for that square, and rewrites the caption without them.</p>
+<p>Save a find and the public page shows only the square. The exact point sits in a separate table that only the owner and invited viewers can read: row level security on AWS Amplify's managed Postgres.</p>
+<p>Measured on 135 public Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen: 58 still lead to the spot once the GPS is removed, and 22 after Need to Know. With row level security on, 0 of 10 stranger attempts read the point. With it off, 7 of 10 did.</p>
+<p><a href="/evidence">Evidence</a> · <a href="https://github.com/ToukoUrsin/need-to-know">Source (MIT)</a></p>
+<noscript><p>The checker runs in your browser and needs JavaScript.</p></noscript>
+</main></div>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

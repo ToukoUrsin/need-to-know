@@ -7,6 +7,7 @@ import { EvidencePage } from './pages/EvidencePage'
 import { interceptLinks, usePath } from './router'
 import { refreshSession, signOut, useSession } from './session'
 import { SignIn } from './ui/SignIn'
+import { backend } from './backend'
 import { go } from './router'
 import * as I from './ui/icons'
 
@@ -26,7 +27,8 @@ function Top({ path }: { path: string }) {
 
 function App() {
   const path = usePath()
-  useEffect(() => { refreshSession() }, [])
+  // every visit also touches the heartbeat row, so a visited backend never counts as idle
+  useEffect(() => { refreshSession(); backend.rpc('beat').then(() => {}, () => {}) }, [])
   const [pn] = path.split('?')
   let page
   if (pn.startsWith('/p/')) page = <FindPage id={pn.slice(3)} />
