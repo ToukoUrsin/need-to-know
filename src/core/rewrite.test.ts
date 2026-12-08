@@ -55,4 +55,10 @@ describe('rewrite leaves a sentence a person would post', () => {
     const d = 'Roadside swale with Carex haydenii. Oak Grove. NW Anoka County.'
     expect(rewrite(d, [flag(d, 'Oak Grove')], { names: ['Anoka County', 'Minnesota', 'United States'] })).toBe('Roadside swale with Carex haydenii. NW Anoka County.')
   })
+  it('r3 test captions', () => {
+    const a = 'Showy lady’s slippers in the fen at Bergen Swamp, parked on Route 262 just north of Byron.'
+    expect(fix(a, ['Bergen Swamp', 'Route 262', 'Byron'], 'New York')).toBe('Showy lady’s slippers in the fen (New York, United States).')
+    const b = 'Creeping lady’s tresses under the Scots pines on the path round Loch Garten, Abernethy Forest.'
+    expect(rewrite(b, [flag(b, 'Loch Garten'), flag(b, 'Abernethy Forest')], { names: ['Highland', 'Scotland'] })).toBe('Creeping lady’s tresses under the Scots pines on the path (Highland, Scotland).')
+  })
 })

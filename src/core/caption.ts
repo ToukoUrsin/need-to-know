@@ -173,7 +173,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
       const tail = text.slice(e).match(CAPS_TAIL)
       if (tail) {
         const whole = text.slice(s, e + tail[0].length)
-        if (isCoarseKnown(whole)) continue
+        if (isCoarseKnown(whole) || /\b(?:County|Parish|Borough|Shire)$/.test(whole.trim())) continue
         end = e + tail[0].length
       }
       seen.add(key)
@@ -264,7 +264,7 @@ function locate(text: string, name: string, approx: number): [number, number] | 
   return i >= 0 ? [i, i + name.length] : null
 }
 
-const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|somewhere)\s+)?(?<![A-Za-zÀ-ÿ'’])(?:(?:with)?in|inside|at|on|near|nr\.?|by|from|beside|along|above|below|beneath|under|behind|outside|off|around|opposite|next\s+to|close\s+to|bei|im|am|an|in der|près de|à|au|dans|presso|cerca de|u|v|w)?\s*(?:(?:the|a|an)\s+)?$/i
+const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|somewhere)\s+)?(?<![A-Za-zÀ-ÿ'’])(?:(?:with)?in|inside|at|on|near|nr\.?|by|from|beside|along|above|below|beneath|under|behind|outside|off|around|round|opposite|next\s+to|close\s+to|bei|im|am|an|in der|près de|à|au|dans|presso|cerca de|u|v|w)?\s*(?:(?:the|a|an)\s+)?$/i
 
 // "just past", "a few steps off", "a short walk from", "200 m from": distance words left dangling once the place is gone.
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+steps|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?<![A-Za-zÀ-ÿ'’])(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
@@ -302,6 +302,9 @@ export function rewrite(text: string, flags: Flag[], admin: Admin): string {
     if (f.start < last) continue
     let head = text.slice(last, f.start)
     head = trimLead(head)
+    // a later clause left with only a word or two ("…in the fen, parked") goes with the place
+    const cut = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('—'))
+    if (cut >= 0 && head.slice(cut + 1).trim().split(/\s+/).filter(Boolean).length <= 2) head = head.slice(0, cut)
     out += head
     last = clauseEnd(text, f.end)
   }
