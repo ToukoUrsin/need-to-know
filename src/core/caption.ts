@@ -40,7 +40,7 @@ const FEATURE_AFTER = [
   'State Park', 'Park', 'Garden Bog', 'Heath', 'Barrens', 'Prairie', 'Meadow', 'Meadows', 'Savanna', 'Glade', 'Glades', 'Bald', 'Knob',
   'Mountain', 'Mtn', 'Mount', 'Peak', 'Hill', 'Ridge', 'Bluff', 'Bluffs', 'Cliff', 'Cliffs', 'Rock', 'Rocks', 'Crag', 'Tor', 'Butte', 'Mesa', 'Pass', 'Gap', 'Notch', 'Saddle',
   'Head', 'Headland', 'Point', 'Beach', 'Dunes', 'Island', 'Isle', 'Key', 'Bay', 'Inlet', 'Falls', 'Cascade', 'Wood', 'Woods', 'Forest Preserve', 'Copse', 'Common',
-  'Road', 'Rd', 'Lane', 'Highway', 'Quarry', 'Mine', 'Farm', 'Ranch', 'Campground', 'Overlook', 'Lookout', 'Down', 'Downs', 'Moor', 'Wetland', 'Wetlands',
+  'Road', 'Rd', 'Lane', 'Highway', 'Street', 'St', 'Avenue', 'Ave', 'Drive', 'Boulevard', 'Blvd', 'Pike', 'Parkway', 'Pkwy', 'Turnpike', 'Quarry', 'Mine', 'Farm', 'Ranch', 'Campground', 'Overlook', 'Lookout', 'Down', 'Downs', 'Moor', 'Wetland', 'Wetlands',
   // German, French, Dutch, Czech, Nordic (Commons captions are often not English)
   'Moor', 'Ried', 'See', 'Weiher', 'Bach', 'Tal', 'Berg', 'Wald', 'Heide', 'Wiese', 'Rain',
 ]
@@ -63,6 +63,10 @@ const STOP_CAPS = new Set(['The', 'A', 'An', 'This', 'That', 'These', 'Those', '
   'Bloom', 'Blooming', 'Flowering', 'Habitat', 'Wild', 'Native', 'Rare', 'Endangered', 'Threatened', 'Iphone', 'IPhone', 'Canon', 'Nikon', 'Sony', 'Day', 'Morning', 'Evening', 'Dawn', 'Dusk'])
 
 const WORD = "[A-ZÀ-ÖØ-Þ][\\p{L}'’.\\-]*"
+
+// state codes that are also English words (IN, OR, ME, OK, HI, ID) are left out: "IN 3 spots"
+const US_STATES = 'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|IL|IA|KS|KY|LA|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY'
+const ROAD_NO = new RegExp(`\\b(?:(?:US|U\\.S\\.|${US_STATES}|SR|CR|FM|RM|FR|FS|I)[- ]?\\d{1,4}[A-Z]?|(?:State|County|Forest|Farm to Market|Ranch to Market) (?:Route|Road|Highway|Hwy|Rd|Rte) ?\\d{1,4}[A-Z]?|(?:Route|Rte|Rt|Highway|Hwy|Road|Rd)\\.? ?#?\\d{1,4}[A-Z]?)\\b(?![.,]\\d|\\s?(?:mm|cm|m|km|ft|mi|%))`, 'g')
 
 // Ordinary words that are also the whole name of some mapped path or hamlet ("Purple", "Past", "Rose").
 // A one-word gazetteer name is only flagged when it is capitalised in the caption and is not one of these.
@@ -128,6 +132,12 @@ export function scanCaption(inp: ScanInput): Flag[] {
     if (m[0].replace(/\D/g, '').length < 5) continue
     const s = m.index!, e = s + m[0].trimEnd().length
     if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: text.slice(s, e), reason, why, severity: 'high' })
+  }
+
+  // 1b. Numbered roads: "off NC 211", "Hwy 12", "Route 9", "I-95", "County Road 5". A road number plus a distance finds the spot.
+  for (const m of text.matchAll(ROAD_NO)) {
+    const s = m.index!, e = s + m[0].length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[0], reason: 'named-feature', kind: 'road', why: 'a numbered road', severity: 'medium' })
   }
 
   // 2. Names from the gazetteer (OpenStreetMap and Wikipedia places in and around the cell) that are smaller than the cell.

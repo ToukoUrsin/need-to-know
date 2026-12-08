@@ -75,6 +75,7 @@ export function Posted() {
 
   async function check(input: string) {
     const target = parseTarget(input)
+    if (target && 'login' in target && !/^\d+$/.test(target.login)) history.replaceState(null, '', '/posted?u=' + encodeURIComponent(target.login))
     if (!target) { setErr('Write an iNaturalist username, or paste a link to a profile or an observation.'); return }
     const me = ++run.current
     setErr(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setCells([0, 0])
@@ -168,6 +169,7 @@ export function Posted() {
   const w = (N as any).wild
   const busy = phase === 'user' || phase === 'notes' || phase === 'places'
   const failedCells = rows.some(r => r.failed)
+  const failedSquares = new Set(rows.filter(r => r.failed).map(r => r.obs.cell.id)).size
 
   return (
     <>
@@ -192,14 +194,14 @@ export function Posted() {
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
               {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
-              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span></span>}
+              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}</span>}
             </div>
           )}
 
           {rows.length > 0 && (
             <div class="tally" aria-live="polite">
               <p class="big"><span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows.</p>
-              {kinds.length > 0 && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
+              {kinds.length > 0 && (verified || demo) && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
               <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
             </div>
           )}

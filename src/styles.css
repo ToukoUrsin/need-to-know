@@ -207,6 +207,7 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .status .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--rule-strong); flex: none; transform: translateY(-0.05rem); }
 .status .dot.run { background: var(--ink-2); animation: pulse 1.2s ease-in-out infinite; }
 .status .dot.ok { background: var(--ok); }
+.status .dot.warn { background: #c98a00; }
 .status .dot.bad { background: var(--tape-ink); }
 @keyframes pulse { 50% { opacity: 0.3; } }
 
