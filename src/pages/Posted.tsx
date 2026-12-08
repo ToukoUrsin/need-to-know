@@ -228,6 +228,7 @@ export function Posted() {
               {askSignIn && !user && <div style={{ marginTop: '0.8rem' }}><SignIn why="The list of posts to fix is saved where only you can read it." onDone={() => { setAskSignIn(false); save(true) }} /></div>}
             </div>
           )}
+          {phase === 'done' && rows.length === 0 && <p class="fine" role="status">{hidden ? 'None of the hidden observations on this account carry notes, so there is nothing a note could give away.' : 'This account has no observations with a hidden location, so there is nothing to check.'}</p>}
           {phase === 'done' && leaking.length === 0 && rows.length > 0 && (failedCells
             ? <div class="verdict hot"><b>Not fully checked</b>A place lookup failed for some squares, so names there may be missed. Check again in a few minutes; answers that did arrive are kept.</div>
             : <div class="verdict"><b>Nothing found</b>None of these notes names a place smaller than the public square.</div>)}
