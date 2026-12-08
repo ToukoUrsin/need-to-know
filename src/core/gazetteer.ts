@@ -48,12 +48,12 @@ export function parseOverpass(j: any): Place[] {
 export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
   const statuses: number[] = []
   const body = 'data=' + encodeURIComponent(overpassQuery(c))
-  // up to three rounds: busy servers usually answer a few seconds later
-  for (let round = 0; round < 3; round++) {
+  // two rounds, 20 s each: busy servers usually answer a few seconds later, and a hung connection must not hold the whole check
+  for (let round = 0; round < 2; round++) {
     if (round) await new Promise(res => setTimeout(res, 2500 * round))
     try {
       return await Promise.any(OVERPASS.map(async url => {
-        const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+        const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(20000) })
         if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
         const j = await r.json()
         // a busy server can answer 200 with a "runtime error" remark and no elements: that is a failure, not an empty square
