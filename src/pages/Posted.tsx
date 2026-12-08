@@ -1,0 +1,264 @@
+// Already posted? Checks the notes on an iNaturalist account's hidden observations against the place names in each public square.
+// A stranger sees only counts. The words, the rewrite and the list of posts are shown only after the account holder proves the
+// account is theirs, because a list of posts that name the spot of a hidden plant is exactly what a digger wants.
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { rewrite, scanCaption, type Flag } from '../core/caption'
+import type { Gazetteer } from '../core/gazetteer'
+import { lookupCell } from '../check'
+import { editUrl, getObservation, getUser, hiddenWithNotes, parseTarget, viewUrl, type InatUser, type Obs } from '../inat'
+import { cellOf } from '../core/geo'
+import { backend } from '../backend'
+import { useSession } from '../session'
+import { SAMPLES, sampleGazetteer } from '../samples'
+import { SignIn } from '../ui/SignIn'
+import N from '../numbers.json'
+import * as I from '../ui/icons'
+
+interface Row { obs: Obs; flags: Flag[]; clean: string; failed: boolean }
+type Phase = 'idle' | 'user' | 'notes' | 'places' | 'done' | 'error'
+
+const KIND_GROUP: [RegExp, string][] = [
+  [/path|footway|track|trail|road|highway|cycleway|bridleway/, 'trail or road'],
+  [/stream|river|brook|water|wetland|bog|spring|lake|pond|reservoir|bay|marsh/, 'water or wetland'],
+  [/reserve|protected|park|garden|camp|forest|wood|meadow|heath/, 'park, reserve or garden'],
+  [/hamlet|village|town|city|locality|neighbourhood|suburb|dwelling|farm/, 'town or farm'],
+]
+function kindOf(f: Flag): string {
+  if (f.reason === 'coordinates' || f.reason === 'grid-ref') return 'coordinates'
+  if (f.reason === 'near-place') return 'town or farm'
+  const k = (f.kind ?? '') + ' ' + f.text.toLowerCase()
+  for (const [re, name] of KIND_GROUP) if (re.test(k)) return name
+  return 'named site'
+}
+
+// A made-up account for trying the page: the notes were written for this demo and sit in the same public-garden squares as the samples.
+const DEMO_NOTES: [string, string, string][] = [
+  ['garden', 'Sarracenia purpurea', 'Dozens of pitchers along the Lost Pond Trail, just past Hop Brook. Best patch I have seen this year.'],
+  ['garden', 'Sarracenia purpurea', 'Small clump in sphagnum at the edge of open water. Flowers already over.'],
+  ['flytrap', 'Dionaea muscipula', 'Flytraps by Turtle Pond, a few steps off the Streamside Trail.'],
+  ['flytrap', 'Dionaea muscipula', 'Wet sandy savanna, recently burned. Traps open and red.'],
+  ['orchid', 'Cypripedium acaule', 'Lady slippers on the north side of Hoopes Reservoir, short walk from the Hobbs Trail.'],
+  ['orchid', 'Cypripedium acaule', 'One plant in oak leaf litter under pines. Pink form.'],
+  ['orchid', 'Cypripedium acaule', 'Second year at this spot, about twenty plants, all in flower.'],
+]
+
+const code = (login: string) => {
+  const k = 'ntk:code:' + login.toLowerCase()
+  let c = localStorage.getItem(k)
+  if (!c) { c = 'ntk-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 7); localStorage.setItem(k, c) }
+  return c
+}
+
+export function Posted() {
+  const { user } = useSession()
+  const [q, setQ] = useState('')
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [err, setErr] = useState('')
+  const [who, setWho] = useState<InatUser | null>(null)
+  const [demo, setDemo] = useState(false)
+  const [hidden, setHidden] = useState(0)
+  const [rows, setRows] = useState<Row[]>([])
+  const [todo, setTodo] = useState(0)
+  const [cells, setCells] = useState<[number, number]>([0, 0])
+  const [ms, setMs] = useState(0)
+  const [verified, setVerified] = useState(false)
+  const [proving, setProving] = useState(false)
+  const [proofMsg, setProofMsg] = useState('')
+  const [askSignIn, setAskSignIn] = useState(false)
+  const [saved, setSaved] = useState('')
+  const run = useRef(0)
+
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get('u')
+    if (t) { setQ(t); check(t) }
+  }, [])
+
+  async function check(input: string) {
+    const target = parseTarget(input)
+    if (!target) { setErr('Write an iNaturalist username, or paste a link to a profile or an observation.'); return }
+    const me = ++run.current
+    setErr(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setCells([0, 0])
+    const t0 = performance.now()
+    try {
+      setPhase('user')
+      let login = 'login' in target ? target.login : ''
+      let only: Obs[] | null = null
+      if ('obs' in target) {
+        const o = await getObservation(target.obs)
+        login = o.login
+        only = o.obs && o.obs.notes.length >= 3 ? [o.obs] : []
+        if (!o.obs) throw new Error('not-hidden')
+      }
+      const u = await getUser(login)
+      if (me !== run.current) return
+      setWho(u)
+      if (u.description.includes(code(u.login))) setVerified(true)
+      else if (user) {
+        const prior = await backend.from('inat_checks').select('inat_login').eq('inat_login', u.login).maybeSingle()
+        if ((prior.data as any)?.inat_login) setVerified(true)
+      }
+      setPhase('notes')
+      let obs: Obs[]
+      if (only) { obs = only; setHidden(1) } else { const h = await hiddenWithNotes(u.id, 60, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
+      if (me !== run.current) return
+      setTodo(obs.length)
+      await scanAll(obs, me, c => lookupCell(c, () => {}))
+      setMs(performance.now() - t0)
+      setPhase('done')
+    } catch (e) {
+      if (me !== run.current) return
+      const m = (e as Error).message
+      setErr(m === 'not-found' ? 'iNaturalist has no account or observation by that name.' : m === 'not-hidden' ? 'That observation shows its location openly, so there is nothing hidden to give away. Try the observer\'s username.' : 'iNaturalist did not answer (' + m + '). Try again in a minute.')
+      setPhase('error')
+    }
+  }
+
+  async function scanAll(obs: Obs[], me: number, look: (c: Obs['cell']) => Promise<Gazetteer>) {
+    const byCell = new Map<string, Obs[]>()
+    for (const o of obs) byCell.set(o.cell.id, [...(byCell.get(o.cell.id) ?? []), o])
+    setCells([0, byCell.size])
+    let done = 0
+    for (const list of byCell.values()) {
+      const g = await look(list[0].cell)
+      if (me !== run.current) return
+      const add = list.map(o => {
+        const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species: [o.species, o.common].filter(Boolean) as string[] })
+        return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin), failed: g.errors.length > 0 }
+      })
+      setRows(r => [...r, ...add]); setCells([++done, byCell.size])
+    }
+  }
+
+  async function tryDemo() {
+    const me = ++run.current
+    setErr(''); setRows([]); setSaved(''); setProofMsg(''); setDemo(true); setVerified(true); setHidden(DEMO_NOTES.length)
+    setWho({ id: 0, login: 'demo account', description: '' }); setPhase('places')
+    const t0 = performance.now()
+    const obs: Obs[] = DEMO_NOTES.map(([sid, sp, notes], i) => {
+      const s = SAMPLES.find(x => x.id === sid)!
+      // the public point is somewhere in the square, as iNaturalist shows it; the samples sit in public gardens
+      const lat = s.lat + (i % 3 - 1) * 0.013, lon = s.lon + (i % 2 ? 0.017 : -0.011)
+      return { id: 900000000 + i, notes, lat, lon, cell: cellOf(lat, lon), species: sp, common: s.taxon.commonName }
+    })
+    setTodo(obs.length)
+    await scanAll(obs, me, async c => sampleGazetteer(SAMPLES.find(s => cellOf(s.lat, s.lon).id === c.id)!.id))
+    setMs(performance.now() - t0); setPhase('done')
+  }
+
+  async function prove() {
+    if (!who) return
+    setProving(true); setProofMsg('')
+    try {
+      const u = await getUser(who.login, true)
+      if (u.description.includes(code(u.login))) { setVerified(true); setProofMsg('') }
+      else setProofMsg('The code is not in the profile yet. iNaturalist can take a minute to show an edit; try again shortly.')
+    } catch { setProofMsg('iNaturalist did not answer. Try again in a minute.') }
+    setProving(false)
+  }
+
+  async function save(signedIn = !!user) {
+    if (!who || demo) return
+    if (!signedIn) { setAskSignIn(true); return }
+    const leaking = rows.filter(r => r.flags.length)
+    const { error } = await backend.from('inat_checks').upsert({ inat_login: who.login, checked_at: new Date().toISOString(), notes_checked: rows.length, notes_leaking: leaking.length, leaking_ids: leaking.map(r => r.obs.id) })
+    setSaved(error ? 'Could not save: ' + error.message : 'Saved to your account. Only you can read it.')
+  }
+
+  const leaking = rows.filter(r => r.flags.length)
+  const kinds = Object.entries(leaking.flatMap(r => [...new Set(r.flags.map(kindOf))]).reduce((m: Record<string, number>, k) => (m[k] = (m[k] ?? 0) + 1, m), {})).sort((a, b) => b[1] - a[1])
+  const w = (N as any).wild
+  const busy = phase === 'user' || phase === 'notes' || phase === 'places'
+  const failedCells = rows.some(r => r.failed)
+
+  return (
+    <>
+      <section class="wrap lede">
+        <h1>Already posted? <span class="quiet">Your old notes may still say where the plant is.</span></h1>
+        <p>iNaturalist hides the exact spot of plants that poachers want, but the notes are published as written.{w ? <> In a random sample of {w.checked} notes on hidden plants in the United States, <b>{w.leaks} ({w.leakPct}%)</b> named a trail, a pond, a preserve or a town inside the hidden square.</> : null} Check your own.</p>
+      </section>
+
+      <section class="wrap bench posted" aria-label="Check an iNaturalist account">
+        <div class="stage">
+          <form class="field" onSubmit={e => { e.preventDefault(); check(q) }}>
+            <label class="label" for="who">iNaturalist username, profile link or observation link</label>
+            <div class="coord" style={{ gridTemplateColumns: '1fr auto' }}>
+              <input id="who" autocomplete="off" spellcheck={false} placeholder="your-username" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
+              <button class="btn primary" disabled={busy}>{busy ? 'Checking…' : 'Check my observations'}</button>
+            </div>
+            <span class="hint">Reads only public data. Nothing is posted to iNaturalist. Or <a href="#" onClick={e => { e.preventDefault(); tryDemo() }}>try a demo account</a>.</span>
+          </form>
+          {err && <p class="err" role="alert">{err}</p>}
+
+          {who && (
+            <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
+              <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
+              {phase !== 'user' && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{todo > 0 && <>, of them with notes (newest {todo === 60 ? 60 : todo})<span class="num">&nbsp;{todo}</span></>}</span>}
+              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span></span>}
+            </div>
+          )}
+
+          {phase === 'done' && (
+            <div class="tally" aria-live="polite">
+              <p class="big"><span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span> notes name a place smaller than the square the public map shows.</p>
+              {kinds.length > 0 && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
+              <p class="fine">Checked in {(ms / 1000).toFixed(1)} s. {failedCells ? 'A place lookup failed for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
+            </div>
+          )}
+        </div>
+
+        <aside class="rail" aria-label="Prove the account is yours">
+          {phase === 'done' && !verified && who && leaking.length > 0 && (
+            <div class="verdict hot">
+              <b>Is {who.login} you?</b>
+              Which posts give the spot away, and the words to change, are shown only to the account holder. Add this code anywhere in your iNaturalist profile, then press the button. You can delete it afterwards.
+              <p class="proof" style={{ fontSize: '0.95rem' }}>{code(who.login)}</p>
+              <div class="row-btns">
+                <a class="btn ghost" href="https://www.inaturalist.org/users/edit" target="_blank" rel="noopener">Open my profile settings</a>
+                <button class="btn primary" disabled={proving} onClick={prove}>{proving ? 'Checking…' : 'I added it'}</button>
+              </div>
+              {proofMsg && <p class="err">{proofMsg}</p>}
+              <p class="fine">This page is open source, so a determined coder could skip this step and read public notes anyway. It stops a casual look, not a careful attacker.</p>
+            </div>
+          )}
+          {phase === 'done' && verified && leaking.length > 0 && (
+            <div class="verdict">
+              <b>{demo ? 'Demo account: words shown' : 'Verified: words shown'}</b>
+              Open each post below on iNaturalist and replace its notes with the rewritten text. The flagged words stay readable on old copies and in search engines for a while, so the sooner the better.
+              {!demo && <div class="row-btns" style={{ marginTop: '0.6rem' }}><button class="btn ghost" onClick={() => save()}><I.Lock />Keep this list in my account</button></div>}
+              {saved && <p class="fine">{saved}</p>}
+              {askSignIn && !user && <div style={{ marginTop: '0.8rem' }}><SignIn why="The list of posts to fix is saved where only you can read it." onDone={() => { setAskSignIn(false); save(true) }} /></div>}
+            </div>
+          )}
+          {phase === 'done' && leaking.length === 0 && rows.length > 0 && <div class="verdict"><b>Nothing found</b>None of these notes names a place smaller than the public square.</div>}
+          <div class="fine">The notes and the public point come from iNaturalist's public API. The place lookups carry only the 0.2° square, the same one the public map already shows.</div>
+        </aside>
+      </section>
+
+      {phase === 'done' && verified && leaking.length > 0 && (
+        <section class="wrap fixes" aria-label="Posts to fix">
+          {leaking.map(r => <Fix key={r.obs.id} r={r} demo={demo} />)}
+        </section>
+      )}
+    </>
+  )
+}
+
+function Fix({ r, demo }: { r: Row; demo: boolean }) {
+  const [copied, setCopied] = useState(false)
+  const parts: preact.ComponentChildren[] = []
+  let at = 0
+  r.flags.forEach((f, i) => { if (f.start < at) return; parts.push(r.obs.notes.slice(at, f.start)); parts.push(<mark key={i} class={'tape ' + f.severity}>{r.obs.notes.slice(f.start, f.end)}</mark>); at = f.end })
+  parts.push(r.obs.notes.slice(at))
+  return (
+    <article class="fix">
+      <header><span class="sp"><i>{r.obs.species}</i>{r.obs.common ? ' · ' + r.obs.common : ''}</span><span class="num">{r.obs.observedOn ?? ''}</span></header>
+      <p class="was">{parts}</p>
+      <p class="clean">{r.clean}</p>
+      <div class="row-btns">
+        <button class="btn plain" onClick={() => { navigator.clipboard?.writeText(r.clean); setCopied(true); setTimeout(() => setCopied(false), 1500) }}><I.Check />{copied ? 'Copied' : 'Copy the rewrite'}</button>
+        {!demo && <a class="btn ghost" href={editUrl(r.obs.id)} target="_blank" rel="noopener">Edit on iNaturalist</a>}
+        {!demo && <a class="fine" href={viewUrl(r.obs.id)} target="_blank" rel="noopener">#{r.obs.id}</a>}
+      </div>
+    </article>
+  )
+}

@@ -4,6 +4,7 @@ import './styles.css'
 import { Home } from './pages/Home'
 import { FindPage, InvitePage } from './pages/Find'
 import { EvidencePage } from './pages/EvidencePage'
+import { Posted } from './pages/Posted'
 import { interceptLinks, usePath } from './router'
 import { refreshSession, signOut, useSession } from './session'
 import { SignIn } from './ui/SignIn'
@@ -17,6 +18,7 @@ function Top({ path }: { path: string }) {
     <header class="wrap top">
       <a class="mark" href="/" aria-label="Need to Know, home"><I.Mark />Need to Know</a>
       <nav class="nav" aria-label="Main">
+        <a href="/posted" aria-current={path.startsWith('/posted') ? 'page' : undefined}>Already posted?</a>
         <a href="/#how">How it works</a>
         <a href="/evidence" aria-current={path.startsWith('/evidence') ? 'page' : undefined}>Evidence</a>
         {user ? <><span class="who">{user.email}</span><a href="/" onClick={e => { e.preventDefault(); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={path.startsWith('/signin') ? 'page' : undefined}>Sign in</a>}
@@ -28,12 +30,18 @@ function Top({ path }: { path: string }) {
 function App() {
   const path = usePath()
   // every visit also touches the heartbeat row, so a visited backend never counts as idle
-  useEffect(() => { refreshSession(); backend.rpc('beat').then(() => {}, () => {}) }, [])
+  useEffect(() => {
+    refreshSession()
+    // the database writes at most one beat per 10 minutes anyway; this browser asks at most that often too
+    try { if (Date.now() - Number(localStorage.getItem('ntk:beat') ?? 0) < 600000) return; localStorage.setItem('ntk:beat', String(Date.now())) } catch {}
+    backend.rpc('beat').then(() => {}, () => {})
+  }, [])
   const [pn] = path.split('?')
   let page
   if (pn.startsWith('/p/')) page = <FindPage id={pn.slice(3)} />
   else if (pn.startsWith('/i/')) page = <InvitePage token={pn.slice(3)} />
   else if (pn === '/evidence') page = <EvidencePage />
+  else if (pn === '/posted') page = <Posted />
   else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn onDone={() => go('/')} /></section>
   else if (pn === '/' || pn === '/index.html') page = <Home />
   else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h2>Nothing here</h2><p>This address is not a page of Need to Know. <a href="/">Check a photo</a> or read <a href="/evidence">the evidence</a>.</p></section>

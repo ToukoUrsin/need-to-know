@@ -16,6 +16,7 @@ import { SignIn } from '../ui/SignIn'
 import { CellMap } from '../ui/CellMap'
 import { Evidence } from '../ui/Evidence'
 import * as I from '../ui/icons'
+import N from '../numbers.json'
 
 const STEP_NAME: Record<Step, string> = { areas: 'County and state names', osm: 'OpenStreetMap places in the cell', wikipedia: 'Wikipedia places in the cell' }
 
@@ -94,6 +95,7 @@ export function Home() {
       <section class="wrap lede">
         <h1>The GPS is gone. <span class="quiet">Your caption still says where the plant is.</span></h1>
         <p>Poachers read captions. Need to Know checks a rare-plant photo before you post it: it removes the location from the file without touching the picture, and ties a flag around every word that leads to the spot.</p>
+        {(N as any).wild && <p class="already"><a href="/posted"><b>Already posted?</b> {(N as any).wild.leakPct}% of notes on hidden plants on iNaturalist name the spot. Check your old observations <span aria-hidden="true">→</span></a></p>}
       </section>
 
       <section class="wrap bench" aria-label="Check a photo" ref={benchRef}>

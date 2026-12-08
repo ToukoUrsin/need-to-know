@@ -2,9 +2,27 @@ import N from '../numbers.json'
 import { Evidence } from '../ui/Evidence'
 
 export function EvidencePage() {
-  const h = (N as any).heldout, d = (N as any).dev, s = (N as any).sponsorFeature
+  const h = (N as any).heldout, d = (N as any).dev, s = (N as any).sponsorFeature, w = (N as any).wild
   return (
     <>
+      {w && (
+        <section class="wrap sect" id="wild" style={{ borderTop: 0 }}>
+          <div class="cols">
+            <div>
+              <h2>How often old notes give the spot away</h2>
+              <p>We drew a random sample of public iNaturalist observations of plants whose location iNaturalist hides, in the United States ({w.populationTotal.toLocaleString('en-US')} such observations on {w.collectedAt.slice(0, 10)}). {w.withNotesPct}% carry notes. A separate rater read {w.checked} of those notes, from {w.observers} observers, without seeing any output of the tool, and marked the ones that name a place smaller than the hidden square: a trail, a road, a pond, a preserve, a town.</p>
+              <p><b>{w.leaks} of {w.checked} ({w.leakPct}%, 95% interval {w.leakCi95[0]}–{w.leakCi95[1]}%) do.</b> Scaled up, that is about {(Math.round(w.estimatePosts / 1000) * 1000).toLocaleString('en-US')} public posts in the United States alone whose notes undo the hiding.</p>
+              <p>On the same notes, Need to Know flags {w.checker.caught} of the {w.leaks} ({w.checker.recallPct}%, {w.checker.recallCi95[0]}–{w.checker.recallCi95[1]}%), and {w.checker.precisionPct}% of the notes it flags are ones the rater marked. A plain pattern match for place words, the first thing anyone would try, scores {w.baseline.recallPct}% and {w.baseline.precisionPct}%. On notes that do not leak, Need to Know raises a flag on {w.checker.falseAlarmPct}% and the pattern match on {w.baseline.falseAlarmPct}%.</p>
+              <p class="fine">The labels were written and their hash recorded before the tool ran on these notes. The per-note files stay private: a list of posts that name the spot of a hidden plant is what a digger wants. The method and the collector are in eval/wild in the source; {w.bootstrap}.</p>
+              <p><a class="btn primary" href="/posted">Check your own observations</a></p>
+            </div>
+            <figure style={{ margin: 0 }}>
+              <figcaption class="label">Notes on hidden plants that name a smaller place</figcaption>
+              <div class="dots"><div class="line"><span class="name">Random sample of {w.checked}</span><span class="cells many" aria-hidden="true">{Array.from({ length: w.checked }, (_, i) => <i key={i} class={i < w.leaks ? 'leak' : ''} />)}</span><span class="count">{w.leaks}/{w.checked}</span></div></div>
+            </figure>
+          </div>
+        </section>
+      )}
       <section class="wrap sect" style={{ borderTop: 0 }}>
         <div class="cols">
           <div>
