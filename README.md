@@ -1,8 +1,10 @@
 # Need to Know
 
-Check a rare-plant photo before you post it. Need to Know removes the location from the file, and it flags every word in your caption that leads to the spot.
+iNaturalist hides where rare plants grow. The notes people write don't: in a random sample of 600 notes on hidden plant observations in the United States, **157 (26.2%) name a trail, a pond, a preserve or a town inside the hidden square** ([eval/wild](eval/wild)). Need to Know checks the notes you already posted, and the photo and caption you are about to post, and flags every word that leads to the spot.
 
-Live: https://need-to-know.amplify.app
+Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted
+
+On those wild notes the checker flags 136 of the 157 (recall 86.6%, precision 84.5%); a plain place-word pattern match gets 72% and 76.9%.
 
 A saved find to try: https://need-to-know.amplify.app/p/19fc722b-5fe6-48da-9b8e-26980e88df37. Press "Ask as a signed-out stranger" and "Ask as a signed-in stranger" to see the database refuse the exact spot. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
 
@@ -12,6 +14,7 @@ iNaturalist hides the exact location of species that poachers want, and photo si
 
 ## What it does
 
+0. **Already posted.** Type an iNaturalist username at /posted. The page reads that account's observations whose location is hidden (public API, nothing is written), and checks each note against the place names in its public square. A stranger sees only the count. The account holder proves the account by putting a one-time code in the iNaturalist profile, then sees each leaking note with the words taped, a rewrite to copy and an "Edit on iNaturalist" link. Signed in, the list can be kept in `inat_checks`, a table whose policy gives each row to its owner only. The code is open source, so the profile check stops a casual look, not a determined coder who could read public notes anyway.
 1. **The file.** Drop a JPEG. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay. That clean file is the one you download. The copy on the share page is a smaller re-encode drawn on a canvas, which carries no metadata at all.
 2. **The caption.** The app takes the 0.2° grid square around the photo, which is the same square the public map shows, about 20 by 15 km. It looks up every named place inside that square in OpenStreetMap and Wikipedia and flags caption words that name something smaller: a bog, a trail, a creek or a hamlet. County and state names stay. Each flag shows what the word is and how far it is from where you stood. One click rewrites the caption without the flagged words.
 3. **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
@@ -34,6 +37,7 @@ flowchart LR
   API --> S[(find_secrets: the point; owner and invited viewers only)]
   API --> I[(find_invites, find_viewers)]
   API --> C[(cell_places: saved names, add-only)]
+  API --> Q[(inat_checks: owner only)]
   API -- "accept_invite, owns_find, remember_places" --> D{{security definer functions}}
   A[anon role] -. "no grant: 401" .-> S
 ```
