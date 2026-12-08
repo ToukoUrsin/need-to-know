@@ -4,7 +4,7 @@ iNaturalist hides where rare plants grow. The notes people write don't: in a ran
 
 Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted
 
-On those wild notes the checker flags 136 of the 157 (recall 86.6%, precision 84.5%); a plain place-word pattern match gets 72% and 76.9%.
+On those wild notes the checker flags 137 of the 157 (recall 87.3%, precision 83%); a plain place-word pattern match gets 72% and 76.9%.
 
 A saved find to try: https://need-to-know.amplify.app/p/19fc722b-5fe6-48da-9b8e-26980e88df37. Press "Ask as a signed-out stranger" and "Ask as a signed-in stranger" to see the database refuse the exact spot. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
 
@@ -72,7 +72,7 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 The tool flags 69% of the words the rater marked. 48.3% of its flags are words the rater marked. 17 of the 77 harmless captions get at least one flag. It misses names that OpenStreetMap does not tag as places, such as research stations, museums and state capitols.
 
-After the held-out run I added two rules: ordinary one-word names such as "Purple" and lower-case words such as "past" are no longer flagged. On the same 135 photos that keeps 22 leaks and the 69% recall, and lifts precision to 51.9% (43.4–61.1%). Later still, a flagged name is widened to its whole phrase ("Sudbury River", not "Sudbury"), the rewrite leaves no stray "Pond" or "Trail" behind, and two-decimal coordinates are flagged. Those leave all three numbers where they were. The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
+After the held-out run I added two rules: ordinary one-word names such as "Purple" and lower-case words such as "past" are no longer flagged. On the same 135 photos that keeps 22 leaks and the 69% recall, and lifts precision to 51.9% (43.4–61.1%). Later still, a flagged name is widened to its whole phrase ("Sudbury River", not "Sudbury"), the rewrite leaves no stray "Pond" or "Trail" behind, and two-decimal coordinates are flagged. Those leave all three numbers where they were. Last, numbered roads ("off NC 211", "Hwy 12", "I-95") and street names ("Hillside Street") are flagged: on the same 135 photos that gives 21 leaks, 72.9% recall and 53.6% precision. The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
 
 On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
 

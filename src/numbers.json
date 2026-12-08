@@ -116,14 +116,19 @@
   ]
  },
  "afterFreeze": {
-  "note": "Two rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
+  "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
   "date": "2026-12-08",
-  "leakAfterNtk": 22,
-  "recall": 69,
-  "precision": 51.9,
+  "captionSha1": "6617a005a6",
+  "leakAfterNtk": 21,
+  "recall": 72.9,
+  "recallCI": [
+   63.1,
+   82
+  ],
+  "precision": 53.6,
   "precisionCI": [
-   43.4,
-   61.1
+   44.9,
+   62.4
   ],
   "harmlessFlagged": "17/77"
  },
@@ -145,30 +150,30 @@
   "estimatePosts": 15407,
   "estimateNote": "population x share with notes x share of notes that name the spot",
   "checker": {
-   "commit": "9f7e9ef",
-   "captionSha1": "f3e9f8d8fd",
-   "caught": 136,
-   "missed": 21,
-   "falseFlags": 25,
-   "recallPct": 86.6,
+   "commit": "67db1f0",
+   "captionSha1": "6617a005a6",
+   "caught": 137,
+   "missed": 20,
+   "falseFlags": 28,
+   "recallPct": 87.3,
    "recallCi95": [
-    79.7,
-    92.7
+    80.5,
+    93.3
    ],
-   "precisionPct": 84.5,
+   "precisionPct": 83,
    "precisionCi95": [
-    75.6,
-    92
-   ],
-   "f1Pct": 85.5,
-   "f1Ci95": [
-    79.7,
+    74.5,
     90.4
    ],
-   "falseAlarmPct": 5.6,
+   "f1Pct": 85.1,
+   "f1Ci95": [
+    79.4,
+    89.9
+   ],
+   "falseAlarmPct": 6.3,
    "falseAlarmCi95": [
-    2.6,
-    9.6
+    3.2,
+    10.3
    ]
   },
   "baseline": {
@@ -197,17 +202,17 @@
     11.6
    ]
   },
-  "f1DiffPts": 11.2,
+  "f1DiffPts": 10.8,
   "f1DiffCi95": [
-   5.9,
-   17.3
+   5.5,
+   16.8
   ],
   "gazetteerFailures": 41,
   "checkerWhereLookupsComplete": {
    "notes": 559,
    "leaks": 147,
-   "recallPct": 85.7,
-   "precisionPct": 83.4
+   "recallPct": 86.4,
+   "precisionPct": 81.9
   },
   "kindsCaught": [
    [
@@ -216,7 +221,7 @@
    ],
    [
     "named-feature",
-    60
+    64
    ],
    [
     "near-place",
