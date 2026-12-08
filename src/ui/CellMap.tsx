@@ -11,6 +11,13 @@ export function CellMap(p: { cell: Cell; flags: Flag[]; places: Place[]; picked:
   const inside = (q: { lat: number; lon: number }) => q.lat >= c.south - 0.05 && q.lat <= c.north + 0.05 && q.lon >= c.west - 0.05 && q.lon <= c.east + 0.05
   const named = p.flags.map((f, i) => ({ f, i })).filter(({ f }) => f.at && inside({ lat: f.at[0], lon: f.at[1] }))
   const dots = p.places.filter(q => q.lat >= c.south && q.lat <= c.north && q.lon >= c.west && q.lon <= c.east).slice(0, 600)
+  // labels sorted top to bottom and pushed apart so two nearby places never overprint
+  const labelY = new Map<number, number>()
+  let lastY = -Infinity
+  for (const { f, i } of named.slice().sort((a, b) => b.f.at![0] - a.f.at![0])) {
+    const cy = Math.min(Math.max(y(f.at![0]), pad - 6), pad + H + 6)
+    const ly = Math.max(cy, lastY + 15); labelY.set(i, ly); lastY = ly
+  }
   const fmt = (v: number, pos: string, neg: string) => Math.abs(v).toFixed(1) + '°' + (v >= 0 ? pos : neg)
   return (
     <figure style={{ margin: 0 }}>
@@ -21,9 +28,10 @@ export function CellMap(p: { cell: Cell; flags: Flag[]; places: Place[]; picked:
         {named.map(({ f, i }) => {
           const cx = Math.min(Math.max(x(f.at![1]), pad - 6), pad + W + 6), cy = Math.min(Math.max(y(f.at![0]), pad - 6), pad + H + 6)
           const on = p.picked === null || p.picked === i
+          const ly = labelY.get(i) ?? cy
           return <g key={i} opacity={on ? 1 : 0.3}>
             <circle cx={cx} cy={cy} r={p.picked === i ? 7 : 5} fill="oklch(0.70 0.24 358)" stroke="oklch(0.21 0.016 155)" stroke-width="1.2" />
-            <text x={cx > pad + W * 0.6 ? cx - 9 : cx + 9} text-anchor={cx > pad + W * 0.6 ? 'end' : 'start'} y={cy + 4} font-size="12" font-family="Archivo, sans-serif" font-weight="650" fill="oklch(0.21 0.016 155)" paint-order="stroke" stroke="oklch(0.925 0.009 155)" stroke-width="3.5">{f.text.length > 26 ? f.text.slice(0, 25) + '…' : f.text}</text>
+            {(p.picked === null || p.picked === i) && <text x={cx > pad + W * 0.6 ? cx - 12 : cx + 12} text-anchor={cx > pad + W * 0.6 ? 'end' : 'start'} y={ly + 4} font-size="12" font-family="Archivo, sans-serif" font-weight="650" fill="oklch(0.21 0.016 155)" paint-order="stroke" stroke="oklch(0.925 0.009 155)" stroke-width="3.5">{f.text.length > 26 ? f.text.slice(0, 25) + '…' : f.text}</text>}
           </g>
         })}
         <g font-family="Martian Mono, monospace" font-size="10" fill="oklch(0.40 0.018 155)">

@@ -33,7 +33,7 @@ export function Home() {
   const [coordText, setCoordText] = useState('')
   const [err, setErr] = useState('')
   const pending = useRef('')
-  const stageRef = useRef<HTMLDivElement>(null)
+  const benchRef = useRef<HTMLElement>(null)
   async function loadSample(s: Sample) {
     pending.current = s.id
     const g = await sampleGazetteer(s.id)
@@ -87,8 +87,9 @@ export function Home() {
         <p>Poachers read captions. Need to Know checks a rare-plant photo before you post it: it removes the location from the file without touching the picture, and ties a flag around every word that leads to the spot.</p>
       </section>
 
-      <section class="wrap bench" aria-label="Check a photo">
-        <div class="stage" ref={stageRef}>
+      <section class="wrap bench" aria-label="Check a photo" ref={benchRef}>
+        <Wire picked={picked} root={benchRef} deps={caption + flags.length} />
+        <div class="stage">
           <div class="stage-head">
             <span class="label">Caption</span>
             <span class="meta">{sample ? 'Sample · cultivated plants in a public garden' : photo ? photo.name : 'Your caption'}</span>
@@ -103,7 +104,6 @@ export function Home() {
             </div>
             {cell && <CellMap cell={cell} flags={flags} places={gaz?.places ?? []} picked={picked} />}
           </div>
-          <Wire picked={picked} stage={stageRef} deps={caption + flags.length} />
         </div>
 
         <aside class="rail" aria-label="Photo, place and species">
