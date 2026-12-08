@@ -225,6 +225,112 @@
   ],
   "bootstrap": "10,000 resamples of the 127 random id blocks, seeded",
   "labelsSha256": "2a4968b07c5270ccd7d19da846c681050fec4489007490bb0ceb673192eb2e5e",
-  "casesSha256": "4b750d0e6fef4948c3f95f9012720a8a3e06b34ffe03cdf0f2033f9108d83148"
+  "casesSha256": "4b750d0e6fef4948c3f95f9012720a8a3e06b34ffe03cdf0f2033f9108d83148",
+  "densityBins": {
+   "what": "Research-grade plant posts in the United States whose location iNaturalist hides (taxon geoprivacy obscured), counted per 1 degree square with per_page=0; lower 48 in 1 degree bins, Alaska and Hawaii one box each. Counts only.",
+   "sum": 573941,
+   "sumRounded": 574000,
+   "lower48Sum": 547571,
+   "regions": {
+    "alaska": 1609,
+    "hawaii": 24761
+   },
+   "apiTotalAtFetch": 574006,
+   "binDeg": 1,
+   "bins": 864,
+   "maxBin": 18543,
+   "fetchedAt": "2026-12-08T16:20:07Z",
+   "finishedAt": "2026-12-08T16:47:32Z",
+   "script": "eval/wild/density.py",
+   "data": "eval/wild/density.json",
+   "query": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&taxon_geoprivacy=obscured&quality_grade=research&place_id=1&per_page=0"
+  }
+ },
+ "filmCell": {
+  "what": "distinct place names OpenStreetMap and Wikipedia hold inside one public 0.2 degree square (the app's own lookup, src/core/gazetteer.ts)",
+  "label": "Chapel Hill, North Carolina: the square around the North Carolina Botanical Garden",
+  "cellId": "179:-396",
+  "south": 35.8,
+  "west": -79.2,
+  "north": 36,
+  "east": -79,
+  "sizeKm": {
+   "ns": 22.2,
+   "ew": 18
+  },
+  "approxKm": 20,
+  "names": 709,
+  "osmNames": 599,
+  "wikipediaNames": 110,
+  "sources": [
+   "OpenStreetMap via Overpass (© OpenStreetMap contributors)",
+   "Wikipedia geosearch (en)"
+  ],
+  "fetchedAt": "2026-12-08T16:22:20.880Z",
+  "script": "scripts/count-cell-names.ts"
+ },
+ "film": {
+  "estimatePostsRounded": 15000,
+  "from": "wild.estimatePosts rounded to the thousand, as on /evidence"
+ },
+ "filmLive": {
+  "what": "One live run of /posted on the preview against a real public account, stranger view, counts only; account name masked in every frame",
+  "capturedAt": "2026-12-08T16:37:51.601Z",
+  "hiddenObservations": 225,
+  "notesChecked": 40,
+  "squaresLookedUp": 14,
+  "squaresTotal": 14,
+  "flagged": 11,
+  "ofNotes": 40,
+  "kinds": {
+   "waterOrWetland": 4,
+   "parkReserveOrGarden": 4,
+   "namedSite": 2,
+   "townOrFarm": 1
+  },
+  "checkedInS": 64.8,
+  "wallS": 67.4,
+  "filmSpeed": 10,
+  "unmaskedFrames": 0,
+  "note": "The counter climbs through intermediate values (e.g. 0 of 12) on the way to the final tally; those frames are the page itself at 10x speed."
+ },
+ "filmDemo": {
+  "what": "The app demo account (made-up notes), owner view",
+  "hiddenObservations": 7,
+  "withNotes": 7,
+  "squaresLookedUp": 3,
+  "squaresTotal": 3,
+  "flagged": 3,
+  "ofNotes": 7,
+  "kinds": {
+   "trailOrRoad": 3,
+   "waterOrWetland": 3
+  },
+  "checkedInS": 2.6,
+  "fixCards": 3
+ },
+ "filmScreens": {
+  "what": "Other numbers readable in captured screens",
+  "heroSample": {
+   "checked": 600,
+   "leaks": 157,
+   "leakPct": 26.2
+  },
+  "benchDistances": {
+   "lostPondTrailM": 550,
+   "gardenInTheWoodsM": 450,
+   "hopBrookKm": 4.5,
+   "framinghamKm": 6.7
+  },
+  "benchPhotoGpsRemoved": [
+   42.3376,
+   -71.4243
+  ],
+  "benchPhotoNote": "CC0 Wikimedia Commons photo of a public garden, not an observation",
+  "probeHttpCodes": [
+   401,
+   42501,
+   200
+  ]
  }
 }
