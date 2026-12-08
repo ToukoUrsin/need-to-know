@@ -33,6 +33,7 @@ export function Home() {
   const [wrapKey, setWrapKey] = useState(1)
   const [coordText, setCoordText] = useState('')
   const [err, setErr] = useState('')
+  const [coordErr, setCoordErr] = useState('')
   const pending = useRef('')
   // the caption as written, kept for the private tag after "Use this caption" replaces it
   const original = useRef<string | null>(null)
@@ -103,7 +104,7 @@ export function Home() {
         <div class="stage">
           <div class="stage-head">
             <span class="label">Caption</span>
-            <span class="meta">{sample ? 'Sample · cultivated plants in a public garden' : photo ? photo.name : 'Your caption'}</span>
+            <span class="meta">{sample ? 'Sample caption' : photo ? photo.name : 'Your caption'}</span>
           </div>
           <Editor value={caption} onInput={v => { setCaption(v) }} flags={flags} picked={picked} wrapKey={wrapKey} label="Caption to check" />
           {!point && <p class="fine">Add where the photo was taken (right) and the caption is checked against the place names around it.</p>}
@@ -130,13 +131,14 @@ export function Home() {
           {err && <p class="err" role="alert">{err}</p>}
 
           {!photo || !photo.gps ? (
-            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); if (c) { setErr(''); locate(c.lat, c.lon) } else setErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
+            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); if (c) { setCoordErr(''); setSample(null); locate(c.lat, c.lon) } else setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
               <span class="label">{point && !photo ? 'Or type where your photo was taken' : 'Where it was taken'}</span>
               <div class="coord" style={{ gridTemplateColumns: '1fr auto' }}>
                 <input inputMode="decimal" placeholder="35.8993, -79.0336" value={coordText} onInput={e => setCoordText((e.target as HTMLInputElement).value)} aria-label="Latitude, longitude" />
                 <button class="btn ghost">Set</button>
               </div>
               <span class="hint">Stays in your browser. Only the {cellKm(cell) || '20 km'} square around it is used for lookups.</span>
+              {coordErr && <p class="err" role="alert">{coordErr}</p>}
             </form>
           ) : null}
 

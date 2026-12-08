@@ -93,6 +93,7 @@ export function Posted() {
       const u = await getUser(login)
       if (me !== run.current) return
       setWho(u)
+      history.replaceState(null, '', '/posted?u=' + encodeURIComponent(u.login))
       if (u.description.includes(code(u.login))) setVerified(true)
       else if (user) {
         const prior = await backend.from('inat_checks').select('inat_login').eq('inat_login', u.login).maybeSingle()
@@ -109,6 +110,7 @@ export function Posted() {
     } catch (e) {
       if (me !== run.current) return
       const m = (e as Error).message
+      history.replaceState(null, '', '/posted')
       setErr(m === 'not-found' ? 'iNaturalist has no account or observation by that name.' : m === 'not-hidden' ? 'That observation shows its location openly, so there is nothing hidden to give away. Try the observer\'s username.' : 'iNaturalist did not answer' + (m === 'no-answer' ? '' : ' (' + m + ')') + ', so nothing was checked. Try again in a minute.')
       setPhase('error')
     }
@@ -136,7 +138,7 @@ export function Posted() {
 
   async function tryDemo() {
     const me = ++run.current
-    setErr(''); setRows([]); setSaved(''); setProofMsg(''); setDemo(true); setVerified(true); setHidden(DEMO_NOTES.length)
+    setErr(''); setNote(''); setQ(''); history.replaceState(null, '', '/posted'); setRows([]); setSaved(''); setProofMsg(''); setDemo(true); setVerified(true); setHidden(DEMO_NOTES.length)
     setWho({ id: 0, login: 'demo account', description: '' }); setPhase('places')
     const t0 = performance.now()
     const obs: Obs[] = DEMO_NOTES.map(([sid, sp, notes], i) => {

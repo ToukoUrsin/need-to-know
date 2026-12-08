@@ -21,4 +21,38 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(fix("Pink lady's slippers in the woods behind the houses on Chestnut Street, Amherst MA.", ['Chestnut Street', 'Amherst'], 'Massachusetts'))
       .toBe("Pink lady's slippers in the woods behind the houses (Massachusetts, United States).")
   })
+  it('drops what follows a name in its clause (judge captions)', () => {
+    const a = 'Found these flytraps near Orton Pond off Hwy 133, past the Boiling Spring Lakes fire tower.'
+    expect(fix(a, ['Orton Pond', 'Hwy 133', 'Boiling Spring'])).toBe('Found these flytraps (North Carolina, United States).')
+    const b = 'Pink lady slippers along the Appalachian Trail near the Arden Valley Road lot.'
+    expect(fix(b, ['Appalachian Trail', 'Arden Valley Road'], 'New York')).toBe('Pink lady slippers (New York, United States).')
+    const c = 'Rare buckwheat on the slope, a mile off NV 376, Nevada.'
+    expect(rewrite(c, [flag(c, 'NV 376')], { names: ['Nye County', 'Nevada', 'United States'] })).toBe('Rare buckwheat on the slope, Nevada.')
+    const d = 'Purple pitcher plants in full bloom along the Lost Pond Trail at Garden in the Woods, just past Hop Brook. Framingham, Massachusetts, June 2026.'
+    expect(rewrite(d, ['Lost Pond Trail', 'Garden in the Woods', 'Hop Brook', 'Framingham'].map(n => flag(d, n)), { names: ['Middlesex County', 'Massachusetts', 'United States'] })).toBe('Purple pitcher plants in full bloom. Massachusetts, June 2026.')
+    const e = 'Trillium by the St. Johns River boat ramp, two days after rain.'
+    expect(fix(e, ['St. Johns River'], 'Florida')).toBe('Trillium, two days after rain (Florida, United States).')
+  })
+  it('keeps words that merely end in a preposition, and drops compass words and articles left behind', () => {
+    const a = 'Along upper portion of Great Gully Trail, Mt. Adams area.'
+    expect(rewrite(a, [flag(a, 'Great Gully Trail')], { names: ['Coos County', 'New Hampshire', 'United States'] })).toBe('Along upper portion, Mt. Adams area (New Hampshire, United States).')
+    const b = 'First noticed in suburban Madison about 5 years ago.'
+    expect(rewrite(b, [flag(b, 'Madison')], { names: ['Dane County', 'Wisconsin', 'United States'] })).toBe('First noticed in suburban (Wisconsin, United States).')
+    const c = 'Population of 50-100 plants on the scree slope S of the Copernicus Peak Fire Watch Tower.'
+    expect(fix(c, ['Copernicus Peak'], 'California')).toBe('Population of 50-100 plants on the scree slope (California, United States).')
+    const d = "Located in a Dunkin' Donuts Drive Thru"
+    expect(fix(d, ["Dunkin' Donuts Drive"], 'Florida')).toBe('Located (Florida, United States)')
+    const e = 'Old Highway 46; 0.15 mi. E US Highway 1'
+    expect(fix(e, ['Old Highway 46', 'E US Highway 1'], 'Georgia')).toBe('Georgia, United States')
+  })
+  it('keeps botanical abbreviations and cleans what is left', () => {
+    const a = 'Tiburon paintbrush (Castilleja affinis ssp. neglecta), Nicasio Ridge, Marin County'
+    expect(rewrite(a, [flag(a, 'Nicasio Ridge')], { names: ['Marin County', 'California', 'United States'] })).toBe('Tiburon paintbrush (Castilleja affinis ssp. neglecta), Marin County')
+    const b = 'Darlingtonia state natural site.'
+    expect(fix(b, ['Darlingtonia state natural site'], 'Oregon')).toBe('Oregon, United States')
+    const c = 'Buck Lake WMA Photo credit: Mr. Turner'
+    expect(fix(c, ['Buck Lake WMA'], 'Florida')).toBe('Florida, United States')
+    const d = 'Roadside swale with Carex haydenii. Oak Grove. NW Anoka County.'
+    expect(rewrite(d, [flag(d, 'Oak Grove')], { names: ['Anoka County', 'Minnesota', 'United States'] })).toBe('Roadside swale with Carex haydenii. NW Anoka County.')
+  })
 })
