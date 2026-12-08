@@ -1,0 +1,9 @@
+out/
+tmp/
+priv/
+seed.sql*
+admin.tsv
+admin.err
+build.json
+build.err
+alt-*.json*
