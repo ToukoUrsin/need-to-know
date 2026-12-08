@@ -62,6 +62,12 @@ Every find page has two buttons that send the real query for the point and show 
 
 Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
+**In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. A separate rater marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **137 of the 157** (recall 87.3%, precision 83%). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
+
+**Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), run on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`). Checks are fast inside the US squares whose OpenStreetMap names are stored with the app; elsewhere they wait on the volunteer servers.
+
+**Cost.** Amplify free plan. The AWS Budgets alert on Amplify read $0.00 actual and $0.00 forecast on 2026-12-08.
+
 **Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). A separate Claude agent, which never saw the tool's output, marked the words in each title and description that lead to the spot. Its labels are in `eval/heldout/labels.json`.
 
 | | Photos that still lead to the spot | 95% interval |
