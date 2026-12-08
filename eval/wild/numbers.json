@@ -17,8 +17,8 @@
  "estimateNote": "population x share with notes x share of notes that name the spot",
  "checker": {
   "commit": "67db1f0",
-  "captionSha1": "1345c825fa",
- "recheckedAt": "c0ec387: rewrite wording, county names and which same-name place explains a flag changed; the re-run gave the same counts",
+  "captionSha1": "f6d90c14a3",
+ "recheckedAt": "rewrite of dangling prepositions (English, German) and short trailing sentences; the re-run gave the same counts",
   "caught": 137,
   "missed": 20,
   "falseFlags": 28,

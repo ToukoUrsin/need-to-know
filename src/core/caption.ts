@@ -269,6 +269,29 @@ const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|s
 // "just past", "a few steps off", "a short walk from", "200 m from": distance words left dangling once the place is gone.
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+steps|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?<![A-Za-zÀ-ÿ'’])(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
 const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+(?:few\s+steps|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles?|km|kilometres?|kilometers?)|half(?:\s+a)?\s+mile|quarter(?:\s+of\s+a)?\s+mile)|half\s+a\s+mile|\d+(?:[.,]\d+)?\s*(?:m|km|mi|miles?|yards?|ft|feet|metres?|meters?|minutes?)\.?|(?<![A-Za-zÀ-ÿ'’])(?:(?:north|south|east|west)(?:\s*-?\s*(?:east|west))?(?:ern)?(?:\s+(?:side|end|edge))?|[NSEW]|NE|NW|SE|SW))\s*$/i
+// Prepositions and articles (English, German, French) that cannot end a clause once the place after them is gone.
+const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|près|vers|sur|sous|au|aux|dans)$/i
+const ART = /^(?:the|a|an|der|die|das|dem|den|le|la|les|l'|el|los|las)$/i
+// "near the old [Orton Plantation gate]": a preposition, an article and a word or two that described the place.
+function trimDangling(head: string, describedOnly: boolean): string {
+  const words = head.trimEnd().split(/\s+/)
+  // a bare preposition or article at the end ("oberhalb von", "zum") goes, repeatedly
+  let n = words.length
+  while (n > 0 && (PREP.test(words[n - 1]) || ART.test(words[n - 1]))) n--
+  if (n === words.length && describedOnly) {
+    // otherwise only "prep + article + lowercase words", like "near the old"
+    for (let k = words.length - 2; k >= Math.max(0, words.length - 4); k--) {
+      if (!PREP.test(words[k])) continue
+      const tail = words.slice(k + 1)
+      if (tail.some(w => ART.test(w)) && tail.every(w => /^[\p{Ll}'’-]+$/u.test(w))) n = k
+      break
+    }
+  }
+  if (n === words.length) return head
+  const lead = head.match(/^\s*/)![0]
+  return lead + words.slice(0, n).join(' ').trimStart()
+}
+
 function trimLead(head: string): string {
   for (let k = 0; k < 4; k++) {
     const next = head.replace(LEAD, '').replace(CONNECT, '').replace(DIST_ONLY, '')
@@ -300,11 +323,13 @@ export function rewrite(text: string, flags: Flag[], admin: Admin): string {
   let last = 0
   for (const f of flags.slice().sort((a, b) => a.start - b.start)) {
     if (f.start < last) continue
-    let head = text.slice(last, f.start)
-    head = trimLead(head)
-    // a later clause left with only a word or two ("…in the fen, parked") goes with the place
-    const cut = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('—'))
-    if (cut >= 0 && head.slice(cut + 1).trim().split(/\s+/).filter(Boolean).length <= 2) head = head.slice(0, cut)
+    const raw = text.slice(last, f.start)
+    let head = trimLead(raw)
+    head = trimDangling(head, !/\b(?:in|at|on|near|by|from|along|off|of|to|past|around|round|behind|under|beside|above|below|inside|outside|opposite|im|am|an|bei)\b/i.test(raw.slice(head.length)))
+    // a later clause or sentence left with only a word or two ("…in the fen, parked", "Delaware. Parked") goes with the place
+    let cut = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('—')), keep = 0
+    for (const m of head.matchAll(/[.!?](?=\s)/g)) if (m.index! > cut && !(head[m.index!] === '.' && ABBR.test(head.slice(Math.max(0, m.index! - 8), m.index!)))) { cut = m.index!; keep = 1 }
+    if (cut >= 0 && head.slice(cut + 1).trim().split(/\s+/).filter(Boolean).length <= 2) head = head.slice(0, cut + keep)
     out += head
     last = clauseEnd(text, f.end)
   }
@@ -315,7 +340,7 @@ export function rewrite(text: string, flags: Flag[], admin: Admin): string {
   if (/^[\s\p{P}]*$/u.test(out)) out = ''
   if (/^\p{Lu}/u.test(text.trimStart()) && /^\p{Ll}/u.test(out)) out = out[0].toUpperCase() + out.slice(1)
   // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.
-  const broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Okres|Municipality)\b/i.test(n))
+  const broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Landkreis|Okres|Municipality)\b/i.test(n))
   const area = broad.slice(0, 2).join(', ')
   if (area && !admin.names.some(n => norm(out).includes(norm(n)))) {
     const end = out.match(/[.!?]$/)

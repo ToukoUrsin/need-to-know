@@ -69,6 +69,11 @@ export function Home() {
   async function onFile(f: File | undefined) {
     if (!f) return
     setErr(''); setSample(null); pending.current = ''; original.current = null; setTaxon(null)
+    // only a JPEG can be cleaned here; anything else is refused before it is read
+    const magic = new Uint8Array(await f.slice(0, 3).arrayBuffer())
+    if (magic[0] !== 0xff || magic[1] !== 0xd8 || magic[2] !== 0xff) {
+      setPhoto(null); setErr(`${f.name} is not a JPEG photo, so nothing was read or changed. Save it as a JPEG and drop it again, or type where it was taken below.`); return
+    }
     try {
       const ph = await readPhoto(f)
       setPhoto(ph)
@@ -104,7 +109,7 @@ export function Home() {
         <div class="stage">
           <div class="stage-head">
             <span class="label">Caption</span>
-            <span class="meta">{sample ? 'Sample caption' : photo ? photo.name : 'Your caption'}</span>
+            <span class="meta">{sample && caption === sample.caption ? 'Sample caption' : photo ? photo.name : 'Your caption'}</span>
           </div>
           <Editor value={caption} onInput={v => { setCaption(v) }} flags={flags} picked={picked} wrapKey={wrapKey} label="Caption to check" />
           {!point && <p class="fine">Add where the photo was taken (right) and the caption is checked against the place names around it.</p>}
@@ -131,7 +136,7 @@ export function Home() {
           {err && <p class="err" role="alert">{err}</p>}
 
           {!photo || !photo.gps ? (
-            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); if (c) { setCoordErr(''); setSample(null); locate(c.lat, c.lon) } else { setPoint(null); setGaz(null); setSteps({}); setPicked(null) } if (!c) setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
+            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); setSample(null); if (c) { setCoordErr(''); locate(c.lat, c.lon) } else { setPoint(null); setGaz(null); setSteps({}); setPicked(null) } if (!c) setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
               <span class="label">{point && !photo ? 'Or type where your photo was taken' : 'Where it was taken'}</span>
               <div class="coord" style={{ gridTemplateColumns: '1fr auto' }}>
                 <input inputMode="decimal" placeholder="35.8993, -79.0336" value={coordText} onInput={e => setCoordText((e.target as HTMLInputElement).value)} aria-label="Latitude, longitude" />

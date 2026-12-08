@@ -55,6 +55,16 @@ describe('rewrite leaves a sentence a person would post', () => {
     const d = 'Roadside swale with Carex haydenii. Oak Grove. NW Anoka County.'
     expect(rewrite(d, [flag(d, 'Oak Grove')], { names: ['Anoka County', 'Minnesota', 'United States'] })).toBe('Roadside swale with Carex haydenii. NW Anoka County.')
   })
+  it('r4 and judge round 3 captions', () => {
+    const a = 'Frauenschuh in voller Blüte im Wald oberhalb von Mittenwald, direkt am Wanderweg zum Lautersee.'
+    expect(rewrite(a, [flag(a, 'Mittenwald'), flag(a, 'Lautersee')], { names: ['Landkreis Garmisch-Partenkirchen', 'Bavaria', 'Germany'] }))
+      .toBe('Frauenschuh in voller Blüte im Wald, direkt am Wanderweg (Bavaria, Germany).')
+    const b = 'Pink lady\'s slippers under the oaks on the north side of Hoopes Reservoir, a short walk from the Hobbs Trail. New Castle County, Delaware. Parked at the Route 9 pulloff by the old quarry.'
+    expect(rewrite(b, ['Hoopes Reservoir', 'Hobbs Trail', 'Route 9'].map(n => flag(b, n)), { names: ['New Castle County', 'Delaware', 'United States'] }))
+      .toBe('Pink lady\'s slippers under the oaks. New Castle County, Delaware.')
+    const c = 'Flytraps by the boardwalk, near the old Orton Plantation gate on Highway 133.'
+    expect(fix(c, ['Orton Plantation', 'Highway 133'])).toBe('Flytraps by the boardwalk (North Carolina, United States).')
+  })
   it('r3 test captions', () => {
     const a = 'Showy lady’s slippers in the fen at Bergen Swamp, parked on Route 262 just north of Byron.'
     expect(fix(a, ['Bergen Swamp', 'Route 262', 'Byron'], 'New York')).toBe('Showy lady’s slippers in the fen (New York, United States).')
