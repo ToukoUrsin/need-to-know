@@ -70,6 +70,8 @@ function maskScript(login) {
   const esc = login.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(esc, 'gi')
   const fix = n => { if (n && n.nodeValue && re.test(n.nodeValue)) { re.lastIndex = 0; n.nodeValue = n.nodeValue.replace(re, '••••••••') } re.lastIndex = 0 }
+  // /posted keeps the username in the URL (?u=...): strip it, so no address bar, title or link a frame could show carries it
+  for (const k of ['replaceState', 'pushState']) { const f = history[k].bind(history); history[k] = (s, t, u) => f(s, t, typeof u === 'string' && re.test(u) ? (re.lastIndex = 0, u.replace(re, 'hidden')) : (re.lastIndex = 0, u)) }
   const all = root => { if (!root) return; if (root.nodeType === 3) return fix(root); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) fix(n) }
   new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else m.addedNodes.forEach(all) } })
     .observe(document, { subtree: true, childList: true, characterData: true })

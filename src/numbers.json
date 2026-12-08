@@ -272,7 +272,8 @@
    "Wikipedia geosearch (en)"
   ],
   "fetchedAt": "2026-12-08T16:22:20.880Z",
-  "script": "scripts/count-cell-names.ts"
+  "script": "scripts/count-cell-names.ts",
+  "squareDeg": 0.2
  },
  "film": {
   "estimatePostsRounded": 15000,
@@ -358,6 +359,40 @@
   "notesPerAccountMax": 40,
   "filmSpeed": 9,
   "unmaskedFrames": 0,
-  "framesChecked": 6731
+  "framesChecked": 6731,
+  "filmSpeedV5": 22,
+  "builtOn": "earlier build, before the production re-run (filmWallRerun)"
+ },
+ "inatChecksProbe": {
+  "what": "scripts/inat-checks-probe.ts against the saved account checks table (inat_checks, row level security on): rows each caller could read.",
+  "script": "scripts/inat-checks-probe.ts",
+  "ownerReads": 1,
+  "strangerReads": 0,
+  "signedOut": "refused"
+ },
+ "filmWallRerun": {
+  "what": "Re-run of filmWall on production (same script, same seed, same 30 accounts) at the current commit. More than 12 of 30 runs had a place lookup fail, so the film keeps the earlier filmWall run and its numbers; this re-run supplies only the single stranger-view clip. Aggregates only.",
+  "script": "scripts/wall-run.mjs",
+  "seed": 20261208,
+  "runDate": "2026-12-08",
+  "firstRunAt": "2026-12-08T18:51:32.976Z",
+  "lastRunAt": "2026-12-08T19:13:24.520Z",
+  "accounts": 30,
+  "hiddenObservations": 22784,
+  "notesChecked": 810,
+  "notesNamingTheSpot": 119,
+  "namingPct": 14.7,
+  "accountsWithANoteNamingTheSpot": 14,
+  "lookupsIncomplete": 16,
+  "runsReplaced": 0,
+  "checkSecondsMin": 9.6,
+  "checkSecondsMax": 98.6,
+  "notesPerAccountMax": 40,
+  "unmaskedFrames": 0,
+  "framesChecked": 5290,
+  "runUrl": "https://need-to-know.amplify.app",
+  "runCommit": "9d8a250",
+  "usedForWallNumbers": false,
+  "heroSpeed": 10
  }
 }
