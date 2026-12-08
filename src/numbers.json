@@ -332,5 +332,27 @@
    42501,
    200
   ]
+ },
+ "filmWall": {
+  "what": "The real /posted check, stranger view (counts only), run on the live preview for real public iNaturalist accounts picked at random (seeded) from US accounts with hidden-location plant observations that carry notes; newest 40 notes per account. Aggregates only.",
+  "script": "scripts/wall-run.mjs",
+  "seed": 20261208,
+  "runDate": "2026-12-08",
+  "firstRunAt": "2026-12-08T17:25:30.359Z",
+  "lastRunAt": "2026-12-08T17:51:45.768Z",
+  "accounts": 30,
+  "hiddenObservations": 22784,
+  "notesChecked": 810,
+  "notesNamingTheSpot": 116,
+  "namingPct": 14.3,
+  "accountsWithANoteNamingTheSpot": 13,
+  "lookupsIncomplete": 7,
+  "runsReplaced": 0,
+  "checkSecondsMin": 6.1,
+  "checkSecondsMax": 99.5,
+  "notesPerAccountMax": 40,
+  "filmSpeed": 9,
+  "unmaskedFrames": 0,
+  "framesChecked": 6731
  }
 }
