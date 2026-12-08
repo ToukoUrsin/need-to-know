@@ -82,13 +82,8 @@ export function Posted() {
     try {
       setPhase('user')
       let login = 'login' in target ? target.login : ''
-      let only: Obs[] | null = null
-      if ('obs' in target) {
-        const o = await getObservation(target.obs)
-        login = o.login
-        only = o.obs && o.obs.notes.length >= 3 ? [o.obs] : []
-        if (!o.obs) throw new Error('not-hidden')
-      }
+      // an observation link stands for its observer: the whole account is checked, as with a username
+      if ('obs' in target) login = (await getObservation(target.obs)).login
       const u = await getUser(login)
       if (me !== run.current) return
       setWho(u)
@@ -99,7 +94,7 @@ export function Posted() {
       }
       setPhase('notes')
       let obs: Obs[]
-      if (only) { obs = only; setHidden(1) } else { const h = await hiddenWithNotes(u.id, 40, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
+      { const h = await hiddenWithNotes(u.id, 40, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
       if (me !== run.current) return
       setTodo(obs.length)
       await scanAll(obs, me, c => lookupCell(c, () => {}))
