@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { backend, BACKEND_URL } from '../backend'
 import { useSession } from '../session'
 import { SignIn } from '../ui/SignIn'
@@ -25,14 +26,34 @@ export function FindPage(p: { id: string }) {
   }, [p.id, user?.id, ready])
 
   async function stranger() {
-    setProof('asking…')
+    setProof('asking as a signed-out stranger…')
     const url = `${BACKEND_URL}/rest/find_secrets?find_id=eq.${p.id}&select=lat,lon`
     const r = await fetch(url, { headers: { apikey: import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string } })
     const body = await r.text()
     let said = body
     try { const j = JSON.parse(body); said = Array.isArray(j) ? (j.length ? JSON.stringify(j) : '[]  (no rows)') : [j.code && 'code ' + j.code, j.message].filter(Boolean).join(' · ') } catch {}
     if (said.length > 160) said = said.slice(0, said.lastIndexOf(' ', 160)) + ' …'
-    setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: anyone with the public key, not signed in\n\n→ HTTP ${r.status}\n${said}`)
+    setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: anyone with the public key, not signed in\n\n→ HTTP ${r.status}\n${said}\n(the signed-out role has no grant on the table at all)`)
+  }
+
+  // A real signed-in account that the owner never invited. Its session lives only in memory, so your own sign-in is untouched;
+  // the throwaway account is made once per browser and reused.
+  async function signedInStranger() {
+    setProof('asking as a signed-in stranger…')
+    try {
+      const c = createClient(BACKEND_URL, import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string, { auth: { authMode: 'token', sessionStore: 'memory', storageKey: 'ntk-stranger', crossTabSync: false } })
+      let cred = JSON.parse(localStorage.getItem('ntk-stranger') || 'null') as { email: string; password: string } | null
+      if (!cred || (await c.auth.signIn.email(cred)).error) {
+        cred = { email: `stranger-${crypto.randomUUID().slice(0, 13)}@example.com`, password: crypto.randomUUID() }
+        const r: any = await c.auth.signUp.email({ ...cred, name: 'A stranger' })
+        if (r.error) throw new Error(r.error.message)
+        if (!r.data?.session) { const s: any = await c.auth.signIn.email(cred); if (s.error) throw new Error(s.error.message) }
+        localStorage.setItem('ntk-stranger', JSON.stringify(cred))
+      }
+      const { data, error, status } = await c.from('find_secrets').select('lat,lon').eq('find_id', p.id) as any
+      const said = error ? [error.code && 'code ' + error.code, error.message].filter(Boolean).join(' · ') : data?.length ? JSON.stringify(data) + '\n(this account was invited)' : '[]  (no rows)\n(row level security filtered the row out: this account was never invited)'
+      setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: ${cred.email.replace(/^(stranger-.{4}).*@/, '$1…@')}, signed in, not invited\n\n→ HTTP ${status ?? (error ? 'error' : 200)}\n${said}`)
+    } catch (e) { setProof('Could not ask as a signed-in stranger: ' + (e as Error).message) }
   }
 
   if (find === undefined) return <section class="wrap find"><p class="fine">Loading…</p></section>
@@ -72,7 +93,8 @@ export function FindPage(p: { id: string }) {
             </>
           )}
           <div class="row-btns" style={{ marginTop: '0.9rem' }}>
-            <button class="btn ghost" onClick={stranger}>Ask the database as a stranger</button>
+            <button class="btn ghost" onClick={stranger}>Ask as a signed-out stranger</button>
+            <button class="btn ghost" onClick={signedInStranger}>Ask as a signed-in stranger</button>
           </div>
           {proof && <pre class="proof">{proof}</pre>}
         </div></div>

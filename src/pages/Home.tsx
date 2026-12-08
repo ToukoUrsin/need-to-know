@@ -77,6 +77,13 @@ export function Home() {
     } catch { setErr('This file could not be read as a photo.') }
   }
 
+  // a real JPEG with a GPS position and a caption in its EXIF, so the whole file path can be tried without your own photo
+  async function gpsSample() {
+    const b = await fetch('/samples/pitcher-gps.jpg').then(r => r.blob())
+    await onFile(new File([b], 'pitcher-gps.jpg', { type: 'image/jpeg' }))
+    setTaxon(SAMPLES[0].taxon)
+  }
+
   function useSample(s: Sample) {
     original.current = null; setSample(s); setPhoto(null); setCaption(s.caption); setPoint({ lat: s.lat, lon: s.lon }); setGaz(null); loadSample(s); setTaxon(s.taxon); setSteps({}); setPicked(null); setWrapKey(k => k + 1)
   }
@@ -143,7 +150,7 @@ export function Home() {
               {!busy && point && Object.values(steps).some(x => x?.[0] === 'fail') && <button type="button" class="btn ghost" style={{ marginTop: '0.5rem' }} onClick={() => locate(point.lat, point.lon)}>Check again</button>}
             </div>
           )}
-          <div class="fine">Try a sample: {SAMPLES.map((s, i) => <>{i ? ', ' : ''}<a href="#" onClick={e => { e.preventDefault(); useSample(s) }}>{s.short}</a></>)}. Or open <a href="/p/19fc722b-5fe6-48da-9b8e-26980e88df37">a saved find</a>.</div>
+          <div class="fine">Try a sample: {SAMPLES.map((s, i) => <>{i ? ', ' : ''}<a href="#" onClick={e => { e.preventDefault(); useSample(s) }}>{s.short}</a></>)}.<br />Or drop <a href="#" onClick={e => { e.preventDefault(); gpsSample() }}>a real photo with GPS in it</a> (CC0, set to a public garden), or open <a href="/p/19fc722b-5fe6-48da-9b8e-26980e88df37">a saved find</a>.</div>
         </aside>
       </section>
 
@@ -224,7 +231,12 @@ function Result(p: { caption: string; original: string; clean: string; flags: Fl
       const s = await backend.from('find_secrets').insert({ find_id: id, lat: p.point.lat, lon: p.point.lon, original_caption: p.original, taken_at: p.photo.takenAt ?? null })
       if (s.error) { await backend.from('finds').delete().eq('id', id); throw new Error(s.error.message) }
       go('/p/' + id)
-    } catch (e) { setErr('Could not save: ' + (e as Error).message) } finally { setSaving(false) }
+    } catch (e) {
+      const m = (e as Error).message
+      setErr(m.includes('text_has_no_coordinates') ? 'Not saved: the public caption or credit still has coordinates in it. The database refuses those; take them out or use the rewritten caption.'
+        : m.includes('image_has_no_metadata') ? 'Not saved: the public photo still carried a metadata block, and the database refuses those. Try the photo again.'
+        : 'Could not save: ' + m)
+    } finally { setSaving(false) }
   }
   const ph = p.photo
   return (

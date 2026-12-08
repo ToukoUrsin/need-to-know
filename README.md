@@ -4,7 +4,7 @@ Check a rare-plant photo before you post it. Need to Know removes the location f
 
 Live: https://need-to-know.amplify.app
 
-A saved find to try: https://need-to-know.amplify.app/p/19fc722b-5fe6-48da-9b8e-26980e88df37. Press "Ask the database as a stranger" to see the database refuse the exact spot. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
+A saved find to try: https://need-to-know.amplify.app/p/19fc722b-5fe6-48da-9b8e-26980e88df37. Press "Ask as a signed-out stranger" and "Ask as a signed-in stranger" to see the database refuse the exact spot. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
 
 ## The problem
 
@@ -28,12 +28,12 @@ The lookups send only the square, never your point.
 
 A find has two halves:
 
-- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there. The box must also sit on the 0.2° grid and match its cell id, and the public photo is refused if it still carries an EXIF, XMP or IPTC block. Those two checks hold even against a modified client.
+- `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there. The box must also sit on the 0.2° grid and match its cell id. The public photo is refused if it carries any metadata block other than JFIF, a colour profile or the Adobe colour marker, and the public caption and credit are refused if they contain coordinates. These checks run in Postgres, so they hold even against a modified client.
 - `find_secrets` holds the point and the original caption. Policies give it to the owner and to invited viewers. The anonymous role has no grant on it at all.
 
 An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
 
-Every find page has an "Ask the database as a stranger" button. It sends the real query without a session and shows the answer: HTTP 401, code 42501.
+Every find page has two buttons that send the real query for the point and show the answer. "Ask as a signed-out stranger" gets HTTP 401, code 42501, because the anonymous role has no grant. "Ask as a signed-in stranger" signs in a throwaway account the owner never invited (its session stays in memory, so yours is untouched) and gets HTTP 200 with no rows: that is row level security at work.
 
 ## Evidence
 
@@ -61,6 +61,8 @@ On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 afte
 | Same tables and grants, RLS off (Amplify local stack) | 7 of 10 | yes | yes |
 
 The 3 attempts that fail in both runs are the signed-out ones, because the anonymous role has no grant on those tables.
+
+The home page can also load a real JPEG with a GPS position and a caption in its EXIF (a CC0 Commons photo, set to the public garden), so the whole file path can be tried without your own photo.
 
 ## Run it
 
