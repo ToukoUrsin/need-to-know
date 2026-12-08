@@ -1,10 +1,50 @@
 import { render } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
-import { backend } from './backend'
+import { useEffect } from 'preact/hooks'
+import './styles.css'
+import { Home } from './pages/Home'
+import { FindPage, InvitePage } from './pages/Find'
+import { EvidencePage } from './pages/EvidencePage'
+import { interceptLinks, usePath } from './router'
+import { refreshSession, signOut, useSession } from './session'
+import { SignIn } from './ui/SignIn'
+import { go } from './router'
+import * as I from './ui/icons'
+
+function Top({ path }: { path: string }) {
+  const { user } = useSession()
+  return (
+    <header class="wrap top">
+      <a class="mark" href="/" aria-label="Need to Know, home"><I.Mark />Need to Know</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/#how">How it works</a>
+        <a href="/evidence" aria-current={path.startsWith('/evidence') ? 'page' : undefined}>Evidence</a>
+        {user ? <><span class="who">{user.email}</span><a href="/" onClick={e => { e.preventDefault(); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={path.startsWith('/signin') ? 'page' : undefined}>Sign in</a>}
+      </nav>
+    </header>
+  )
+}
 
 function App() {
-  const [beat, setBeat] = useState<string>('…')
-  useEffect(() => { backend.from('heartbeat').select('beat_at').single().then(({ data, error }) => setBeat(error ? 'backend: ' + error.message : 'backend up, last beat ' + (data as any).beat_at)) }, [])
-  return <main><h1>Need to Know</h1><p>Share a rare plant without its address.</p><p>{beat}</p></main>
+  const path = usePath()
+  useEffect(() => { refreshSession() }, [])
+  const [pn] = path.split('?')
+  let page
+  if (pn.startsWith('/p/')) page = <FindPage id={pn.slice(3)} />
+  else if (pn.startsWith('/i/')) page = <InvitePage token={pn.slice(3)} />
+  else if (pn === '/evidence') page = <EvidencePage />
+  else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn onDone={() => go('/')} /></section>
+  else page = <Home />
+  return (
+    <>
+      <Top path={pn} />
+      <main id="main">{page}</main>
+      <footer class="wrap foot">
+        <p>Built by AI agents (Claude) run by Touko Ursin, on AWS Amplify. Place names © OpenStreetMap contributors and Wikipedia; area names from Nominatim; species status from iNaturalist. Lookups carry the 0.2° square, never your point.</p>
+        <p><a href="https://github.com/ToukoUrsin/need-to-know">Source (MIT)</a></p>
+      </footer>
+    </>
+  )
 }
+
+interceptLinks()
 render(<App />, document.getElementById('app')!)

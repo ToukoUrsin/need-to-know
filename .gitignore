@@ -8,3 +8,5 @@ amplify.local.json
 .DS_Store
 eval/cache/
 eval/private/
+.impeccable/
+*.tmp.json

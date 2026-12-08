@@ -17,11 +17,11 @@ const f = async (url: string, init: any = {}) => {
   if (existsSync(p)) { const j = JSON.parse(readFileSync(p, 'utf8')); return { ok: true, status: 200, json: async () => j } }
   const wait = 1100 - (Date.now() - lastNet); if (wait > 0) await new Promise(r => setTimeout(r, wait))
   lastNet = Date.now()
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), ...UA } }).catch(() => null)
     if (r && r.ok) { const j = await r.json(); writeFileSync(p, JSON.stringify(j)); return { ok: true, status: 200, json: async () => j } }
     if (r && r.status < 500 && r.status !== 429) return { ok: false, status: r.status, json: async () => ({}) }
-    await new Promise(res => setTimeout(res, 3000 * (attempt + 1)))
+    await new Promise(res => setTimeout(res, [5000, 15000, 30000, 60000, 60000][attempt]))
   }
   return { ok: false, status: 503, json: async () => ({}) }
 }

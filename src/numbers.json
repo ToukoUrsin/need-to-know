@@ -1,0 +1,8 @@
+{
+ "set": "dev",
+ "n": 37,
+ "asPublished": 25,
+ "afterStrip": 15,
+ "afterNtk": 0,
+ "note": "development set; held-out numbers pending"
+}

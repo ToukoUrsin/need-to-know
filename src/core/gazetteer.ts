@@ -10,7 +10,7 @@ const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse'
 
 export function overpassQuery(c: Cell, margin = 0.05): string {
   const b = `${(c.south - margin).toFixed(4)},${(c.west - margin).toFixed(4)},${(c.north + margin).toFixed(4)},${(c.east + margin).toFixed(4)}`
-  return `[out:json][timeout:40];(
+  return `[out:json][timeout:30];(
 nwr["name"]["leisure"="nature_reserve"](${b});
 nwr["name"]["boundary"="protected_area"](${b});
 nwr["name"]["boundary"="national_park"](${b});
@@ -44,16 +44,19 @@ export function parseOverpass(j: any): Place[] {
   return out
 }
 
+// The public Overpass servers are often busy, so the same query goes to all of them at once and the first answer wins.
 export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
-  let status = 0
-  for (const url of OVERPASS) {
-    try {
-      const r = await f(url, { method: 'POST', body: 'data=' + encodeURIComponent(overpassQuery(c)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-      if (r.ok) return parseOverpass(await r.json())
-      status = r.status
-    } catch { status = 0 }
+  const statuses: number[] = []
+  const body = 'data=' + encodeURIComponent(overpassQuery(c))
+  try {
+    return await Promise.any(OVERPASS.map(async url => {
+      const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+      if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
+      return parseOverpass(await r.json())
+    }))
+  } catch {
+    throw new Error('OpenStreetMap place lookup failed (HTTP ' + (statuses.join(', ') || 0) + ')')
   }
-  throw new Error('OpenStreetMap place lookup failed (HTTP ' + status + ')')
 }
 
 export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = ['en']): Promise<Place[]> {
