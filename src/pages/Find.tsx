@@ -143,7 +143,9 @@ function Invites(p: { id: string }) {
 export function InvitePage(p: { token: string }) {
   const { user, ready } = useSession()
   const [err, setErr] = useState('')
+  const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.token)
   useEffect(() => {
+    if (!valid) { setErr('This is not an invite link. Check that you copied all of it.'); return }
     if (!ready || !user) return
     backend.rpc('accept_invite', { invite: p.token }).then(({ data, error }: any) => {
       if (error) setErr(error.message.includes('expired') ? 'This invite has expired or was already used. Ask the owner for a new link.' : 'Could not open this invite: ' + error.message)
@@ -152,8 +154,8 @@ export function InvitePage(p: { token: string }) {
   }, [ready, user?.id])
   return (
     <section class="wrap sect" style={{ maxWidth: '40rem' }}>
-      <h2>You were invited to see where a plant grows</h2>
-      <p>The person who shared this trusts you with the exact spot. Sign in or create an account to open it; the link then belongs to your account and cannot be used again.</p>
+      <h2>{valid ? 'You were invited to see where a plant grows' : 'Not an invite link'}</h2>
+      {valid && <p>The person who shared this trusts you with the exact spot. Sign in or create an account to open it; the link then belongs to your account and cannot be used again.</p>}
       {err ? <p class="err" role="alert">{err}</p> : ready && !user ? <SignIn /> : <p class="fine">Opening the invite…</p>}
     </section>
   )
