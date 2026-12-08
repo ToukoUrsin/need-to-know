@@ -1,6 +1,8 @@
 // Lossless location removal for JPEG files: the image data is copied byte for byte, never re-encoded.
-// Removed: every APP1 (EXIF with GPS, XMP), APP13 (IPTC/Photoshop), COM comments and other APPn blocks that can hold text.
-// Kept: JFIF (APP0), ICC colour profile (APP2), Adobe (APP14) and all image data.
+// Removed: every APP1 (EXIF with GPS, XMP), APP13 (IPTC/Photoshop), COM comments, other APPn blocks that can hold text,
+// APP2 blocks that are not a colour profile (MPF, which points at extra images) and every byte after the end of the image
+// (phones append preview and depth images there, each with its own EXIF and GPS).
+// Kept: JFIF (APP0), ICC colour profile (APP2 "ICC_PROFILE"), Adobe (APP14) and the image data up to its end marker.
 // Added back: a small EXIF block with only the photographer's credit, the clean caption and the orientation.
 
 export interface Credit { artist?: string; copyright?: string; description?: string; orientation?: number }
@@ -20,7 +22,12 @@ export function segments(b: Uint8Array): Segment[] {
     let m = b[p + 1]
     while (m === 0xff) { p++; m = b[p + 1] }
     if (m === 0xd9) { out.push({ marker: m, start: p, end: p + 2, label: 'EOI' }); break }
-    if (m === 0xda) { out.push({ marker: m, start: p, end: b.length, label: 'image data' }); break }
+    if (m === 0xda) {
+      const end = imageEnd(b, p)
+      out.push({ marker: m, start: p, end, label: 'image data' })
+      if (end < b.length) out.push({ marker: -1, start: end, end: b.length, label: trailerLabel(b, end) })
+      break
+    }
     if (m >= 0xd0 && m <= 0xd7) { p += 2; continue }
     const len = (b[p + 2] << 8) | b[p + 3]
     const end = p + 2 + len
@@ -29,6 +36,24 @@ export function segments(b: Uint8Array): Segment[] {
     p = end
   }
   return out
+}
+
+/** Walks the scans from the first SOS to the end-of-image marker and returns the offset just past it (or the file end). */
+function imageEnd(b: Uint8Array, p: number): number {
+  let i = p + 2 + ((b[p + 2] << 8) | b[p + 3])           // past the first SOS header
+  while (i < b.length - 1) {
+    if (b[i] !== 0xff) { i++; continue }
+    const m = b[i + 1]
+    if (m === 0x00 || m === 0xff || (m >= 0xd0 && m <= 0xd7)) { i += m === 0xff ? 1 : 2; continue }
+    if (m === 0xd9) return i + 2
+    if (i + 3 >= b.length) break
+    i += 2 + ((b[i + 2] << 8) | b[i + 3])                // a table or the next scan header between scans
+  }
+  return b.length
+}
+
+function trailerLabel(b: Uint8Array, from: number): string {
+  return b[from] === 0xff && b[from + 1] === 0xd8 ? 'extra image after the photo' : 'data after the end of the image'
 }
 
 function ascii(b: Uint8Array, from: number, n: number): string {
@@ -48,10 +73,13 @@ function labelOf(b: Uint8Array, m: number, p: number): string {
 }
 
 export function removedBlocks(b: Uint8Array): string[] {
-  return segments(b).filter(s => !keep(s.marker)).map(s => s.label)
+  return segments(b).filter(s => !keep(b, s)).map(s => s.label)
 }
 
-function keep(m: number): boolean {
+function keep(b: Uint8Array, s: Segment): boolean {
+  const m = s.marker
+  if (m < 0) return false
+  if (m === 0xe2) return ascii(b, s.start + 4, 12) === 'ICC_PROFILE\0'
   if (m >= 0xe0 && m <= 0xef) return KEEP_APP.has(m)
   if (m === 0xfe) return false
   return true
@@ -63,7 +91,7 @@ export function stripLocation(b: Uint8Array, credit: Credit): Uint8Array {
   let inserted = false
   const exif = exifBlock(credit)
   for (const s of segs) {
-    if (!keep(s.marker)) continue
+    if (!keep(b, s)) continue
     // put the new EXIF block right after JFIF (or first, if there is none)
     if (!inserted && s.marker !== 0xe0) { if (exif) parts.push(exif); inserted = true }
     parts.push(b.subarray(s.start, s.end))
@@ -75,11 +103,11 @@ export function stripLocation(b: Uint8Array, credit: Credit): Uint8Array {
   return out
 }
 
-/** Bytes after the image data start, identical in both files: proof the picture itself was not touched. */
+/** The image data (first scan to end-of-image marker), identical in both files: proof the picture itself was not touched. */
 export function sameImageData(a: Uint8Array, b: Uint8Array): boolean {
   const sa = segments(a).find(s => s.marker === 0xda), sb = segments(b).find(s => s.marker === 0xda)
   if (!sa || !sb) return false
-  const x = a.subarray(sa.start), y = b.subarray(sb.start)
+  const x = a.subarray(sa.start, sa.end), y = b.subarray(sb.start, sb.end)
   if (x.length !== y.length) return false
   for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false
   return true

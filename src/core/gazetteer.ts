@@ -63,15 +63,14 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
 }
 
 export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = ['en']): Promise<Place[]> {
-  const out: Place[] = []
-  for (const lang of langs) for (const [la, lo] of samplePoints(c)) {
+  // all sample points at once: one round trip instead of one per point
+  const pages = await Promise.all(langs.flatMap(lang => samplePoints(c).map(async ([la, lo]) => {
     const u = `https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la.toFixed(4)}%7C${lo.toFixed(4)}&gsradius=10000&gslimit=100&format=json&origin=*`
     const r = await f(u)
     if (!r.ok) throw new Error('Wikipedia place lookup failed (HTTP ' + r.status + ')')
-    const j = await r.json()
-    for (const g of j?.query?.geosearch ?? []) out.push({ name: g.title, lat: g.lat, lon: g.lon, kind: 'wikipedia', source: 'wikipedia' })
-  }
-  return out
+    return (await r.json())?.query?.geosearch ?? []
+  })))
+  return pages.flat().map((g: any) => ({ name: g.title, lat: g.lat, lon: g.lon, kind: 'wikipedia', source: 'wikipedia' }))
 }
 
 export async function fetchAdmin(c: Cell, f: Fetch): Promise<Admin & { countryCode?: string }> {

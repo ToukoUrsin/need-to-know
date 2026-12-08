@@ -11,6 +11,8 @@ interface Find { id: string; created_at: string; species: string; common_name: s
   caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
 
+const SHARED_STRANGER = { email: 'shared-stranger@example.com', password: 'a-stranger-with-no-invites' }
+
 const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis'
 
 export function FindPage(p: { id: string }) {
@@ -41,14 +43,15 @@ export function FindPage(p: { id: string }) {
     setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: anyone with the public key, not signed in\n\n→ HTTP ${r.status}\n${said}\n(the signed-out role has no grant on the table at all)`)
   }
 
-  // A real signed-in account that the owner never invited. Its session lives only in memory, so your own sign-in is untouched;
-  // the throwaway account is made once per browser and reused.
+  // A real signed-in account that the owner never invited. Its session lives only in memory, so your own sign-in is untouched.
+  // Everyone shares one such account; its password is public on purpose, because it holds nothing and was invited nowhere.
+  // If someone has changed that password, a throwaway account is made once for this browser instead.
   async function signedInStranger() {
     setProof('asking as a signed-in stranger…')
     try {
       const c = createClient(BACKEND_URL, import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string, { auth: { authMode: 'token', sessionStore: 'memory', storageKey: 'ntk-stranger', crossTabSync: false } })
-      let cred = JSON.parse(localStorage.getItem('ntk-stranger') || 'null') as { email: string; password: string } | null
-      if (!cred || (await c.auth.signIn.email(cred)).error) {
+      let cred = JSON.parse(localStorage.getItem('ntk-stranger') || 'null') as { email: string; password: string } | null ?? SHARED_STRANGER
+      if ((await c.auth.signIn.email(cred)).error && (cred !== SHARED_STRANGER || (await c.auth.signUp.email({ ...cred, name: 'A stranger' }) as any).error || (await c.auth.signIn.email(cred)).error)) {
         cred = { email: `stranger-${crypto.randomUUID().slice(0, 13)}@example.com`, password: crypto.randomUUID() }
         const r: any = await c.auth.signUp.email({ ...cred, name: 'A stranger' })
         if (r.error) throw new Error(r.error.message)
@@ -57,7 +60,7 @@ export function FindPage(p: { id: string }) {
       }
       const { data, error, status } = await c.from('find_secrets').select('lat,lon').eq('find_id', p.id) as any
       const said = error ? [error.code && 'code ' + error.code, error.message].filter(Boolean).join(' · ') : data?.length ? JSON.stringify(data) + '\n(this account was invited)' : '[]  (no rows)\n(row level security filtered the row out: this account was never invited)'
-      setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: ${cred.email.replace(/^(stranger-.{4}).*@/, '$1…@')}, signed in, not invited\n\n→ HTTP ${status ?? (error ? 'error' : 200)}\n${said}`)
+      setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: ${cred.email.replace(/^(stranger-.{4}).*@/, '$1…@').replace(/^shared-stranger@.*/, 'the shared stranger account')}, signed in, not invited\n\n→ HTTP ${status ?? (error ? 'error' : 200)}\n${said}`)
     } catch (e) { setProof('Could not ask as a signed-in stranger: ' + (e as Error).message) }
   }
 

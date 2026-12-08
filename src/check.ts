@@ -4,6 +4,7 @@ import { cellOf, type Cell } from './core/geo'
 import { fetchAdmin, fetchOsmPlaces, fetchWikipediaPlaces, wikiLangs, type Gazetteer } from './core/gazetteer'
 import { isJpeg, removedBlocks, sameImageData, stripLocation } from './core/jpeg'
 import { lookupFetch } from './net'
+import { backend } from './backend'
 import type { Place } from './core/caption'
 
 export interface Photo {
@@ -69,23 +70,62 @@ export async function shareCopy(src: string, maxSide = 1400): Promise<{ b64: str
 }
 
 export type Step = 'areas' | 'osm' | 'wikipedia'
-export type StepState = 'wait' | 'run' | 'ok' | 'fail'
+export type StepState = 'wait' | 'run' | 'ok' | 'fail' | 'saved'
 
 /** The gazetteer for a cell, source by source, so the page can show each one arriving. */
 export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial?: (g: Gazetteer) => void): Promise<Gazetteer> {
   const errors: string[] = []
-  onStep('areas', 'run')
+  // OpenStreetMap and the saved names need only the cell, so they start at once; Wikipedia waits for the country (its language)
+  onStep('areas', 'run'); onStep('osm', 'run'); onStep('wikipedia', 'run')
+  const osmRun = fetchOsmPlaces(cell, lookupFetch)
+  osmRun.catch(() => {})
+  const savedP = savedPlaces(cell)
   let admin: { names: string[]; countryCode?: string } = { names: [] }
   try { admin = await fetchAdmin(cell, lookupFetch); onStep('areas', 'ok', admin.names.length) } catch (e) { errors.push((e as Error).message); onStep('areas', 'fail') }
-  onStep('osm', 'run'); onStep('wikipedia', 'run')
-  // whichever source answers first is used straight away, so flags appear before the slower lookup ends
+  // names saved from earlier checks of this cell show up as soon as the area names are known; the live sources still run
+  // whichever answer comes first is used straight away, so flags appear before the slower lookup ends
   let first: Place[] | null = null
-  const partial = (p: Place[]) => { if (first === null) { first = p; onPartial?.({ places: p, admin: { names: admin.names }, countryCode: admin.countryCode, errors: [] }) } return p }
-  const [osm, wiki] = await Promise.all([
-    fetchOsmPlaces(cell, lookupFetch).then(p => { onStep('osm', 'ok', p.length); return partial(p) }).catch(e => { errors.push(e.message); onStep('osm', 'fail'); return [] }),
-    fetchWikipediaPlaces(cell, lookupFetch, wikiLangs(admin.countryCode)).then(p => { onStep('wikipedia', 'ok', p.length); return partial(p) }).catch(e => { errors.push(e.message); onStep('wikipedia', 'fail'); return [] }),
-  ])
-  return { places: [...osm, ...wiki], admin: { names: admin.names }, countryCode: admin.countryCode, errors }
+  const partial = (p: Place[]) => { if (first === null && p.length) { first = p; onPartial?.({ places: p, admin: { names: admin.names }, countryCode: admin.countryCode, errors: [] }) } return p }
+  void savedP.then(partial)
+  // Each live answer also adds its new names to the saved list. When a cell already has saved names from a source,
+  // that source gets 6 s; if it is slower, the saved names stand in and the live answer is still saved when it comes.
+  const remember = async (p: Place[]) => {
+    const known = new Set((await savedP).map(placeKey))
+    const fresh = p.filter(x => !known.has(placeKey(x)) && x.name.length >= 2 && x.name.length <= 160)
+    for (let i = 0; i < Math.min(fresh.length, 6000); i += 3000) void backend.rpc('remember_places', { cell: cell.id, places: fresh.slice(i, i + 3000) }).then(() => {}, () => {})
+    return p
+  }
+  const live = async (src: 'osm' | 'wikipedia', run: Promise<Place[]>): Promise<Place[]> => {
+    const kept = run.then(remember)
+    const stand = (await savedP).filter(x => x.source === src)
+    const slow = stand.length ? new Promise<'slow'>(r => setTimeout(() => r('slow'), 6000)) : new Promise<never>(() => {})
+    try {
+      const p = await Promise.race([kept, slow])
+      if (p === 'slow') { onStep(src, 'saved', stand.length); return stand }
+      onStep(src, 'ok', p.length); return partial(p)
+    } catch (e) {
+      if (stand.length) { onStep(src, 'saved', stand.length); return stand }   // the live source is down: earlier names stand in
+      errors.push((e as Error).message); onStep(src, 'fail'); return []
+    }
+  }
+  const [osm, wiki] = await Promise.all([live('osm', osmRun), live('wikipedia', fetchWikipediaPlaces(cell, lookupFetch, wikiLangs(admin.countryCode)))])
+  const all = merge(await savedP, osm, wiki)
+  return { places: all, admin: { names: admin.names }, countryCode: admin.countryCode, errors }
+}
+
+async function savedPlaces(cell: Cell): Promise<Place[]> {
+  try {
+    // the Data API returns at most 1000 rows per request, so the pages are asked for side by side
+    const pages = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(k => backend.from('cell_places').select('name, lat, lon, kind, source, bbox').eq('cell_id', cell.id).order('name').range(k * 1000, k * 1000 + 999)))
+    return pages.flatMap(p => (p.data as any[]) ?? []).map(r => ({ name: r.name, lat: r.lat, lon: r.lon, kind: r.kind, source: r.source, bbox: r.bbox ?? undefined }))
+  } catch { return [] }
+}
+
+const placeKey = (p: Place) => p.source + '|' + p.name + '|' + p.lat + '|' + p.lon
+function merge(...lists: Place[][]): Place[] {
+  const seen = new Set<string>(), out: Place[] = []
+  for (const l of lists) for (const p of l) { const k = placeKey(p); if (!seen.has(k)) { seen.add(k); out.push(p) } }
+  return out
 }
 
 export function parseCoords(s: string): { lat: number; lon: number } | null {

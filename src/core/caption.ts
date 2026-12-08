@@ -118,6 +118,9 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const coordRes: Array<[RegExp, Reason, string]> = [
     [/-?\d{1,3}\.\d{2,}\s*°?\s*[NS]?\s*[,;/ ]\s*-?\d{1,3}\.\d{2,}\s*°?\s*[EW]?/g, 'coordinates', 'GPS coordinates written in the caption'],
     [/\d{1,3}\s*°\s*\d{1,2}\s*['′]\s*(\d{1,2}(\.\d+)?\s*["″]\s*)?[NSEW]?/g, 'coordinates', 'coordinates in degrees and minutes'],
+    [/\b(?:lat(?:itude)?|lon(?:g(?:itude)?)?)\.?\s*[:=]?\s*-?\d{1,3}\.\d{2,}/gi, 'coordinates', 'a latitude or longitude written in the caption'],
+    [/\b[NS]\s*\d{1,2}\.\d{2,}\s*°?[\s,;/]*[EW]\s*\d{1,3}\.\d{2,}/g, 'coordinates', 'GPS coordinates written in the caption'],
+    [/\b\d{1,3}\s*°?\s+\d{1,2}\.\d+\s*['′]?\s*[NS]\b[\s,;/]*\d{1,3}\s*°?\s+\d{1,2}\.\d+\s*['′]?\s*[EW]\b/g, 'coordinates', 'coordinates in degrees and decimal minutes'],
     [/\b[HJNOST][A-HJ-Z]\s?\d{3,5}\s?\d{3,5}\b/g, 'grid-ref', 'an Ordnance Survey grid reference'],
     [/\b\d{1,2}[C-HJ-NP-X]\s?[A-HJ-NP-Z]{2}\s?\d{4,5}\s?\d{4,5}\b/g, 'grid-ref', 'an MGRS/UTM grid reference'],
   ]

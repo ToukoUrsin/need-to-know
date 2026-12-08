@@ -17,7 +17,7 @@ iNaturalist hides the exact location of species that poachers want, and photo si
 3. **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
 4. **The private tag.** Save the find, and the public page shows only the square. The exact point is stored in a separate table that only you and the people you invite can read. Each invite link works once and expires after 14 days.
 
-The lookups send only the square, never your point.
+The lookups send only the square, never your point. Every name they return is saved per square in Postgres, so the next check of that square starts at once, and a slow or broken lookup server no longer blocks it (see below).
 
 ## Built on the new AWS Amplify
 
@@ -34,15 +34,19 @@ A find has two halves:
 
 An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
 
+`cell_places` holds the place names found for each square. Squares are public, so it leaks nothing. Rows come in only through `remember_places()`, which drops names that lie far from the square and caps each square at 6000 names; nobody can update or delete a row. So the worst a bad actor can do is add a name, which adds a flag, never remove one. A check shows the saved names at once, gives each live source 6 seconds when saved names exist, and adds whatever the live answer brings when it arrives.
+
+"Ask as a signed-in stranger" signs in one shared account with no invites (`shared-stranger@example.com`; its password is in `Find.tsx` on purpose). Only if someone has changed that password does it make a throwaway account for your browser.
+
 The share copy of the photo lives in Postgres as base64, not in object storage. It is at most about 650 KB, there is one per find, and keeping it in the row means the same metadata check and the same delete cover it. Deleting a find removes the photo, the point and the invites in one statement.
 
-Every find page has two buttons that send the real query for the point and show the answer. "Ask as a signed-out stranger" gets HTTP 401, code 42501, because the anonymous role has no grant. "Ask as a signed-in stranger" signs in a throwaway account the owner never invited (its session stays in memory, so yours is untouched) and gets HTTP 200 with no rows: that is row level security at work.
+Every find page has two buttons that send the real query for the point and show the answer. "Ask as a signed-out stranger" gets HTTP 401, code 42501, because the anonymous role has no grant. "Ask as a signed-in stranger" signs in an account the owner never invited (its session stays in memory, so yours is untouched) and gets HTTP 200 with no rows: that is row level security at work.
 
 ## Evidence
 
 Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
-**Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). A separate rater, who never saw the tool's output, marked the words in each title and description that lead to the spot.
+**Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). A separate Claude agent, which never saw the tool's output, marked the words in each title and description that lead to the spot. Its labels are in `eval/heldout/labels.json`.
 
 | | Photos that still lead to the spot | 95% interval |
 |---|---|---|
