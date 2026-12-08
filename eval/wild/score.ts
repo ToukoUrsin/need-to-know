@@ -66,6 +66,7 @@ const out = {
     f1Pct: pct(base.f1), f1Ci95: ci(boots.baseF1), falseAlarmPct: pct(base.falseAlarm), falseAlarmCi95: ci(boots.baseFalseAlarm) },
   f1DiffPts: pct(ours.f1 - base.f1), f1DiffCi95: ci(boots.dF1),
   gazetteerFailures: rows.filter(r => r.gazErr).length,
+  checkerWhereLookupsComplete: (() => { const rs = rows.filter(r => !r.gazErr), s = stats(rs, 'ours'); return { notes: rs.length, leaks: s.tp + s.fn, recallPct: pct(s.recall), precisionPct: pct(s.precision) } })(),
   kindsCaught: Object.entries(rows.filter(r => r.leak && r.ours).flatMap(r => r.kinds).reduce((m: any, k) => (m[k] = (m[k] ?? 0) + 1, m), {})).sort((a: any, b: any) => b[1] - a[1]).slice(0, 12),
   bootstrap: '10,000 resamples of the ' + blocks.length + ' random id blocks, seeded',
 }

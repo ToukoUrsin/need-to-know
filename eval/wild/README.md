@@ -15,3 +15,11 @@ The labels were written and hashed before the checker ran on these notes:
 
 ## Why the per-observation files are not in this repo
 A list of public posts whose notes name the spot of a hidden plant is exactly what a digger wants. The case file, the labels and the checker's per-note output stay private. Everything here (the counts, the intervals) can be re-measured: `collect.py` draws a fresh sample, and the rater instructions are in `rater.md`.
+
+## Result (`score.ts`, checker at commit 9f7e9ef)
+- 157 of 600 notes name a place smaller than the square: 26.2% (95% interval 21.7–30.6%), from 395 observers. Scaled to the population: about 15000 public posts in the United States.
+- Need to Know flags 136 of the 157 (recall 86.6%, 79.7–92.7%); 84.5% of the notes it flags were marked by the rater (75.6–92%); it raises a flag on 5.6% of notes that do not leak.
+- A plain pattern match (place words, "near + Name", coordinates; see score.ts): recall 72%, precision 76.9%, false alarms 7.7%. F1 difference 11.2 points (5.9–17.3).
+- Place lookups: 41 of the 600 notes sit in a square where one source (mostly Wikipedia, rate limited) still failed after three passes; they are counted as they came out. On the 559 notes with complete lookups: recall 85.7%, precision 83.4%.
+- The rater is one Claude agent, not a botanist; the labels are a careful reader's call on "smaller than the square", not ground truth from the field.
+- Full numbers: numbers.json in this folder.

@@ -1,0 +1,100 @@
+{
+ "what": "Notes on public iNaturalist observations of plant species iNaturalist hides, United States, research grade; random sample",
+ "collectedAt": "2026-12-08T10:58:04Z",
+ "populationTotal": 573977,
+ "scanned": 12887,
+ "withNotes": 1322,
+ "withNotesPct": 10.3,
+ "checked": 600,
+ "observers": 395,
+ "leaks": 157,
+ "leakPct": 26.2,
+ "leakCi95": [
+  21.7,
+  30.6
+ ],
+ "estimatePosts": 15407,
+ "estimateNote": "population x share with notes x share of notes that name the spot",
+ "checker": {
+  "commit": "9f7e9ef",
+  "captionSha1": "f3e9f8d8fd",
+  "caught": 136,
+  "missed": 21,
+  "falseFlags": 25,
+  "recallPct": 86.6,
+  "recallCi95": [
+   79.7,
+   92.7
+  ],
+  "precisionPct": 84.5,
+  "precisionCi95": [
+   75.6,
+   92
+  ],
+  "f1Pct": 85.5,
+  "f1Ci95": [
+   79.7,
+   90.4
+  ],
+  "falseAlarmPct": 5.6,
+  "falseAlarmCi95": [
+   2.6,
+   9.6
+  ]
+ },
+ "baseline": {
+  "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
+  "caught": 113,
+  "missed": 44,
+  "falseFlags": 34,
+  "recallPct": 72,
+  "recallCi95": [
+   63.3,
+   80.1
+  ],
+  "precisionPct": 76.9,
+  "precisionCi95": [
+   66.1,
+   85.5
+  ],
+  "f1Pct": 74.3,
+  "f1Ci95": [
+   66.2,
+   81
+  ],
+  "falseAlarmPct": 7.7,
+  "falseAlarmCi95": [
+   4.6,
+   11.6
+  ]
+ },
+ "f1DiffPts": 11.2,
+ "f1DiffCi95": [
+  5.9,
+  17.3
+ ],
+ "gazetteerFailures": 41,
+ "checkerWhereLookupsComplete": {
+  "notes": 559,
+  "leaks": 147,
+  "recallPct": 85.7,
+  "precisionPct": 83.4
+ },
+ "kindsCaught": [
+  [
+   "named-place",
+   118
+  ],
+  [
+   "named-feature",
+   60
+  ],
+  [
+   "near-place",
+   10
+  ]
+ ],
+ "bootstrap": "10,000 resamples of the 127 random id blocks, seeded",
+ "labelsSha256": "2a4968b07c5270ccd7d19da846c681050fec4489007490bb0ceb673192eb2e5e",
+ "casesSha256": "4b750d0e6fef4948c3f95f9012720a8a3e06b34ffe03cdf0f2033f9108d83148"
+}
