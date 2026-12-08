@@ -27,7 +27,10 @@ export function FindPage(p: { id: string }) {
     const url = `${BACKEND_URL}/rest/find_secrets?find_id=eq.${p.id}&select=lat,lon`
     const r = await fetch(url, { headers: { apikey: import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string } })
     const body = await r.text()
-    setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: anyone with the public key, not signed in\n\n→ HTTP ${r.status}\n${body.slice(0, 220)}`)
+    let said = body
+    try { const j = JSON.parse(body); said = Array.isArray(j) ? (j.length ? JSON.stringify(j) : '[]  (no rows)') : [j.code && 'code ' + j.code, j.message].filter(Boolean).join(' · ') } catch {}
+    if (said.length > 160) said = said.slice(0, said.lastIndexOf(' ', 160)) + ' …'
+    setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: anyone with the public key, not signed in\n\n→ HTTP ${r.status}\n${said}`)
   }
 
   if (find === undefined) return <section class="wrap find"><p class="fine">Loading…</p></section>
@@ -36,16 +39,23 @@ export function FindPage(p: { id: string }) {
   const cell = { id: find.cell_id, south: find.cell_south, west: find.cell_west, north: find.cell_north, east: find.cell_east, centerLat: (find.cell_south + find.cell_north) / 2, centerLon: (find.cell_west + find.cell_east) / 2 }
   return (
     <section class="wrap find">
+      <div class="col">
       <figure>
         {find.image_b64 && <img src={`data:${find.image_mime};base64,${find.image_b64}`} alt={`${find.common_name ?? find.species}, photo`} />}
         <figcaption>{find.credit ? 'Photo: ' + find.credit : 'Photo credit not given'} · shared {new Date(find.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</figcaption>
       </figure>
-      <div>
-        <h1>{find.common_name ?? find.species}</h1>
-        <p class="sci">{find.species}</p>
+      <div class="public">
         <p class="clean">{find.caption || 'No caption.'}</p>
-        <CellMap cell={cell} flags={[]} places={[]} picked={null} />
-        <div class="locked" aria-live="polite">
+        <CellMap cell={cell} flags={[]} places={[]} picked={null} note="Everyone sees this square. The point inside it is on the tag." />
+      </div>
+      </div>
+      <div class="col">
+        <div class="f-head">
+          <h1>{find.common_name ?? find.species}</h1>
+          <p class="sci" style={{ marginBottom: 0 }}>{find.species}</p>
+        </div>
+        <div class="f-secret">
+        <div class="locked-wrap"><div class="locked" aria-live="polite">
           {secret ? (
             <>
               <h2>Exact spot</h2>
@@ -63,10 +73,11 @@ export function FindPage(p: { id: string }) {
             <button class="btn ghost" onClick={stranger}>Ask the database as a stranger</button>
           </div>
           {proof && <pre class="proof">{proof}</pre>}
-        </div>
+        </div></div>
         {mine && <Invites id={find.id} />}
         {!user && ready && <div style={{ marginTop: '1.2rem' }}><SignIn why="Invited to see the spot? Sign in with the account you used to open the invite." /></div>}
-        {mine && <button class="btn ghost" style={{ marginTop: '1.5rem' }} onClick={async () => { if (confirm('Delete this find and its exact spot? This cannot be undone.')) { await backend.from('finds').delete().eq('id', find.id); go('/') } }}>Delete this find</button>}
+        </div>
+        {mine && <button class="btn ghost f-del" style={{ justifySelf: 'start' }} onClick={async () => { if (confirm('Delete this find and its exact spot? This cannot be undone.')) { await backend.from('finds').delete().eq('id', find.id); go('/') } }}>Delete this find</button>}
       </div>
     </section>
   )

@@ -19,10 +19,10 @@ export function facts(f: Flag): string {
 
 export function Tags(p: { flags: Flag[]; picked: number | null; onPick: (i: number | null) => void }) {
   return (
-    <ul class="tags" aria-label="Words that give the place away">
+    <ul class={'tags' + (p.picked !== null ? ' has-pick' : '')} aria-label="Words that give the place away">
       {p.flags.map((f, i) => (
         <li key={i + f.text}>
-          <button type="button" class="tag" aria-pressed={p.picked === i} onClick={() => p.onPick(p.picked === i ? null : i)}>
+          <button type="button" class="tag" data-tag={i} aria-pressed={p.picked === i} onClick={() => p.onPick(p.picked === i ? null : i)}>
             <span class="hole" aria-hidden="true" />
             <span class="stamp">
               <span class={'sev ' + f.severity} aria-hidden="true" />{f.text}

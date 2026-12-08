@@ -11,6 +11,7 @@ import { go } from '../router'
 import { SAMPLES, sampleGazetteer, type Sample } from '../samples'
 import { Editor } from '../ui/Editor'
 import { Tags } from '../ui/Tags'
+import { Wire } from '../ui/Wire'
 import { SignIn } from '../ui/SignIn'
 import { CellMap } from '../ui/CellMap'
 import { Evidence } from '../ui/Evidence'
@@ -32,6 +33,7 @@ export function Home() {
   const [coordText, setCoordText] = useState('')
   const [err, setErr] = useState('')
   const pending = useRef('')
+  const stageRef = useRef<HTMLDivElement>(null)
   async function loadSample(s: Sample) {
     pending.current = s.id
     const g = await sampleGazetteer(s.id)
@@ -86,7 +88,7 @@ export function Home() {
       </section>
 
       <section class="wrap bench" aria-label="Check a photo">
-        <div class="stage">
+        <div class="stage" ref={stageRef}>
           <div class="stage-head">
             <span class="label">Caption</span>
             <span class="meta">{sample ? 'Sample · cultivated plants in a public garden' : photo ? photo.name : 'Your caption'}</span>
@@ -101,6 +103,7 @@ export function Home() {
             </div>
             {cell && <CellMap cell={cell} flags={flags} places={gaz?.places ?? []} picked={picked} />}
           </div>
+          <Wire picked={picked} stage={stageRef} deps={caption + flags.length} />
         </div>
 
         <aside class="rail" aria-label="Photo, place and species">
@@ -111,6 +114,7 @@ export function Home() {
             {photo ? <img class="thumb" src={photo.url} alt="" /> : <I.Photo />}
             <strong>{photo ? 'Choose another photo' : 'Drop your photo here'}</strong>
             <span>{photo ? (photo.gps ? 'GPS found in the file' : 'No GPS in this file') : 'JPEG from a camera or phone. It stays in your browser.'}</span>
+            {!photo && <span class="btn primary" aria-hidden="true">Check a photo</span>}
           </label>
           {err && <p class="err" role="alert">{err}</p>}
 

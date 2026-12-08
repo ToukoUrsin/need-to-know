@@ -73,6 +73,7 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .nav a { text-decoration: none; padding: 0.4rem 0; white-space: nowrap; }
 .mark { white-space: nowrap; }
 @media (max-width: 480px) { .nav a[href="/#how"] { display: none; } .mark { font-size: 1.15rem; } }
+@media (max-width: 640px) { .nav .who { display: none; } }
 .nav a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--ink); }
 .nav .who { font-family: var(--mono); font-weight: 400; color: var(--ink-2); font-size: 0.75rem; }
 
@@ -80,7 +81,7 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .lede { padding-top: clamp(1.5rem, 5vw, 4.5rem); padding-bottom: clamp(1.2rem, 3vw, 2.5rem); }
 .lede h1 {
   font-family: var(--display); font-stretch: 64%; font-weight: 820; font-size: var(--step-3);
-  line-height: 0.9; letter-spacing: -0.025em; margin: 0; max-width: 17ch; text-wrap: balance;
+  line-height: 0.9; letter-spacing: -0.025em; margin: 0; max-width: 32ch; text-wrap: balance;
 }
 .lede h1 .quiet { color: var(--ink-3); }
 .lede p { margin: 1.2rem 0 0; max-width: 58ch; font-size: var(--step-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
@@ -110,40 +111,49 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .editor textarea:focus-visible { outline: none; }
 
 .tape {
-  position: relative; color: var(--ink); border-radius: 2px;
+  position: relative; color: var(--ink); border-radius: 0;
+  /* a flat strip of flagging tape with its two ends cut on the bias */
+  --tc: var(--tape);
   background:
-    linear-gradient(178deg, oklch(1 0 0 / 0.26), oklch(1 0 0 / 0) 46%, oklch(0 0 0 / 0.05) 54%, oklch(1 0 0 / 0.1)),
-    linear-gradient(var(--tape), var(--tape));
-  box-shadow: 0 1px 0 var(--tape-shadow), 0 3px 8px -4px var(--tape-shadow);
-  padding: 0 0.12em; margin: 0 -0.12em; background-repeat: no-repeat; background-size: 100% 100%, 100% 100%;
+    linear-gradient(100deg, transparent 0.22em, var(--tc) 0.23em) left / 51% 100% no-repeat,
+    linear-gradient(100deg, var(--tc) calc(100% - 0.23em), transparent calc(100% - 0.22em)) right / 51% 100% no-repeat;
+  padding: 0 0.3em; margin: 0 -0.3em;
+  text-decoration: underline 2px var(--tape-ink); text-underline-offset: 0.22em; text-decoration-skip-ink: none;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
   transition: opacity 0.3s var(--ease-out), filter 0.3s var(--ease-out);
 }
-.tape.medium { background: linear-gradient(178deg, oklch(1 0 0 / 0.35), oklch(1 0 0 / 0) 46%), linear-gradient(color-mix(in oklch, var(--tape) 55%, var(--sheet)), color-mix(in oklch, var(--tape) 55%, var(--sheet))); background-repeat: no-repeat; background-size: 100% 100%, 100% 100%; }
+.tape.medium { --tc: color-mix(in oklch, var(--tape) 45%, var(--sheet)); text-decoration-style: dashed; }
 .paint.has-pick .tape:not(.picked) { opacity: 0.35; filter: saturate(0.4); }
 .paint.wrapping .tape { animation: wrap 0.55s var(--ease-out) both; animation-delay: calc(var(--i) * 90ms); }
-@keyframes wrap { from { background-size: 0% 100%, 0% 100%; box-shadow: none; } to { background-size: 100% 100%, 100% 100%; } }
+@keyframes wrap { from { background-size: 0% 100%, 0% 100%; text-decoration-color: transparent; } to { background-size: 51% 100%, 51% 100%; } }
 
 /* ---------- aluminum tags ---------- */
 .findings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem); gap: 1.5rem clamp(1.25rem, 3vw, 2.5rem); align-items: start; margin-top: 1.4rem; }
 .findings .tags { margin-top: 0; }
 @media (max-width: 1100px) { .findings { grid-template-columns: 1fr; } .findings figure { max-width: 22rem; } }
 .tags { list-style: none; margin: 1.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.9rem 1rem; }
+.tags li { position: relative; }
 .tag {
   position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0 0.75rem; align-items: start; text-align: left;
-  min-width: 15rem; max-width: 26rem; padding: 0.7rem 0.95rem 0.75rem 0.8rem; border: 0; cursor: pointer;
-  border-radius: 6px 14px 14px 6px;
-  background: linear-gradient(165deg, var(--alu-hi), var(--alu) 55%, oklch(0.83 0.006 230));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.8), inset 0 -1px 0 oklch(0 0 0 / 0.12), 0 1px 2px oklch(0.3 0.01 230 / 0.25), 0 6px 14px -8px oklch(0.3 0.01 230 / 0.45);
-  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
-  transform-origin: 0.9rem 50%;
+  min-width: 15rem; max-width: 26rem; padding: 0.7rem 1rem 0.75rem 0.85rem; border: 0; cursor: pointer; color: inherit;
+  /* a stamped aluminum plant tag: flat sheet, clipped corners at the hole end, a real punched hole */
+  background: var(--alu);
+  clip-path: polygon(0.8rem 0, 100% 0, 100% 100%, 0.8rem 100%, 0 calc(100% - 0.8rem), 0 0.8rem);
+  -webkit-mask: radial-gradient(circle at 1.16rem 1.04rem, transparent 0.3rem, #000 calc(0.3rem + 0.6px));
+  mask: radial-gradient(circle at 1.16rem 1.04rem, transparent 0.3rem, #000 calc(0.3rem + 0.6px));
+  transition: transform 0.35s var(--ease-out), background-color 0.25s var(--ease-out), opacity 0.3s var(--ease-out);
+  transform-origin: 1.16rem 1.04rem;
 }
-.tag:hover { transform: rotate(-1.2deg); }
-.tag[aria-pressed='true'] { transform: rotate(-2deg) translateY(-2px); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.8), inset 0 -1px 0 oklch(0 0 0 / 0.12), 0 2px 3px oklch(0.3 0.01 230 / 0.3), 0 12px 22px -10px oklch(0.3 0.01 230 / 0.6); }
-.tag .hole { width: 0.62rem; height: 0.62rem; border-radius: 50%; margin-top: 0.3rem; background: var(--ground-sunk); box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.35), 0 1px 0 oklch(1 0 0 / 0.7); }
+/* the twist of wire through the hole */
+.tags li::after { content: ''; position: absolute; left: 0.62rem; top: 0.8rem; width: 1.1rem; height: 0.5rem; border: 1.25px solid var(--wire); border-radius: 50%; transform: rotate(-24deg); pointer-events: none; }
+.tag:hover { transform: rotate(-1.5deg); background: var(--alu-hi); }
+.tag[aria-pressed='true'] { transform: rotate(-3deg); background: var(--alu-hi); }
+.tags.has-pick .tag:not([aria-pressed='true']) { opacity: 0.5; }
+.tag:focus-visible { outline: none; background: var(--alu-hi); box-shadow: inset 0 0 0 2px var(--ink); }
+.tag .hole { width: 0.62rem; height: 0.62rem; margin-top: 0.3rem; }
 .tag .stamp { font-family: var(--mono); font-stretch: 100%; font-weight: 600; font-size: 0.86rem; line-height: 1.35; text-transform: uppercase; letter-spacing: 0.02em;
-  color: oklch(0.33 0.01 230); text-shadow: 0 1px 0 oklch(1 0 0 / 0.75), 0 -1px 0 oklch(0 0 0 / 0.15); overflow-wrap: anywhere; }
-.tag .why { display: block; font-family: var(--text); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 0.86rem; color: var(--ink-2); text-shadow: none; margin-top: 0.25rem; }
+  color: oklch(0.30 0.01 230); overflow-wrap: anywhere; }
+.tag .why { display: block; font-family: var(--text); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 0.86rem; color: var(--ink-2); margin-top: 0.25rem; }
 .tag .facts { display: block; margin-top: 0.35rem; font-weight: 400; font-size: 0.72rem; color: oklch(0.38 0.01 230); }
 .tag .sev { display: inline-block; width: 0.85rem; height: 0.32rem; margin-right: 0.4rem; vertical-align: 0.18em; background: var(--tape); border-radius: 1px; }
 .tag .sev.medium { background: color-mix(in oklch, var(--tape) 55%, var(--sheet)); outline: 1px solid var(--tape); outline-offset: -1px; }
@@ -242,13 +252,17 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .find h1 { font-family: var(--display); font-stretch: 70%; font-weight: 800; font-size: clamp(2.2rem, 1.5rem + 3vw, 3.8rem); line-height: 0.95; margin: 0 0 0.3rem; letter-spacing: -0.02em; }
 .find .sci { font-style: italic; color: var(--ink-2); font-size: var(--step-1); margin: 0 0 1.2rem; }
 .locked {
-  position: relative; margin-top: 1.4rem; padding: 1.1rem 1.2rem 1.1rem 2.6rem; border-radius: 8px 18px 18px 8px;
-  background: linear-gradient(165deg, var(--alu-hi), var(--alu) 55%, oklch(0.83 0.006 230));
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.8), inset 0 -1px 0 oklch(0 0 0 / 0.12), 0 1px 2px oklch(0.3 0.01 230 / 0.25), 0 10px 20px -12px oklch(0.3 0.01 230 / 0.5);
+  position: relative; margin-top: 1.4rem; padding: 1.15rem 1.3rem 1.2rem 2.9rem;
+  background: var(--alu);
+  clip-path: polygon(1.1rem 0, 100% 0, 100% 100%, 1.1rem 100%, 0 calc(100% - 1.1rem), 0 1.1rem);
+  -webkit-mask: radial-gradient(circle at 1.45rem 1.55rem, transparent 0.38rem, #000 calc(0.38rem + 0.6px));
+  mask: radial-gradient(circle at 1.45rem 1.55rem, transparent 0.38rem, #000 calc(0.38rem + 0.6px));
 }
-.locked::before { content: ''; position: absolute; left: 1rem; top: 1.35rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--ground); box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.35); }
+.locked-wrap { position: relative; }
+.locked-wrap::after { content: ''; position: absolute; left: 0.75rem; top: 1.24rem; width: 1.4rem; height: 0.62rem; border: 1.5px solid var(--wire); border-radius: 50%; transform: rotate(-24deg); pointer-events: none; }
+.locked h2 svg { width: 1em; height: 1em; vertical-align: -0.12em; margin-right: 0.35rem; }
 .locked h2 { margin: 0 0 0.3rem; font-size: var(--step-1); font-family: var(--text); font-stretch: 90%; }
-.locked .stamp { font-family: var(--mono); font-weight: 600; text-transform: uppercase; color: oklch(0.33 0.01 230); text-shadow: 0 1px 0 oklch(1 0 0 / 0.75); letter-spacing: 0.02em; }
+.locked .stamp { font-family: var(--mono); font-weight: 600; text-transform: uppercase; color: oklch(0.30 0.01 230); letter-spacing: 0.02em; }
 .proof { margin-top: 1rem; font-family: var(--mono); font-size: 0.74rem; background: var(--ink); color: oklch(0.9 0.01 155); border-radius: 8px; padding: 0.8rem 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .proof .k { color: var(--tape-hi); }
 
@@ -262,4 +276,26 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------- the wire from a picked tape to its tag ---------- */
+.stage { position: relative; }
+.wire { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+.wire path { fill: none; stroke: var(--wire); stroke-width: 1.25; stroke-linecap: round; }
+.wire circle { fill: var(--wire); }
+.drop .btn { pointer-events: none; margin-top: 0.35rem; }
+
+/* ---------- share page ---------- */
+.find { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.find .col { display: grid; gap: 1.4rem; align-content: start; }
+.find .public { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); gap: 1.2rem; align-items: start; }
+.find .public .clean { margin: 0; }
+.find .cellmap { max-height: 22rem; }
+.find .locked { margin-top: 0; }
+@media (max-width: 860px) {
+  .find { grid-template-columns: 1fr; }
+  .find .col { display: contents; }
+  .find .f-head { order: 1; } .find .f-del { order: 5; } .find figure { order: 2; } .find .public { order: 3; } .find .f-secret { order: 4; }
+  .find .public { grid-template-columns: 1fr; }
+  .find .public figure { max-width: 18rem; }
 }

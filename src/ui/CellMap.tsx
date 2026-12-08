@@ -2,7 +2,7 @@
 import type { Cell } from '../core/geo'
 import type { Flag, Place } from '../core/caption'
 
-export function CellMap(p: { cell: Cell; flags: Flag[]; places: Place[]; picked: number | null }) {
+export function CellMap(p: { cell: Cell; flags: Flag[]; places: Place[]; picked: number | null; note?: string }) {
   const c = p.cell
   const k = Math.cos(c.centerLat * Math.PI / 180)
   const W = 320, H = Math.round(W / k), pad = 34
@@ -32,7 +32,7 @@ export function CellMap(p: { cell: Cell; flags: Flag[]; places: Place[]; picked:
           <text x={pad + W} y={pad + H + 20} text-anchor="end">{fmt(c.west, 'E', 'W')} – {fmt(c.east, 'E', 'W')}</text>
         </g>
       </svg>
-      <figcaption class="fine" style={{ marginTop: '0.4rem' }}>What a stranger may know: this square. <span style={{ color: 'var(--tape-ink)', fontWeight: 650 }}>Pink</span> marks places your caption names inside it.</figcaption>
+      <figcaption class="fine" style={{ marginTop: '0.4rem' }}>{p.note ?? <>What a stranger may know: this square. <span style={{ color: 'var(--tape-ink)', fontWeight: 650 }}>Pink</span> marks places your caption names inside it.</>}</figcaption>
     </figure>
   )
 }
