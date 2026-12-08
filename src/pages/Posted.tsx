@@ -108,7 +108,7 @@ export function Posted() {
     } catch (e) {
       if (me !== run.current) return
       const m = (e as Error).message
-      setErr(m === 'not-found' ? 'iNaturalist has no account or observation by that name.' : m === 'not-hidden' ? 'That observation shows its location openly, so there is nothing hidden to give away. Try the observer\'s username.' : 'iNaturalist did not answer (' + m + '). Try again in a minute.')
+      setErr(m === 'not-found' ? 'iNaturalist has no account or observation by that name.' : m === 'not-hidden' ? 'That observation shows its location openly, so there is nothing hidden to give away. Try the observer\'s username.' : 'iNaturalist did not answer' + (m === 'no-answer' ? '' : ' (' + m + ')') + ', so nothing was checked. Try again in a minute.')
       setPhase('error')
     }
   }
@@ -196,7 +196,7 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
+              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
               {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span></span>}
             </div>
           )}
