@@ -99,7 +99,7 @@ export function Posted() {
       }
       setPhase('notes')
       let obs: Obs[]
-      if (only) { obs = only; setHidden(1) } else { const h = await hiddenWithNotes(u.id, 60, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
+      if (only) { obs = only; setHidden(1) } else { const h = await hiddenWithNotes(u.id, 40, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
       if (me !== run.current) return
       setTodo(obs.length)
       await scanAll(obs, me, c => lookupCell(c, () => {}))
@@ -118,15 +118,19 @@ export function Posted() {
     for (const o of obs) byCell.set(o.cell.id, [...(byCell.get(o.cell.id) ?? []), o])
     setCells([0, byCell.size])
     let done = 0
-    for (const list of byCell.values()) {
-      const g = await look(list[0].cell)
-      if (me !== run.current) return
-      const add = list.map(o => {
-        const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species: [o.species, o.common].filter(Boolean) as string[] })
-        return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin), failed: g.errors.length > 0 }
-      })
-      setRows(r => [...r, ...add]); setCells([++done, byCell.size])
-    }
+    // four squares at a time: Overpass and Wikipedia answer in parallel, Nominatim still gets one request a second (net.ts)
+    const queue = [...byCell.values()]
+    await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+      for (let list = queue.shift(); list; list = queue.shift()) {
+        const g = await look(list[0].cell)
+        if (me !== run.current) return
+        const add = list.map(o => {
+          const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species: [o.species, o.common].filter(Boolean) as string[] })
+          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin), failed: g.errors.length > 0 }
+        })
+        setRows(r => [...r, ...add]); setCells([++done, byCell.size])
+      }
+    }))
   }
 
   async function tryDemo() {
@@ -192,16 +196,16 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{todo > 0 && <>, of them with notes (newest {todo === 60 ? 60 : todo})<span class="num">&nbsp;{todo}</span></>}</span>}
+              {phase !== 'user' && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
               {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span></span>}
             </div>
           )}
 
-          {phase === 'done' && (
+          {rows.length > 0 && (
             <div class="tally" aria-live="polite">
-              <p class="big"><span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span> notes name a place smaller than the square the public map shows.</p>
+              <p class="big"><span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows.</p>
               {kinds.length > 0 && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
-              <p class="fine">Checked in {(ms / 1000).toFixed(1)} s. {failedCells ? 'A place lookup failed for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
+              <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
             </div>
           )}
         </div>
@@ -229,7 +233,10 @@ export function Posted() {
               {askSignIn && !user && <div style={{ marginTop: '0.8rem' }}><SignIn why="The list of posts to fix is saved where only you can read it." onDone={() => { setAskSignIn(false); save(true) }} /></div>}
             </div>
           )}
-          {phase === 'done' && leaking.length === 0 && rows.length > 0 && <div class="verdict"><b>Nothing found</b>None of these notes names a place smaller than the public square.</div>}
+          {phase === 'done' && leaking.length === 0 && rows.length > 0 && (failedCells
+            ? <div class="verdict hot"><b>Not fully checked</b>A place lookup failed for some squares, so names there may be missed. Check again in a few minutes; answers that did arrive are kept.</div>
+            : <div class="verdict"><b>Nothing found</b>None of these notes names a place smaller than the public square.</div>)}
+          {phase === 'done' && failedCells && <button type="button" class="btn ghost" onClick={() => check(q)}>Check again</button>}
           <div class="fine">The notes and the public point come from iNaturalist's public API. The place lookups carry only the 0.2° square, the same one the public map already shows.</div>
         </aside>
       </section>

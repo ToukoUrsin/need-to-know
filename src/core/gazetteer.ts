@@ -55,7 +55,10 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
       return await Promise.any(OVERPASS.map(async url => {
         const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
         if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
-        return parseOverpass(await r.json())
+        const j = await r.json()
+        // a busy server can answer 200 with a "runtime error" remark and no elements: that is a failure, not an empty square
+        if (j?.remark && !(j.elements ?? []).length) { statuses.push(200); throw new Error('remark') }
+        return parseOverpass(j)
       }))
     } catch { /* next round */ }
   }

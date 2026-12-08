@@ -17,7 +17,9 @@ async function pace(host: string) {
 }
 const f = async (url: string, init: any = {}) => {
   const host = new URL(url).host
-  for (let attempt = 0; attempt < 4; attempt++) {
+  // the Overpass mirrors are asked side by side, three rounds (gazetteer.ts); one try each here, and failed cells are re-run later
+  const tries = url.includes('/interpreter') ? 1 : 4
+  for (let attempt = 0; attempt < tries; attempt++) {
     await pace(host)
     const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), ...UA }, signal: AbortSignal.timeout(45000) }).catch(() => null)
     if (r && r.ok) { const j = await r.json().catch(() => null); if (j) return { ok: true, status: 200, json: async () => j } }
@@ -39,7 +41,7 @@ async function worker() {
     if (++done % 10 === 0) { save(); console.error(done, 'cells', new Date().toISOString()) }
   }
 }
-await Promise.all([worker(), worker(), worker()])
+await Promise.all([worker(), worker(), worker(), worker()])
 save()
 const bad = Object.values(snap).filter((g: any) => g.errors?.length).length
 console.error('done', Object.keys(snap).length, 'cells;', bad, 'with a failed source')
