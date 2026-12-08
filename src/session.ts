@@ -13,6 +13,7 @@ export async function refreshSession() {
   user = u ? { id: u.id, email: u.email, name: u.name } : null
   ready = true; emit()
 }
+export const signedIn = () => user !== null
 export async function signOut() { await backend.auth.signOut(); user = null; emit() }
 export function useSession(): { user: User | null; ready: boolean } {
   const [, tick] = useState(0)

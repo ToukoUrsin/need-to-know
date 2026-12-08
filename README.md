@@ -26,6 +26,18 @@ The lookups send only the square, never your point. Every name they return is sa
 - **Sign-in** with email and password.
 - The **Data API**, protected by **row level security**.
 
+```mermaid
+flowchart LR
+  B[Browser: the checker runs here] -- "publishable key + session" --> API[Amplify Data API]
+  B -. "cell only" .-> L[OpenStreetMap, Wikipedia, Nominatim, iNaturalist]
+  API --> F[(finds: public half, column grants, check constraints)]
+  API --> S[(find_secrets: the point; owner and invited viewers only)]
+  API --> I[(find_invites, find_viewers)]
+  API --> C[(cell_places: saved names, add-only)]
+  API -- "accept_invite, owns_find, remember_places" --> D{{security definer functions}}
+  A[anon role] -. "no grant: 401" .-> S
+```
+
 A find has two halves:
 
 - `finds` is public and holds only the grid cell. A check constraint rejects any box that is not exactly one cell, so a point can't be stored there. The box must also sit on the 0.2° grid and match its cell id. The public photo is refused if it carries any metadata block other than JFIF, a colour profile or the Adobe colour marker, if a metadata marker shows up after the image data starts, or if any bytes trail the end of the image. Every text column (caption, credit, species, common name, licence) is refused if it holds a coordinate pair, down to two decimals (about 1 km), or degrees and minutes. These checks run in Postgres, so they hold even against a modified client.
@@ -34,7 +46,7 @@ A find has two halves:
 
 An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
 
-`cell_places` holds the place names found for each square. Squares are public, so it leaks nothing. Rows come in only through `remember_places()`, which drops names that lie far from the square and caps each square at 6000 names; nobody can update or delete a row. So the worst a bad actor can do is add a name, which adds a flag, never remove one. A check shows the saved names at once, gives each live source 6 seconds when saved names exist, and adds whatever the live answer brings when it arrives.
+`cell_places` holds the place names found for each square. Squares are public, so it leaks nothing. Rows come in only through `remember_places()`, which only signed-in accounts may call, which drops names that lie far from the square and caps each square at 6000 names; nobody can update or delete a row. So the worst a bad actor can do is add a name, which adds a flag, never remove one. A check shows the saved names at once, gives each live source 6 seconds when saved names exist, and adds whatever the live answer brings when it arrives.
 
 "Ask as a signed-in stranger" signs in one shared account with no invites (`shared-stranger@example.com`; its password is in `Find.tsx` on purpose). Only if someone has changed that password does it make a throwaway account for your browser.
 

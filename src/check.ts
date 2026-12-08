@@ -5,6 +5,7 @@ import { fetchAdmin, fetchOsmPlaces, fetchWikipediaPlaces, wikiLangs, type Gazet
 import { isJpeg, removedBlocks, sameImageData, stripLocation } from './core/jpeg'
 import { lookupFetch } from './net'
 import { backend } from './backend'
+import { signedIn } from './session'
 import type { Place } from './core/caption'
 
 export interface Photo {
@@ -92,7 +93,8 @@ export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?
   const remember = async (p: Place[]) => {
     const known = new Set((await savedP).map(placeKey))
     const fresh = p.filter(x => !known.has(placeKey(x)) && x.name.length >= 2 && x.name.length <= 160)
-    for (let i = 0; i < Math.min(fresh.length, 6000); i += 3000) void backend.rpc('remember_places', { cell: cell.id, places: fresh.slice(i, i + 3000) }).then(() => {}, () => {})
+    // only signed-in checks add names (the database refuses the anonymous role)
+    if (signedIn()) for (let i = 0; i < Math.min(fresh.length, 6000); i += 3000) void backend.rpc('remember_places', { cell: cell.id, places: fresh.slice(i, i + 3000) }).then(() => {}, () => {})
     return p
   }
   const live = async (src: 'osm' | 'wikipedia', run: Promise<Place[]>): Promise<Place[]> => {
@@ -116,8 +118,11 @@ export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?
 async function savedPlaces(cell: Cell): Promise<Place[]> {
   try {
     // the Data API returns at most 1000 rows per request, so the pages are asked for side by side
-    const pages = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(k => backend.from('cell_places').select('name, lat, lon, kind, source, bbox').eq('cell_id', cell.id).order('name').range(k * 1000, k * 1000 + 999)))
-    return pages.flatMap(p => (p.data as any[]) ?? []).map(r => ({ name: r.name, lat: r.lat, lon: r.lon, kind: r.kind, source: r.source, bbox: r.bbox ?? undefined }))
+    const page = (k: number) => backend.from('cell_places').select('name, lat, lon, kind, source, bbox').eq('cell_id', cell.id).order('name').range(k * 1000, k * 1000 + 999)
+    const first = await page(0)
+    const rows = ((first.data as any[]) ?? []).slice()
+    if (rows.length === 1000) for (const p of await Promise.all([1, 2, 3, 4, 5].map(page))) rows.push(...((p.data as any[]) ?? []))
+    return rows.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, kind: r.kind, source: r.source, bbox: r.bbox ?? undefined }))
   } catch { return [] }
 }
 
