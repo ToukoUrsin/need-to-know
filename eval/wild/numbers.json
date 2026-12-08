@@ -17,7 +17,8 @@
  "estimateNote": "population x share with notes x share of notes that name the spot",
  "checker": {
   "commit": "67db1f0",
-  "captionSha1": "6617a005a6",
+  "captionSha1": "7d90bac9a2",
+ "recheckedAt": "c940243: only the rewrite wording changed, the re-run gave the same counts",
   "caught": 137,
   "missed": 20,
   "falseFlags": 28,
