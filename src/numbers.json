@@ -118,8 +118,8 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "7d90bac9a2",
- "recheckedAt": "c940243: only the rewrite wording changed, the re-run gave the same counts",
+    "captionSha1": "07985a303e",
+ "recheckedAt": "54d4243: the rewrite wording and which same-name place explains a flag changed; the re-run gave the same counts",
     "leakAfterNtk": 21,
     "recall": 72.9,
     "recallCI": [
@@ -152,8 +152,8 @@
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
       "commit": "67db1f0",
-      "captionSha1": "7d90bac9a2",
- "recheckedAt": "c940243: only the rewrite wording changed, the re-run gave the same counts",
+      "captionSha1": "07985a303e",
+ "recheckedAt": "54d4243: the rewrite wording and which same-name place explains a flag changed; the re-run gave the same counts",
       "caught": 137,
       "missed": 20,
       "falseFlags": 28,
