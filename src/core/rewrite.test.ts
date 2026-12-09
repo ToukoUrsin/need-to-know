@@ -81,6 +81,12 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(scan("Sabots de Vénus près de l'ancien moulin de Doucier.")).toContain("l'ancien moulin")
     expect(scan('Trillium behind an old barn, and old-growth hemlocks.')).toEqual([])
   })
+  it('r6 captions', () => {
+    const a = 'Kalmiopsis blooming on the serpentine ridge where the Vulcan Lake trail drops past the old burn.'
+    expect(rewrite(a, [flag(a, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis blooming on the serpentine ridge (Oregon, United States).')
+    const b = 'Pink lady slippers under the hemlocks at Hawk Mountain Sanctuary, a few minutes past the North Lookout.'
+    expect(rewrite(b, [flag(b, 'Hawk Mountain Sanctuary'), flag(b, 'North Lookout')], { names: ['Berks County', 'Pennsylvania', 'United States'] })).toBe('Pink lady slippers under the hemlocks (Pennsylvania, United States).')
+  })
   it('r3 test captions', () => {
     const a = 'Showy lady’s slippers in the fen at Bergen Swamp, parked on Route 262 just north of Byron.'
     expect(fix(a, ['Bergen Swamp', 'Route 262', 'Byron'], 'New York')).toBe('Showy lady’s slippers in the fen (New York, United States).')
