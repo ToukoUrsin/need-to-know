@@ -50,7 +50,58 @@ const FEATURE_BEFORE = [
   'přírodní rezervace', 'PR', 'PP', 'NPR', 'NPP', 'Natura 2000',
 ]
 // Area words that are coarser than a 0.2 degree cell (about 20 x 15 km) almost everywhere.
-const COARSE_WORDS = /\b(County|Co\.|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve|University|College|Hospital))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians)\b/
+const COARSE_WORDS = /\b(?:County|Co\.?|Cnty\.?|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve|University|College|Hospital))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|National Recreation Area|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?)(?![\p{L}\p{N}])/u
+
+// Right after a name, these make it a county, a big forest or a range: "Washington Co.", "White Mountain National Forest".
+const COARSE_NEXT = /^[ \t]+(?:County|Co\.?|Cnty\.?|Parish|Shire|National Forest|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|State Forest|Wilderness|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|Mountains|Range)(?![\p{L}\p{N}])(?![ \t]+(?:Area|Park|Preserve|Trail|Trailhead|Road|Rd|Campground|Sanctuary|Lake|Pond|Creek|Station|Fairgrounds|Airport))/u
+// "suburban Springfield", "near Springfield": words that narrow a city down to part of it
+const NARROW_BEFORE = /(?:\b(?:near|nr\.?|outside(?:\s+of)?|suburban|downtown|uptown|outskirts\s+of|edge\s+of|(?:just\s+|right\s+)?(?:north|south|east|west|N|S|E|W|NE|NW|SE|SW)\s+of))\s+$/i
+const SETTLEMENT = /^(?:city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling|administrative|census|place)$/
+// Botanical family names ("Orchidaceae") head many notes; they are never part of a place name.
+const FAMILY = /^(?:\p{Lu}\p{Ll}+aceae|Compositae|Gramineae|Leguminosae|Cruciferae|Umbelliferae|Labiatae|Palmae|Guttiferae)$/u
+// A dotted word that is not an abbreviation ends a sentence: "SNOWS CUT. NEW HANOVER" is two names, not one.
+const ABBR_WORD = /^(?:St|Mt|Mtn|Ft|Pt|Co|Cnty|Twp|Rd|Hwy|Rte|Nat|Natl|Nat'l|For|Pen|Is|Isl|Cr|Ck|Lk|Res|Spr|Hts|Jct|Jr|Sr|Dr|Mr|Mrs|Ms|Prof|Ave|Blvd|Pk|Pkwy|NE|NW|SE|SW|\p{L})$/iu
+const MONTH_NEXT = /^,?[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?(?![\p{L}])/u
+
+/** A run of capitalised words cut at line breaks and sentence ends: offsets of each piece within the phrase. */
+function pieces(phrase: string): Array<[number, number]> {
+  const toks = [...phrase.matchAll(/\S+/g)]
+  const out: Array<[number, number]> = []
+  if (!toks.length) return out
+  let s = toks[0].index!
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i][0], end = toks[i].index! + t.length, next = toks[i + 1]
+    if (!next) { out.push([s, end]); break }
+    const punct = t.match(/[.!?]+$/)?.[0] ?? ''
+    const stop = phrase.slice(end, next.index!).includes('\n') || /[!?]/.test(punct) || (punct === '.' && !ABBR_WORD.test(t.slice(0, -1)))
+    if (stop) { out.push([s, end - (punct && !(punct === '.' && ABBR_WORD.test(t.slice(0, -1))) ? punct.length : 0)]); s = next.index! }
+  }
+  return out
+}
+
+// "photo by Jane D. Woods", "ID by JM", "Found by Ann Fielder", "© Jane Hill": a person's name, not a place.
+const NAME_TOK = String.raw`(?:@?\p{Lu}[\p{L}'’-]*\.?|\p{Lu}\.)`
+const CREDIT_STRONG = String.raw`[Pp]hoto(?:graph)?(?:s|ed)?|[Pp]ics?|[Pp]ictures?|[Ii]mages?|[Ss]lides?|[Ii]dentified|[Ii]dentification|I[Dd]'?d?|[Dd]et(?:ermined|\.)?|[Cc]ollected|[Cc]oll\.|[Cc]onfirmed|[Vv]erified|[Ss]hot|[Tt]aken|[Ss]canned|[Ss]ubmitted|[Pp]osted|[Ss]hared|[Uu]ploaded`
+const CREDIT_WEAK = String.raw`[Ff]ound|[Ss]potted|[Ss]een|[Oo]bserved|[Rr]eported|[Dd]iscovered|[Ss]hown|[Pp]ointed\s+out|[Ll]ed|[Gg]uided`
+const CREDIT = new RegExp(String.raw`(?:\b(?:(${CREDIT_STRONG})|(${CREDIT_WEAK}))\s+by|\b(?:[Pp]hoto\s+credit|[Cc]redit|[Cc]ourtesy|[Pp]hoto)\s*[:©]|©|\([Cc]\))[ \t]*(${NAME_TOK}(?:[ \t]+(?:${NAME_TOK}|de|van|von|der|la|du|di)){0,3})`, 'gu')
+// surnames that are also feature words: "Jane Woods" after "found by" is still a person
+const SURNAME_FEATURE = /^(?:Woods|Wood|Hill|Hills|Brooks|Brook|Banks|Rivers|Fields|Field|Marsh|Head|Rock|Moss|Glen|Dale|Lake|Pool|Ford|Forest|Park|Parks|Rhodes|Wells|Grove)$/
+function creditSpans(text: string): Array<[number, number]> {
+  const out: Array<[number, number]> = []
+  for (const m of text.matchAll(CREDIT)) {
+    const name = m[3]
+    const s = m.index! + m[0].length - name.length
+    const p = pieces(name)[0]
+    const words = name.slice(p[0], p[1]).split(/\s+/)
+    if (m[2]) {
+      // "found by Lake Hope", "seen by Hop Brook" are places: only a person-shaped name counts after the weaker verbs
+      const lastW = words[words.length - 1].replace(/[.]$/, '')
+      if (FEATURE_BEFORE.includes(words[0]) || (words.length > 1 && FEATURE_AFTER.includes(lastW) && !SURNAME_FEATURE.test(lastW))) continue
+    }
+    out.push([s + p[0], s + p[1]])
+  }
+  return out
+}
 
 const GENERIC = new Set(['the', 'park', 'lake', 'creek', 'bog', 'trail', 'mount', 'spring', 'springs', 'mill', 'wood', 'woods', 'point', 'beach', 'island', 'meadow', 'garden',
   'botanical garden', 'state park', 'nature reserve', 'reserve', 'preserve', 'forest', 'river', 'valley', 'hill', 'road', 'church', 'school', 'farm', 'station', 'center', 'centre',
@@ -108,7 +159,7 @@ function overlaps(flags: Flag[], s: number, e: number): boolean { return flags.s
 const SITE_END = new RegExp('(?:' + FEATURE_AFTER.filter(w => !/^(Wood|Woods|Common|Down|Downs|Head|Key|Branch|Fork|Rain)$/.test(w)).map(escapeRe).join('|') + ")(?:'s)?$")
 function isCoarseName(name: string, admin: Admin): boolean {
   const n = norm(name)
-  if (SITE_END.test(name.trim()) && !/\b(?:Wilderness|National Forest|State Forest)$/.test(name.trim())) return false
+  if (SITE_END.test(name.trim()) && !/\b(?:Wilderness|National Forest|State Forest|National Park|Nat'?l\.? Park|Nat\. Park)$/.test(name.trim())) return false
   if (COARSE_WORDS.test(name)) return true
   return admin.names.some(a => { const x = norm(a); return x.length > 2 && (n === x || n === x.replace(/ county$/, '') || x.startsWith(n + ' ')) })
 }
@@ -120,6 +171,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const cell = cellOf(lat, lon)
   const flags: Flag[] = []
   const speciesWords = new Set((inp.species ?? []).flatMap(s => norm(s).split(' ')).filter(w => w.length > 2))
+  const credits = creditSpans(text)
 
   // 1. Coordinates written out in the text.
   const coordRes: Array<[RegExp, Reason, string]> = [
@@ -131,6 +183,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
     [/\b[HJNOST][A-HJ-Z]\s?\d{3,5}\s?\d{3,5}\b/g, 'grid-ref', 'an Ordnance Survey grid reference'],
     [/\b\d{1,2}[C-HJ-NP-X]\s?[A-HJ-NP-Z]{2}\s?\d{4,5}\s?\d{4,5}\b/g, 'grid-ref', 'an MGRS/UTM grid reference'],
   ]
+  coordRes.push([/\b[NS]\s*\d{1,2}\s*°?\s+\d{1,2}\s*['′]\s*\d{1,2}(?:\.\d+)?\s*["″]?\s*,?\s*[EW]\s*\d{1,3}\s*°?\s+\d{1,2}\s*['′]\s*\d{1,2}(?:\.\d+)?\s*["″]?/g, 'coordinates', 'coordinates in degrees, minutes and seconds'])
   for (const [re, reason, why] of coordRes) for (const m of text.matchAll(re)) {
     if (m[0].replace(/\D/g, '').length < 5) continue
     const s = m.index!, e = s + m[0].trimEnd().length
@@ -140,6 +193,9 @@ export function scanCaption(inp: ScanInput): Flag[] {
   // 1b. Numbered roads: "off NC 211", "Hwy 12", "Route 9", "I-95", "County Road 5". A road number plus a distance finds the spot.
   for (const m of text.matchAll(ROAD_NO)) {
     const s = m.index!, e = s + m[0].length
+    // "Gila Co. AZ 11 January 1990", "Lake Co., MI 2019": a state code before a date or a year, not a road
+    const sc = m[0].match(/^([A-Z]{2})[- ]?(\d{1,4})$/)
+    if (sc && US_STATES.split('|').includes(sc[1]) && (/^(?:1[89]|20)\d\d$/.test(sc[2]) || (+sc[2] <= 31 && MONTH_NEXT.test(text.slice(e))))) continue
     if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[0], reason: 'named-feature', kind: 'road', why: 'a numbered road', severity: 'medium' })
   }
 
@@ -160,13 +216,22 @@ export function scanCaption(inp: ScanInput): Flag[] {
     .sort((a, b) => b.name.length - a.name.length || a.d - b.d)
   // a name is coarse when any place carrying it is at least cell-sized (Wikipedia gives a point, OpenStreetMap the outline)
   const coarseNames = new Set(cands.filter(c => isCoarsePlace(c.p, cell)).map(c => norm(c.name)))
+  // A city (OpenStreetMap place=city) is usually about as large as the square: "Espoo" says no more than the map does.
+  // When the city's own outline is known and is clearly smaller (a small city whose outline is mapped), it stays a town; "near" or
+  // "suburban" before a city still narrows it.
+  const half = (() => { const z = cellSizeKm(cell); return z.ns * z.ew * 0.5 })()
+  const areaKm2 = (p: Place) => { const [s, w, n, e] = p.bbox!; return km(s, (w + e) / 2, n, (w + e) / 2) * km((s + n) / 2, w, (s + n) / 2, e) }
+  const cityNames = new Set(cands.filter(c => c.p.kind === 'city').map(c => norm(c.name))
+    .filter(k => !cands.some(c => norm(c.name) === k && c.p.bbox && SETTLEMENT.test(c.p.kind) && areaKm2(c.p) < half)))
+  for (const k of cityNames) coarseNames.add(k)
   const coarseMulti = [...coarseNames].filter(n => n.includes(' '))
   const isCoarseKnown = (phrase: string) => { const k = norm(phrase); return coarseNames.has(k) || coarseMulti.some(n => k.endsWith(' ' + n)) }
   for (const { p, name, d } of cands) {
     const key = norm(name)
     if (seen.has(key)) continue
     if (d > 25) continue
-    if (coarseNames.has(key) || isCoarseName(name, admin)) continue
+    const cityOnly = cityNames.has(key) && !cands.some(c => norm(c.name) === key && isCoarsePlace(c.p, cell))
+    if ((coarseNames.has(key) && !cityOnly) || isCoarseName(name, admin)) continue
     const oneWord = !key.includes(' ')
     if (oneWord && COMMON.has(key)) continue
     const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(?=$|[^\\p{L}\\p{N}])', 'gu')
@@ -174,9 +239,13 @@ export function scanCaption(inp: ScanInput): Flag[] {
       // map back to the original text: norm() keeps character count except for decomposed accents and collapsed spaces
       const pos = locate(text, name, m.index! + m[1].length)
       if (!pos) continue
-      const [s, e] = pos
+      let [s, e] = pos
+      // norm() collapses white space, so the span can start or end on a line break: the flag covers only the name
+      while (s < e && /\s/.test(text[s])) s++
+      while (e > s && /\s/.test(text[e - 1])) e--
       // a one-word name written in lower case is an ordinary word here ("past the gate"), not the place
       if (oneWord && !/^\p{Lu}/u.test(text.slice(s, e))) continue
+      if (cityOnly && !NARROW_BEFORE.test(text.slice(0, s))) continue
       // a name that goes on in capitals is part of a longer name ("Sudbury River", "Framingham State University"):
       // take the whole name, and skip it when the whole name is a coarse one
       let end = e
@@ -186,10 +255,13 @@ export function scanCaption(inp: ScanInput): Flag[] {
         if (isCoarseKnown(whole) || /\b(?:County|Parish|Borough|Shire)$/.test(whole.trim())) continue
         end = e + tail[0].length
       }
+      // "Washington Co.", "White Mountain National Forest": the name of a county or a big forest
+      if (COARSE_NEXT.test(text.slice(end))) continue
       seen.add(key)
       const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(p.kind)
       flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
-        why: d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
+        // a town's point is only its centre, so the distance to it says little: name the kind instead
+        why: SETTLEMENT.test(p.kind) ? (p.kind === 'city' ? 'names part of a city' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
     }
   }
 
@@ -200,30 +272,35 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const reBefore = new RegExp(`\\b(?:${before})\\s+(?:${WORD})(?:\\s+(?:${WORD}|de|du|des|la|le|am|an|im|der|di|del|von|van|of|on))*`, 'gu')
   for (const re of [reAfter, reBefore]) for (const m of text.matchAll(re)) {
     let s = m.index!, e = s + m[0].length
+    // a name never runs over a line break or a sentence end: the feature word ends the name after one, starts it before one
+    const ps = pieces(text.slice(s, e))
+    if (ps.length > 1) { const p = re === reAfter ? ps[ps.length - 1] : ps[0]; e = s + p[1]; s += p[0] }
     let phrase = text.slice(s, e)
     // drop leading stop words ("The", "In", months)
     const words = phrase.split(/\s+/)
-    while (words.length > 1 && STOP_CAPS.has(words[0].replace(/[.,]/g, '')) && !/^(Spring|Fall|Summer|Winter|Rock|Wild)$/.test(words[0])) { s += words[0].length; phrase = phrase.slice(words[0].length); s += phrase.length - phrase.trimStart().length; phrase = phrase.trimStart(); words.shift() }
+    while (words.length > 1 && (STOP_CAPS.has(words[0].replace(/[.,]/g, '')) || FAMILY.test(words[0])) && !/^(Spring|Fall|Summer|Winter|Rock|Wild)$/.test(words[0])) { s += words[0].length; phrase = phrase.slice(words[0].length); s += phrase.length - phrase.trimStart().length; phrase = phrase.trimStart(); words.shift() }
     e = s + phrase.length
     if (words.length < 2) continue
     if (words.every(w => STOP_CAPS.has(w) || speciesWords.has(norm(w)))) continue
-    if (isCoarseName(phrase, admin) || isCoarseKnown(phrase)) continue
+    if (isCoarseName(phrase, admin) || isCoarseKnown(phrase) || COARSE_NEXT.test(text.slice(e))) continue
     flags.push({ start: s, end: e, text: phrase, reason: 'named-feature', severity: 'high', why: 'names a specific site (a trail, bog, stream, reserve, peak...)' })
   }
 
   // 4. "near X" / "at X" / "bei X" with a capitalised name we do not already know: probably a small place.
   const reNear = new RegExp(`\\b(?:near|nr\\.?|at|outside|behind|above|below|by|bei|nahe|près de|vers|presso|vicino a|cerca de|u|v|ve|w|nära|lähellä)\\s+((?:${WORD})(?:\\s+${WORD}){0,3})`, 'gu')
   for (const m of text.matchAll(reNear)) {
-    const name = m[1]
-    const s = m.index! + m[0].length - name.length, e = s + name.length
+    const p0 = pieces(m[1])[0]
+    const name = m[1].slice(0, p0[1])
+    const s = m.index! + m[0].length - m[1].length, e = s + name.length
     const first = name.split(/\s+/)[0]
     if (STOP_CAPS.has(first) || speciesWords.has(norm(first))) continue
-    if (isCoarseName(name, admin) || isCoarseKnown(name)) continue
+    if (isCoarseName(name, admin) || isCoarseKnown(name) || COARSE_NEXT.test(text.slice(e))) continue
     if (overlaps(flags, s, e)) continue
     flags.push({ start: s, end: e, text: name, reason: 'near-place', severity: 'medium', why: 'looks like a small place name; a town or hamlet narrows the search to a few km' })
   }
 
-  return mergeFlags(text, flags)
+  // a person's name in a credit ("photo by Jane Woods") is not a place, whatever it ends in
+  return mergeFlags(text, flags.filter(f => !credits.some(([a, b]) => f.start >= a && f.start < b)))
 }
 
 // A name that goes on into a longer one: up to two more capitalised words, then a feature or institution noun

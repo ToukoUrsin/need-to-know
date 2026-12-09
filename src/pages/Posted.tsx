@@ -202,7 +202,7 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location<span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
+              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
               {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}</span>}
             </div>
           )}
@@ -269,7 +269,7 @@ function Fix({ r, demo }: { r: Row; demo: boolean }) {
       <p class="was">{parts}</p>
       <p class="clean">{r.clean}</p>
       <div class="row-btns">
-        <button class="btn plain" onClick={() => { navigator.clipboard?.writeText(r.clean); setCopied(true); setTimeout(() => setCopied(false), 1500) }}><I.Check />{copied ? 'Copied' : 'Copy the rewrite'}</button>
+        <button class="btn plain" onClick={() => { navigator.clipboard?.writeText(r.clean); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>{copied && <I.Check />}{copied ? 'Copied' : 'Copy the rewrite'}</button>
         {!demo && <a class="btn ghost" href={editUrl(r.obs.id)} target="_blank" rel="noopener">Edit on iNaturalist</a>}
         {!demo && <a class="fine" href={viewUrl(r.obs.id)} target="_blank" rel="noopener">#{r.obs.id}</a>}
       </div>

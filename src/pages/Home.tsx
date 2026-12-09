@@ -137,7 +137,7 @@ export function Home() {
           {err && <p class="err" role="alert">{err}</p>}
 
           {!photo || !photo.gps ? (
-            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); setSample(null); if (c) { setCoordErr(''); locate(c.lat, c.lon) } else { setPoint(null); setGaz(null); setSteps({}); setPicked(null) } if (!c) setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
+            <form class="field" onSubmit={e => { e.preventDefault(); const c = parseCoords(coordText); if (sample) setTaxon(null); setSample(null); if (c) { setCoordErr(''); locate(c.lat, c.lon) } else { setPoint(null); setGaz(null); setSteps({}); setPicked(null) } if (!c) setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coordText) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180. Nothing was checked.' : 'Write the place as latitude, longitude, for example 35.8993, -79.0336.') }}>
               <span class="label">{point && !photo ? 'Or type where your photo was taken' : 'Where it was taken'}</span>
               <div class="coord" style={{ gridTemplateColumns: '1fr auto' }}>
                 <input inputMode="decimal" placeholder="35.8993, -79.0336" value={coordText} onInput={e => setCoordText((e.target as HTMLInputElement).value)} aria-label="Latitude, longitude" />
