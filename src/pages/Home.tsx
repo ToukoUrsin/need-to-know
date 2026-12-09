@@ -72,6 +72,7 @@ export function Home() {
     // only a JPEG can be cleaned here; anything else is refused before it is read
     const magic = new Uint8Array(await f.slice(0, 3).arrayBuffer())
     if (magic[0] !== 0xff || magic[1] !== 0xd8 || magic[2] !== 0xff) {
+      if (sample) { setPoint(null); setGaz(null); setSteps({}) }
       setPhoto(null); setErr(`${f.name} is not a JPEG photo, so nothing was read or changed. Save it as a JPEG and drop it again, or type where it was taken below.`); return
     }
     try {

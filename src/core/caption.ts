@@ -77,6 +77,9 @@ bloom blooms blooming flower flowers flowering plant plants leaf leaves stem roo
 sun rain snow wind frost dew morning evening night afternoon today yesterday spring summer autumn fall winter week month year trip walk hike visit way side edge shore bank view area spot place site home yard field water hill rock stone sand bridge gate fence sign house barn
 along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
 
+const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond'
+const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?)\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk)(?:\s+(?:${LM_NOUN}))?(?![\p{L}])`, 'gu')
+
 function norm(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 }
@@ -138,6 +141,13 @@ export function scanCaption(inp: ScanInput): Flag[] {
   for (const m of text.matchAll(ROAD_NO)) {
     const s = m.index!, e = s + m[0].length
     if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[0], reason: 'named-feature', kind: 'road', why: 'a numbered road', severity: 'medium' })
+  }
+
+  // 1c. "the old fish hatchery turnoff", "the old Snows Cut bridge", "l'ancien moulin": a landmark anyone local can walk to,
+  // named or not. Only with "the old" (a specific, known spot), not "an old barn".
+  for (const m of text.matchAll(LANDMARK)) {
+    const s = m.index!, e = s + m[0].length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[0], reason: 'named-feature', kind: 'landmark', why: 'a landmark someone local can walk to', severity: 'medium' })
   }
 
   // 2. Names from the gazetteer (OpenStreetMap and Wikipedia places in and around the cell) that are smaller than the cell.
@@ -270,7 +280,7 @@ const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|s
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+steps|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?<![A-Za-zÀ-ÿ'’])(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
 const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+(?:few\s+steps|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles?|km|kilometres?|kilometers?)|half(?:\s+a)?\s+mile|quarter(?:\s+of\s+a)?\s+mile)|half\s+a\s+mile|\d+(?:[.,]\d+)?\s*(?:m|km|mi|miles?|yards?|ft|feet|metres?|meters?|minutes?)\.?|(?<![A-Za-zÀ-ÿ'’])(?:(?:north|south|east|west)(?:\s*-?\s*(?:east|west))?(?:ern)?(?:\s+(?:side|end|edge))?|[NSEW]|NE|NW|SE|SW))\s*$/i
 // Prepositions and articles (English, German, French) that cannot end a clause once the place after them is gone.
-const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|près|vers|sur|sous|au|aux|dans)$/i
+const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face)$/i
 const ART = /^(?:the|a|an|der|die|das|dem|den|le|la|les|l'|el|los|las)$/i
 // "near the old [Orton Plantation gate]": a preposition, an article and a word or two that described the place.
 function trimDangling(head: string, describedOnly: boolean): string {

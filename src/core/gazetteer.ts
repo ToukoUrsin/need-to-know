@@ -48,12 +48,12 @@ export function parseOverpass(j: any): Place[] {
 export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
   const statuses: number[] = []
   const body = 'data=' + encodeURIComponent(overpassQuery(c))
-  // two rounds, 20 s each: busy servers usually answer a few seconds later, and a hung connection must not hold the whole check
+  // two rounds, 15 s then 10 s: busy servers usually answer a few seconds later, and a hung connection must not hold the whole check
   for (let round = 0; round < 2; round++) {
     if (round) await new Promise(res => setTimeout(res, 2500 * round))
     try {
       return await Promise.any(OVERPASS.map(async url => {
-        const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(20000) })
+        const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(round ? 10000 : 15000) })
         if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
         const j = await r.json()
         // a busy server can answer 200 with a "runtime error" remark and no elements: that is a failure, not an empty square
@@ -69,7 +69,9 @@ export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = 
   // all sample points at once: one round trip instead of one per point
   const pages = await Promise.all(langs.flatMap(lang => samplePoints(c).map(async ([la, lo]) => {
     const u = `https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la.toFixed(4)}%7C${lo.toFixed(4)}&gsradius=10000&gslimit=100&format=json&origin=*`
-    const r = await f(u)
+    let r = await f(u, { signal: AbortSignal.timeout(10000) })
+    // Wikipedia asks busy clients to slow down (429): one more try a moment later
+    if (r.status === 429) { await new Promise(res => setTimeout(res, 1500)); r = await f(u, { signal: AbortSignal.timeout(10000) }) }
     if (!r.ok) throw new Error('Wikipedia place lookup failed (HTTP ' + r.status + ')')
     return (await r.json())?.query?.geosearch ?? []
   })))

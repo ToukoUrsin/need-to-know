@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rewrite, type Flag } from './caption'
+import { rewrite, scanCaption, type Flag } from './caption'
 
 const flag = (text: string, name: string): Flag => { const start = text.indexOf(name); return { start, end: start + name.length, text: name, reason: 'named-place', severity: 'high' } as Flag }
 const admin = (state: string) => ({ names: ['Some County', state, 'United States'] })
@@ -64,6 +64,22 @@ describe('rewrite leaves a sentence a person would post', () => {
       .toBe('Pink lady\'s slippers under the oaks. New Castle County, Delaware.')
     const c = 'Flytraps by the boardwalk, near the old Orton Plantation gate on Highway 133.'
     expect(fix(c, ['Orton Plantation', 'Highway 133'])).toBe('Flytraps by the boardwalk (North Carolina, United States).')
+  })
+  it('r5 captions with landmarks', () => {
+    const a = 'Pink lady slippers just off US 64, past the old fish hatchery turnoff outside Brevard.'
+    expect(fix(a, ['US 64', 'the old fish hatchery turnoff', 'Brevard'])).toBe('Pink lady slippers (North Carolina, United States).')
+    const b = "Sabots de Vénus dans la hêtraie au-dessus du lac de Chalain, près de l'ancien moulin de Doucier."
+    expect(rewrite(b, ['lac de Chalain', "l'ancien moulin", 'Doucier'].map(n => flag(b, n)), { names: ['Jura', 'Bourgogne – Franche-Comté', 'France'] }))
+      .toBe('Sabots de Vénus dans la hêtraie (Jura, Bourgogne – Franche-Comté).')
+    const c = 'Flytraps by the dozen in the wet savanna along the Flytrap Trail, near the old Snows Cut bridge at Carolina Beach State Park.'
+    expect(fix(c, ['Flytrap Trail', 'the old Snows Cut bridge', 'Carolina Beach State Park'])).toBe('Flytraps by the dozen in the wet savanna (North Carolina, United States).')
+  })
+  it('flags "the old" landmarks, not "an old barn"', () => {
+    const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina'] } }).map(f => f.text)
+    expect(scan('Pink lady slippers just off US 64, past the old fish hatchery turnoff outside Brevard.')).toContain('the old fish hatchery turnoff')
+    expect(scan('Flytraps near the old Snows Cut bridge.')).toContain('the old Snows Cut bridge')
+    expect(scan("Sabots de Vénus près de l'ancien moulin de Doucier.")).toContain("l'ancien moulin")
+    expect(scan('Trillium behind an old barn, and old-growth hemlocks.')).toEqual([])
   })
   it('r3 test captions', () => {
     const a = 'Showy lady’s slippers in the fen at Bergen Swamp, parked on Route 262 just north of Byron.'
