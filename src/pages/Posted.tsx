@@ -123,9 +123,11 @@ export function Posted() {
     for (const o of obs) byCell.set(o.cell.id, [...(byCell.get(o.cell.id) ?? []), o])
     setCells([0, byCell.size])
     let done = 0
-    // four squares at a time: Overpass and Wikipedia answer in parallel, Nominatim still gets one request a second (net.ts)
-    const queue = [...byCell.values()]
-    await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => {
+    // US squares first (their names are stored with the app, so they answer at once), then the rest, which wait on the
+    // volunteer servers. Six squares at a time; Nominatim still gets one request a second (net.ts)
+    const usStored = (c: Obs['cell']) => (c.centerLat > 24.3 && c.centerLat < 49.5 && c.centerLon > -125 && c.centerLon < -66.8) || (c.centerLat > 18.8 && c.centerLat < 22.4 && c.centerLon > -160.4 && c.centerLon < -154.7)
+    const queue = [...byCell.values()].sort((a, b) => Number(usStored(b[0].cell)) - Number(usStored(a[0].cell)))
+    await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
       for (let list = queue.shift(); list; list = queue.shift()) {
         const g = await look(list[0].cell)
         if (me !== run.current) return
