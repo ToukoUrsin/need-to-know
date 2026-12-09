@@ -251,6 +251,20 @@
       "script": "eval/wild/density.py",
       "data": "eval/wild/density.json",
       "query": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&taxon_geoprivacy=obscured&quality_grade=research&place_id=1&per_page=0"
+    },
+    "secondRater": {
+      "what": "A second, independent rater (a fresh Claude agent given the same written rule, blind to the first labels and to the checker) labelled a seeded random 200 of the 600 wild notes",
+      "seed": 20261209,
+      "n": 200,
+      "rater1Leaks": 46,
+      "rater2Leaks": 42,
+      "agree": 196,
+      "agreePct": 98,
+      "kappa": 0.94,
+      "onlyRater1": 4,
+      "onlyRater2": 0,
+      "ruleFile": "eval/wild/rater.md",
+      "date": "2026-12-08"
     }
   },
   "filmCell": {
