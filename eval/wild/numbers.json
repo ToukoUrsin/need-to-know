@@ -16,31 +16,30 @@
  "estimatePosts": 15407,
  "estimateNote": "population x share with notes x share of notes that name the spot",
  "checker": {
-  "commit": "67db1f0",
-  "captionSha1": "08dce97fe8",
-  "recheckedAt": "relative words (where) and 'a few minutes' left behind are dropped; 'the old' landmarks flagged; the re-run gave the same counts",
+  "commit": "bb9fdbb",
+  "captionSha1": "bc8abb7f1e",
   "caught": 137,
   "missed": 20,
-  "falseFlags": 28,
+  "falseFlags": 20,
   "recallPct": 87.3,
   "recallCi95": [
    80.5,
    93.3
   ],
-  "precisionPct": 83,
+  "precisionPct": 87.3,
   "precisionCi95": [
-   74.5,
-   90.4
+   82.6,
+   92.3
   ],
-  "f1Pct": 85.1,
+  "f1Pct": 87.3,
   "f1Ci95": [
-   79.4,
-   89.9
+   83,
+   91
   ],
-  "falseAlarmPct": 6.3,
+  "falseAlarmPct": 4.5,
   "falseAlarmCi95": [
-   3.2,
-   10.3
+   2.5,
+   6.8
   ]
  },
  "baseline": {
@@ -69,30 +68,34 @@
    11.6
   ]
  },
- "f1DiffPts": 10.8,
+ "f1DiffPts": 12.9,
  "f1DiffCi95": [
-  5.5,
-  16.8
+  6.6,
+  20.7
  ],
  "gazetteerFailures": 41,
  "checkerWhereLookupsComplete": {
   "notes": 559,
   "leaks": 147,
   "recallPct": 86.4,
-  "precisionPct": 81.9
+  "precisionPct": 86.4
  },
  "kindsCaught": [
   [
    "named-place",
-   118
+   111
   ],
   [
    "named-feature",
-   64
+   59
   ],
   [
    "near-place",
    10
+  ],
+  [
+   "coordinates",
+   1
   ]
  ],
  "bootstrap": "10,000 resamples of the 127 random id blocks, seeded",

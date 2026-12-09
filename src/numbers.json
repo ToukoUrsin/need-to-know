@@ -118,20 +118,20 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "08dce97fe8",
-    "recheckedAt": "relative words (where) and 'a few minutes' left behind are dropped; 'the old' landmarks flagged; the re-run gave the same counts",
-    "leakAfterNtk": 21,
-    "recall": 72.9,
+    "captionSha1": "bc8abb7f1e",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged",
+    "leakAfterNtk": 22,
+    "recall": 69,
     "recallCI": [
-      63.1,
-      82
+      57.8,
+      79.5
     ],
-    "precision": 53.6,
+    "precision": 54.6,
     "precisionCI": [
-      44.9,
-      62.4
+      45.8,
+      64.4
     ],
-    "harmlessFlagged": "17/77"
+    "harmlessFlagged": "15/77"
   },
   "wild": {
     "what": "Notes on public iNaturalist observations of plant species iNaturalist hides, United States, research grade; random sample",
@@ -151,31 +151,30 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "67db1f0",
-      "captionSha1": "08dce97fe8",
-      "recheckedAt": "relative words (where) and 'a few minutes' left behind are dropped; 'the old' landmarks flagged; the re-run gave the same counts",
+      "commit": "bb9fdbb",
+      "captionSha1": "bc8abb7f1e",
       "caught": 137,
       "missed": 20,
-      "falseFlags": 28,
+      "falseFlags": 20,
       "recallPct": 87.3,
       "recallCi95": [
         80.5,
         93.3
       ],
-      "precisionPct": 83,
+      "precisionPct": 87.3,
       "precisionCi95": [
-        74.5,
-        90.4
+        82.6,
+        92.3
       ],
-      "f1Pct": 85.1,
+      "f1Pct": 87.3,
       "f1Ci95": [
-        79.4,
-        89.9
+        83,
+        91
       ],
-      "falseAlarmPct": 6.3,
+      "falseAlarmPct": 4.5,
       "falseAlarmCi95": [
-        3.2,
-        10.3
+        2.5,
+        6.8
       ]
     },
     "baseline": {
@@ -204,30 +203,34 @@
         11.6
       ]
     },
-    "f1DiffPts": 10.8,
+    "f1DiffPts": 12.9,
     "f1DiffCi95": [
-      5.5,
-      16.8
+      6.6,
+      20.7
     ],
     "gazetteerFailures": 41,
     "checkerWhereLookupsComplete": {
       "notes": 559,
       "leaks": 147,
       "recallPct": 86.4,
-      "precisionPct": 81.9
+      "precisionPct": 86.4
     },
     "kindsCaught": [
       [
         "named-place",
-        118
+        111
       ],
       [
         "named-feature",
-        64
+        59
       ],
       [
         "near-place",
         10
+      ],
+      [
+        "coordinates",
+        1
       ]
     ],
     "bootstrap": "10,000 resamples of the 127 random id blocks, seeded",
@@ -454,7 +457,8 @@
         "falseFlags": 28,
         "recallPct": 87.3,
         "precisionPct": 83
-      }
+      },
+      "checker": "0fbe2af (before the bb9fdbb precision rules)"
     },
     "wikiLiveMatch": {
       "what": "three cells, stored vs the live geosearch the page sends (5 sample points, 10 km, 100 per point), 2026-12-09",
@@ -589,5 +593,31 @@
     "framesChecked": 6731,
     "filmSpeedV5": 22,
     "builtOn": "earlier build, before the production re-run (filmWallRerun)"
+  },
+  "accountAudit": {
+    "what": "owner view (every flag with its words) on 10 real public accounts: 5 that blind judges picked and 5 drawn at random (seeded) from US accounts with hidden-location plant posts that carry notes; each flagged note labelled with the eval/wild/rater.md rule by a Claude agent. Aggregates only; scripts/account-audit.ts",
+    "date": "2026-12-09",
+    "accounts": 10,
+    "notes": 393,
+    "squares": 112,
+    "before": {
+      "commit": "1964721",
+      "flaggedNotes": 77,
+      "namingAPlace": 60,
+      "precisionPct": 78
+    },
+    "after": {
+      "commit": "bb9fdbb",
+      "flaggedNotes": 61,
+      "namingAPlace": 61,
+      "precisionPct": 100
+    },
+    "falseFlagClassesFixed": [
+      "photo/ID credits (a person's name)",
+      "state code before a date read as a road",
+      "plant family name merged into a place",
+      "national park or forest treated as a small site",
+      "a flag across a line break"
+    ]
   }
 }

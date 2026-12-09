@@ -104,8 +104,9 @@ export function Posted() {
       { const h = await hiddenWithNotes(u.id, 40, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
       if (me !== run.current) return
       setTodo(obs.length)
-      // a square that takes longer than 20 s counts as failed (the page says so) instead of holding the whole check
-      await scanAll(obs, me, c => lookupCell(c, () => {}, undefined, 20000))
+      // a square that takes longer than 10 s (only squares outside the stored US set ever do) counts as failed, and the page
+      // says so, instead of holding the whole check
+      await scanAll(obs, me, c => lookupCell(c, () => {}, undefined, 10000))
       setMs(performance.now() - t0)
       setPhase('done')
     } catch (e) {
