@@ -16,25 +16,25 @@
  "estimatePosts": 15407,
  "estimateNote": "population x share with notes x share of notes that name the spot",
  "checker": {
-  "commit": "4d035d3",
-  "captionSha1": "c6490c287d",
-  "caught": 137,
-  "missed": 20,
+  "commit": "0f8f890",
+  "captionSha1": "050faa8d7a",
+  "caught": 138,
+  "missed": 19,
   "falseFlags": 19,
-  "recallPct": 87.3,
+  "recallPct": 87.9,
   "recallCi95": [
-   80.5,
-   93.3
+   81.1,
+   93.8
   ],
-  "precisionPct": 87.8,
+  "precisionPct": 87.9,
   "precisionCi95": [
-   83.2,
+   83.3,
    92.4
   ],
-  "f1Pct": 87.5,
+  "f1Pct": 87.9,
   "f1Ci95": [
-   83.2,
-   91.3
+   83.7,
+   91.5
   ],
   "falseAlarmPct": 4.3,
   "falseAlarmCi95": [
@@ -68,17 +68,17 @@
    11.6
   ]
  },
- "f1DiffPts": 13.2,
+ "f1DiffPts": 13.6,
  "f1DiffCi95": [
-  6.9,
-  20.9
+  7.3,
+  21.2
  ],
  "gazetteerFailures": 41,
  "checkerWhereLookupsComplete": {
   "notes": 559,
   "leaks": 147,
-  "recallPct": 86.4,
-  "precisionPct": 87
+  "recallPct": 87.1,
+  "precisionPct": 87.1
  },
  "kindsCaught": [
   [
@@ -87,7 +87,7 @@
   ],
   [
    "named-feature",
-   60
+   61
   ],
   [
    "near-place",

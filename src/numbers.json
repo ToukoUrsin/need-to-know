@@ -118,7 +118,7 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "c6490c287d",
+    "captionSha1": "050faa8d7a",
     "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns",
     "leakAfterNtk": 22,
     "recall": 72.1,
@@ -151,32 +151,32 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "4d035d3",
-      "captionSha1": "c6490c287d",
-      "caught": 137,
-      "missed": 20,
+      "commit": "0f8f890",
+      "captionSha1": "050faa8d7a",
+      "caught": 138,
+      "missed": 19,
       "falseFlags": 19,
-      "recallPct": 87.3,
+      "recallPct": 87.9,
       "recallCi95": [
-        80.5,
-        93.3
+        81.1,
+        93.8
       ],
-      "precisionPct": 87.8,
+      "precisionPct": 87.9,
       "precisionCi95": [
-        83.2,
+        83.3,
         92.4
       ],
-      "f1Pct": 87.5,
+      "f1Pct": 87.9,
       "f1Ci95": [
-        83.2,
-        91.3
+        83.7,
+        91.5
       ],
       "falseAlarmPct": 4.3,
       "falseAlarmCi95": [
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -204,17 +204,17 @@
         11.6
       ]
     },
-    "f1DiffPts": 13.2,
+    "f1DiffPts": 13.6,
     "f1DiffCi95": [
-      6.9,
-      20.9
+      7.3,
+      21.2
     ],
     "gazetteerFailures": 41,
     "checkerWhereLookupsComplete": {
       "notes": 559,
       "leaks": 147,
-      "recallPct": 86.4,
-      "precisionPct": 87
+      "recallPct": 87.1,
+      "precisionPct": 87.1
     },
     "kindsCaught": [
       [
@@ -223,7 +223,7 @@
       ],
       [
         "named-feature",
-        60
+        61
       ],
       [
         "near-place",
