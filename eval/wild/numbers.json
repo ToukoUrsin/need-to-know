@@ -16,8 +16,8 @@
  "estimatePosts": 15407,
  "estimateNote": "population x share with notes x share of notes that name the spot",
  "checker": {
-  "commit": "3463472",
-  "captionSha1": "9054dde0c3",
+  "commit": "bc7b2d7",
+  "captionSha1": "58b462ce8f",
   "caught": 138,
   "missed": 19,
   "falseFlags": 19,
