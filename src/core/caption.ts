@@ -1,6 +1,7 @@
 // Caption scan: find the words in a caption that are more precise than the public grid cell.
 // Pure and deterministic: the same caption, point and gazetteer always give the same flags.
 import { Cell, cellOf, cellSizeKm, km } from './geo'
+import US_AREAS from './us-areas.json'
 
 export interface Place {
   name: string
@@ -117,7 +118,7 @@ const WORD = "[A-ZÀ-ÖØ-Þ][\\p{L}'’.\\-]*"
 
 // state codes that are also English words (IN, OR, ME, OK, HI, ID) are left out: "IN 3 spots"
 const US_STATES = 'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|IL|IA|KS|KY|LA|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY'
-const ROAD_NO = new RegExp(`\\b(?:(?:US|U\\.S\\.|${US_STATES}|SR|CR|FM|RM|FR|FS|I)[- ]?\\d{1,4}[A-Z]?|[MK]-\\d{1,3}[A-Z]?|(?:State|County|Forest|Farm to Market|Ranch to Market) (?:Route|Road|Highway|Hwy|Rd|Rte) ?\\d{1,4}[A-Z]?|(?:Route|Rte|Rt|Highway|Hwy|Road|Rd)\\.? ?#?\\d{1,4}[A-Z]?)\\b(?![.,]\\d|\\s?(?:mm|cm|m|km|ft|mi|%))`, 'g')
+const ROAD_NO = new RegExp(`\\b(?:(?:US|U\\.S\\.|${US_STATES}|SR|CR|FM|RM|RR|FR|FS|I)[- ]?\\d{1,4}[A-Z]?|[MK]-\\d{1,3}[A-Z]?|(?:State|County|Forest|Farm to Market|Ranch to Market) (?:Route|Road|Highway|Hwy|Rd|Rte) ?\\d{1,4}[A-Z]?|(?:Route|Rte|Rt|Highway|Hwy|Road|Rd)\\.? ?#?\\d{1,4}[A-Z]?|\\d{1,3}(?:st|nd|rd|th) (?:Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Boulevard|Blvd|Lane|Ln|Place|Pl|Court|Ct|Terrace|Way)(?: (?:West|East|North|South|NW|NE|SW|SE))?)\\b(?![.,]\\d|\\s?(?:mm|cm|m|km|ft|mi|%))`, 'g')
 
 // Ordinary words that are also the whole name of some mapped path or hamlet ("Purple", "Past", "Rose").
 // A one-word gazetteer name is only flagged when it is capitalised in the caption and is not one of these.
@@ -128,8 +129,23 @@ bloom blooms blooming flower flowers flowering plant plants leaf leaves stem roo
 sun rain snow wind frost dew morning evening night afternoon today yesterday spring summer autumn fall winter week month year trip walk hike visit way side edge shore bank view area spot place site home yard field water hill rock stone sand bridge gate fence sign house barn
 along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
 
-const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well'
-const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
+const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|orchard|homestead site|ruins'
+const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|four|puits|bergerie|cabane|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra|à\s+chaux))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
+
+// US Census: cities of 60 km2 or more by state, and the cells more than one state covers (ops/seed/us-areas.py)
+const US_BIG = new Map<string, Map<string, number>>(Object.entries((US_AREAS as any).bigCities as Record<string, Record<string, number>>)
+  .map(([st, m]) => [st, new Map(Object.entries(m).map(([n, a]) => [norm(n), a]))]))
+const US_MIXED = new Set<string>((US_AREAS as any).mixedCells as string[])
+/** The area of a US city by name (km2): from the state's list, or the largest of that name in any state when the cell spans states. 0 if not a large city. */
+function usCityKm2(name: string, admin: Admin, cellId: string): number | null {
+  if (!admin.names.includes('United States')) return null
+  const k = norm(name)
+  if (US_MIXED.has(cellId)) return Math.max(0, ...[...US_BIG.values()].map(m => m.get(k) ?? 0))
+  const st = admin.names.find(n => US_BIG.has(n))
+  return st ? US_BIG.get(st)!.get(k) ?? 0 : null
+}
+/** True when more than one US state covers the cell, so the state read at its centre may be the wrong one. */
+export const cellSpansStates = (cellId: string) => US_MIXED.has(cellId)
 
 function norm(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
@@ -221,8 +237,11 @@ export function scanCaption(inp: ScanInput): Flag[] {
   // "suburban" before a city still narrows it.
   const half = (() => { const z = cellSizeKm(cell); return z.ns * z.ew * 0.5 })()
   const areaKm2 = (p: Place) => { const [s, w, n, e] = p.bbox!; return km(s, (w + e) / 2, n, (w + e) / 2) * km((s + n) / 2, w, (s + n) / 2, e) }
+  // A city node has no outline; in the US the Census area decides: a city covering a quarter of the square or more is coarse
+  // (Raleigh, Wilmington), a smaller one is a town (Framingham)
   const cityNames = new Set(cands.filter(c => c.p.kind === 'city').map(c => norm(c.name))
-    .filter(k => !cands.some(c => norm(c.name) === k && c.p.bbox && SETTLEMENT.test(c.p.kind) && areaKm2(c.p) < half)))
+    .filter(k => !cands.some(c => norm(c.name) === k && c.p.bbox && SETTLEMENT.test(c.p.kind) && areaKm2(c.p) < half))
+    .filter(k => { const a = usCityKm2(k, admin, cell.id); return a == null || a >= half / 2 }))
   for (const k of cityNames) coarseNames.add(k)
   const coarseMulti = [...coarseNames].filter(n => n.includes(' '))
   const isCoarseKnown = (phrase: string) => { const k = norm(phrase); return coarseNames.has(k) || coarseMulti.some(n => k.endsWith(' ' + n)) }
@@ -300,7 +319,10 @@ export function scanCaption(inp: ScanInput): Flag[] {
   }
 
   // a person's name in a credit ("photo by Jane Woods") is not a place, whatever it ends in
-  return mergeFlags(text, flags.filter(f => !credits.some(([a, b]) => f.start >= a && f.start < b)))
+  // "Ben Lomond spineflower": a place name inside the species' own common name is not a place
+  const spSpans: Array<[number, number]> = (inp.species ?? []).filter(s => /\s/.test(s.trim())).flatMap(s =>
+    [...text.matchAll(new RegExp(escapeRe(s.trim()).replace(/\s+/g, '\\s+'), 'gi'))].map(m => [m.index!, m.index! + m[0].length] as [number, number]))
+  return mergeFlags(text, flags.filter(f => !credits.some(([a, b]) => f.start >= a && f.start < b) && !spSpans.some(([a, b]) => f.start >= a && f.end <= b)))
 }
 
 // A name that goes on into a longer one: up to two more capitalised words, then a feature or institution noun
@@ -359,7 +381,7 @@ const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+
 // Prepositions and articles (English, German, French) that cannot end a clause once the place after them is gone.
 const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face|en|cerca|junto|al|del|por|hacia|desde|hasta|entre|tras|detrás|frente|sobre|bajo|pasando|presso|vicino|sopra|sotto|lungo|nel|nella|alla|dal|dalla|perto|ao)$/i
 // "on the ridge where [the Vulcan Lake trail drops]": a relative word left with nothing after it
-const REL = /^(?:where|which|that|when|whereby|wo|où|dove|donde)$/i
+const REL = /^(?:where|which|that|when|whereby|wo|où|dove|donde|qui|que|qu'|quel|quelle|che|cui|que|wobei|welche|welcher|welches)$/i
 const ART = /^(?:the|a|an|der|die|das|dem|den|le|la|les|l'|el|los|las|un|una|il|lo|gli)$/i
 // "near the old [Orton Plantation gate]": a preposition, an article and a word or two that described the place.
 function trimDangling(head: string, describedOnly: boolean): string {
@@ -367,6 +389,9 @@ function trimDangling(head: string, describedOnly: boolean): string {
   // a bare preposition or article at the end ("oberhalb von", "zum") goes, repeatedly
   let n = words.length
   while (n > 0 && (PREP.test(words[n - 1]) || ART.test(words[n - 1]) || REL.test(words[n - 1]))) n--
+  // "sur le sentier qui monte", "the trail that climbs": a relative clause cut off by the place goes with it
+  for (let k = n - 1; k >= Math.max(1, n - 3); k--) if (REL.test(words[k])) { n = k; break }
+  while (n > 0 && n < words.length && (PREP.test(words[n - 1]) || ART.test(words[n - 1]))) n--
   if (n === words.length && describedOnly) {
     // otherwise only "prep + article + lowercase words", like "near the old"
     for (let k = words.length - 2; k >= Math.max(0, words.length - 4); k--) {
@@ -406,7 +431,7 @@ function clauseEnd(text: string, from: number): number {
 /** Remove each flagged name with the rest of its clause (what follows a place name in the same clause is about the place:
  * "the Boiling Spring Lakes fire tower", "the Arden Valley Road lot"), and the little words before it ("just past the"),
  * then add the coarse area once. */
-export function rewrite(text: string, flags: Flag[], admin: Admin): string {
+export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: string): string {
   if (!flags.length) return text
   let out = ''
   let last = 0
@@ -430,10 +455,15 @@ export function rewrite(text: string, flags: Flag[], admin: Admin): string {
   if (/^\p{Lu}/u.test(text.trimStart()) && /^\p{Ll}/u.test(out)) out = out[0].toUpperCase() + out.slice(1)
   // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.
   const broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Landkreis|Okres|Municipality)\b/i.test(n))
+    // a cell that two states share names only the country: the state at its centre may not be the photo's
+    .filter(n => !(cellId && US_MIXED.has(cellId) && US_BIG.has(n)))
   const area = broad.slice(0, 2).join(', ')
+  const bare = !out
   if (area && !admin.names.some(n => norm(out).includes(norm(n)))) {
     const end = out.match(/[.!?]$/)
     out = !out ? area : end ? `${out.slice(0, -1)} (${area})${end[0]}` : `${out} (${area})`
   }
+  // the caption ended a sentence, so the rewrite does too (a flag can take the last full stop with it: "Goring.")
+  if (out && !bare && /[.!?]["'”’)]*\s*$/.test(text) && !/[.!?]["'”’)]*$/.test(out)) out += '.'
   return out
 }

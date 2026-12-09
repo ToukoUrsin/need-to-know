@@ -48,7 +48,7 @@ export function Home() {
 
   const flags: Flag[] = useMemo(() => !gaz || !point ? [] : scanCaption({ text: caption, lat: point.lat, lon: point.lon, places: gaz.places, admin: gaz.admin,
     species: [taxon?.name, taxon?.commonName].filter(Boolean) as string[] }), [caption, gaz, point, taxon])
-  const clean = useMemo(() => gaz ? rewrite(caption, flags, gaz.admin) : caption, [caption, flags, gaz])
+  const clean = useMemo(() => gaz ? rewrite(caption, flags, gaz.admin, point ? cellOf(point.lat, point.lon).id : undefined) : caption, [caption, flags, gaz, point])
   useEffect(() => { if (picked !== null && picked >= flags.length) setPicked(null) }, [flags.length])
 
   // which species is hidden where: iNaturalist geoprivacy for the taxon and its ancestors, plus the watchlist

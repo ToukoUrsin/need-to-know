@@ -31,6 +31,9 @@ export function parseTarget(s: string): { login: string } | { obs: number | stri
   if (m) return { login: m[1] }
   m = t.match(/inaturalist\.[a-z.]+\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:people|observations)\/([A-Za-z][\w-]{0,39})(?:[/?#]|$)/i)
   if (m) return { login: m[1] }
+  // an observations search for one person: inaturalist.org/observations?user_id=login (or ?user_id=123)
+  m = t.match(/inaturalist\.[a-z.]+\/.*[?&]user_id=([A-Za-z][\w-]{0,39}|\d{1,10})(?:[&#]|$)/i)
+  if (m) return { login: m[1] }
   m = t.match(/observations\/(\d{1,12})/) ?? t.match(/^#?(\d{3,12})$/)
   if (m) return { obs: +m[1] }
   m = t.match(/^@?([A-Za-z][\w-]{0,39})$/)

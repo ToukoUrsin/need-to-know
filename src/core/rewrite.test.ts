@@ -97,6 +97,26 @@ describe('rewrite leaves a sentence a person would post', () => {
     const t = 'Purple pitcher plants in full bloom along the Lost Pond Trail at Garden in the Woods, just past Hop Brook. Framingham, Massachusetts, June 2026.'
     expect(scanCaption({ text: t, lat: 42.3412, lon: -71.4264, places: g.places, admin: g.admin }).map(f => f.text)).toContain('Framingham')
   })
+  it('a US city without an outline: Census area decides', () => {
+    const run = (name: string, state: string, lat: number, lon: number) => scanCaption({ text: 'Pitcher plants, ' + name + ', ' + state + '.', lat, lon, places: [{ name, lat, lon, kind: 'city', source: 'osm' }], admin: { names: [state, 'United States'] } }).map(f => f.text)
+    expect(run('Framingham', 'Massachusetts', 42.2773, -71.4166)).toContain('Framingham')
+    expect(run('Raleigh', 'North Carolina', 35.78, -78.64)).not.toContain('Raleigh')
+  })
+  it('r8 test captions', () => {
+    const scan = (text: string, lat = 35.28, lon = -82.73, names = ['North Carolina', 'United States']) => scanCaption({ text, lat, lon, places: [], admin: { names } }).map(f => f.text)
+    expect(scan('Golden asters in the vacant lot on the corner of 9th Street West and 53rd Avenue in Bradenton.')).toEqual(expect.arrayContaining(['9th Street West', '53rd Avenue']))
+    expect(scan('Tobusch fishhook cactus along RR 337 a few miles west of Leakey, near the old low-water crossing.')).toEqual(expect.arrayContaining(['RR 337', 'the old low-water crossing']))
+    expect(scan('Monkey orchids on the chalk downland past the old chalk pit at Hartslock.')).toContain('the old chalk pit')
+    expect(scan("Sabots de Vénus en pleine floraison près de l'ancien four à chaux.")).toContain("l'ancien four à chaux")
+    const sp = scanCaption({ text: 'Ben Lomond spineflower on the sandhill at Quail Hollow Ranch County Park.', lat: 37.09, lon: -122.06, places: [{ name: 'Ben Lomond', lat: 37.08, lon: -122.08, kind: 'village', source: 'osm' }], admin: { names: ['Santa Cruz County', 'California', 'United States'] }, species: ['Chorizanthe pungens hartwegiana', 'Ben Lomond spineflower'] }).map(f => f.text)
+    expect(sp).not.toContain('Ben Lomond')
+    const f = "Sabots de Vénus en pleine floraison près de l'ancien four à chaux, sur le sentier qui monte de Saint-Paul-sur-Ubaye."
+    expect(rewrite(f, ["l'ancien four à chaux", 'Saint-Paul-sur-Ubaye'].map(n => flag(f, n)), { names: ['Alpes-de-Haute-Provence', "Provence-Alpes-Côte d'Azur", 'France'] })).toBe("Sabots de Vénus en pleine floraison, sur le sentier (Alpes-de-Haute-Provence, Provence-Alpes-Côte d'Azur).")
+    const g = 'Monkey orchids on the chalk downland past the old chalk pit at Hartslock, just above Goring.'
+    expect(rewrite(g, ['the old chalk pit', 'Hartslock', 'Goring.'].map(n => flag(g, n)), { names: ['Oxfordshire', 'England', 'United Kingdom'] })).toMatch(/\.$/)
+    const t = 'Persistent trillium on the slope above the Panther Creek trail, about a mile past the Tallulah Gorge overlook.'
+    expect(rewrite(t, ['Panther Creek trail', 'Tallulah Gorge'].map(n => flag(t, n)), { names: ['Oconee County', 'South Carolina', 'United States'] }, '173:-417')).toBe('Persistent trillium on the slope (United States).')
+  })
   it('r7 test captions', () => {
     const a = 'Orquídea cuerno de vaca en un ciprés seco, pasando el viejo puente de madera en Turner River Road, cerca de Ochopee.'
     expect(rewrite(a, ['el viejo puente de madera', 'Turner River Road', 'Ochopee'].map(n => flag(a, n)), { names: ['Collier County', 'Florida', 'United States'] })).toBe('Orquídea cuerno de vaca en un ciprés seco (Florida, United States).')

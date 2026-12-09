@@ -16,6 +16,8 @@ describe('parseTarget: what people paste into /posted', () => {
     ['https://inaturalist.nz/observations/1000000', { obs: 1000000 }],
     ['https://www.inaturalist.org/observations/' + U, { obs: U }],
     [U.toUpperCase(), { obs: U }],
+    ['https://www.inaturalist.org/observations?user_id=triiothyrocide&place_id=any', { login: 'triiothyrocide' }],
+    ['inaturalist.org/observations?user_id=triiothyrocide', { login: 'triiothyrocide' }],
   ])('%s', (input, want) => expect(parseTarget(input)).toEqual(want))
   it.each(['me@example.com', 'https://example.com/foo', '', '   '])('refuses %j', input => expect(parseTarget(input)).toBeNull())
 })

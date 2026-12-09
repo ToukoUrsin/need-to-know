@@ -150,7 +150,7 @@ export function Posted() {
         if (me !== run.current) return
         const add = list.map(o => {
           const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species: [o.species, o.common].filter(Boolean) as string[] })
-          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin), failed: g.errors.length > 0 }
+          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin, o.cell.id), failed: g.errors.length > 0 }
         })
         setRows(r => [...r, ...add]); setCells([++done, byCell.size])
       }
