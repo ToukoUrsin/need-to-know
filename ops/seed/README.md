@@ -2,19 +2,38 @@
 
 A check needs, for each 0.2° square, the county and state names and every named place OpenStreetMap has in and around the
 square. The live sources are public volunteer servers (Nominatim allows one request a second; the Overpass servers are often
-busy), so for the United States the app also keeps both in its own Amplify database:
+busy and answer 504), so for the United States the app also keeps both in its own Amplify database:
 
 - `admin-cells.py`: county, state and country for the centre of every 0.2° cell in the 1° squares that hold hidden plant
-  observations (19,695 cells), from the US Census county boundaries (public domain). Cells whose box reaches into Canada or
-  Mexico are marked, because the US extract lacks the names across the border.
-- `osm-run.sh` + `osm-cells.py`: the OpenStreetMap extract of each state (Geofabrik, ODbL), filtered with osmium to the same
-  tags the live Overpass query asks for, cut into cells with the same 0.05° margin. One row per name and kind in a cell.
-- `build-seed.py`: `seed.sql` for `aws amplifygen3 backend seed --env production --file seed.sql`: area names for every cell,
-  and the OpenStreetMap names for the cells with the most hidden observations, up to a row budget that keeps the database
-  well inside the free plan.
+  observations (`bins.json`: the lower 48 from `eval/wild/density.json`, plus Hawaii counted per 1° square), from the US
+  Census county boundaries (public domain). 19,766 cells.
+- `osm-run.sh` + `osm-cells.py`: the OpenStreetMap extract of each state, and of the Canadian provinces and Mexico along the
+  border (Geofabrik, ODbL), filtered with osmium to the tags the live Overpass query asks for, then cut into cells the way
+  Overpass selects: a node when it lies in the cell box widened by 0.05°, a way when one of its segments crosses that box, a
+  relation (hiking routes, river and forest relations) when one of its member nodes or ways does, edges included. Position and
+  bounds are what Overpass returns with `out bb`. Names: `name`, `name:en`, `official_name`, `alt_name`, `short_name`,
+  split on `;`.
+- `build-seed.py`: one row per name and kind in a cell (the live answer lists every segment of a stream or trail; the checker
+  reads a name once, and the row kept is a cell-sized one when there is one, so a coarse name stays coarse), cells in order of
+  hidden observations, written as SQL batches in `load/`. Against what is stored already (the earlier seed file, or the
+  `out/` folder of the last load) it sends only the difference, and it deletes only rows that earlier seed runs wrote
+  (`SEED_TS`), never a name a check saved. `cell_admin.osm_names` marks a cell's list as complete.
+- `load.sh`: runs the batches with `aws amplifygen3 backend seed --env production --file …`, vacuums after each, and stops
+  before the database passes `LIMIT_MB` (830; the free plan holds 1 GB).
 
-All of it runs on a build machine (`drun`), not in the app. In the app (`src/check.ts`), a cell with stored names skips
+All of it runs on a build machine (`drun`), not in the app. In the app (`src/check.ts`), a cell with a stored list skips
 Nominatim and Overpass; any other cell uses the live servers as before. Wikipedia is always asked live.
 
-Check that the stored names give the same answers as the live servers did: `alt-gaz.py` swaps the OpenStreetMap names and
-area names in the wild sample's snapshot for the stored ones, and `eval/wild/score.ts` scores both.
+Now (2026-12-09, extracts of 2026-12-08): all 19,766 cells have the full list, 3,121,355 rows; the database is 746 MB.
+
+**Stored = live.** For cell 179:-396 (Chapel Hill) the live query returned 2,369 elements, 912 distinct names and kinds; the
+store has 902. The 10 missing are one-letter trail boards ("A" to "J"): `cell_places` takes names of 2 to 160 characters.
+Two other differences seen in spot checks: a hiking route made of a single way has the way's name and position, which is the
+table key, so one row stands for both; and edits made after the extract (it is a day old) show only live.
+
+**Same answers.** `alt-gaz.py` swaps the OpenStreetMap names and area names in the wild sample's snapshot for the stored ones
+(419 of 423 cells; the other 4 are in Alaska and the Pacific), and `eval/wild/score.ts` scores both (`alt-run.sh`): 137
+caught and 28 false flags with the stored names, the same as live. The sample itself stays in `priv/`, which is not committed.
+
+Run: `drun -- bash osm-run.sh` (or split `EXTRACTS` over several machines), `python3 build-seed.py PREVIOUS [other.json]`,
+`bash load.sh`.

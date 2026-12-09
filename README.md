@@ -64,7 +64,7 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 **In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. A separate rater marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **137 of the 157** (recall 87.3%, precision 83%). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
 
-**Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), run on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`). Checks are fast inside the US squares whose OpenStreetMap names are stored with the app; elsewhere they wait on the volunteer servers.
+**Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), run on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`). Every square in the lower 48 and Hawaii that holds hidden plant posts (19,766 squares) has its OpenStreetMap and area names stored with the app (`ops/seed`), so a check there never waits on the volunteer map servers: five real accounts from five states took 4.1 to 13.2 s (median 8.3 s) with no failed square, and the wild sample scores the same with the stored names as with the live ones (137 caught, 28 false flags). Elsewhere the check asks the volunteer servers.
 
 **Cost.** Amplify free plan. The AWS Budgets alert on Amplify read $0.00 actual and $0.00 forecast on 2026-12-08.
 
@@ -120,7 +120,7 @@ Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env produc
 ## Data and licences
 
 - Place names © OpenStreetMap contributors (ODbL) and Wikipedia (CC BY-SA).
-- Area names come from Nominatim.
+- Area names come from Nominatim, and for stored US squares from the US Census county boundaries (public domain). Stored OpenStreetMap names come from the Geofabrik extracts (ODbL).
 - Species status comes from the iNaturalist API.
 - Evaluation photos are Wikimedia Commons files under their own licences. Only their titles, descriptions and page coordinates are kept, in `eval/heldout/cases.json`; the photos are not redistributed.
 - Fonts: Archivo and Martian Mono (SIL OFL).

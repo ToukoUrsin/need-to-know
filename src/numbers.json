@@ -119,7 +119,7 @@
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
     "captionSha1": "f6d90c14a3",
- "recheckedAt": "rewrite of dangling prepositions (English, German) and short trailing sentences; the re-run gave the same counts",
+    "recheckedAt": "rewrite of dangling prepositions (English, German) and short trailing sentences; the re-run gave the same counts",
     "leakAfterNtk": 21,
     "recall": 72.9,
     "recallCI": [
@@ -153,7 +153,7 @@
     "checker": {
       "commit": "67db1f0",
       "captionSha1": "f6d90c14a3",
- "recheckedAt": "rewrite of dangling prepositions (English, German) and short trailing sentences; the re-run gave the same counts",
+      "recheckedAt": "rewrite of dangling prepositions (English, German) and short trailing sentences; the re-run gave the same counts",
       "caught": 137,
       "missed": 20,
       "falseFlags": 28,
@@ -403,30 +403,38 @@
     "what": "area names and OpenStreetMap place names stored in the app's Amplify database for US cells (ops/seed), so a check there skips the public Nominatim and Overpass servers",
     "osmExtractDate": "2026-12-08",
     "sources": [
-      "OpenStreetMap state extracts (Geofabrik, ODbL), same tags as the live query",
+      "OpenStreetMap state extracts (Geofabrik, ODbL), same tags, names, margin and selection as the live Overpass query",
+      "OpenStreetMap extracts of the bordering Canadian provinces and Mexico (Geofabrik, ODbL), for cells whose box crosses the border",
       "US Census county boundaries 2023 (public domain)"
     ],
-    "cellsWithAreaNames": 19695,
-    "cellsWithFullOsmList": 9222,
-    "rowsSeeded": 2199953,
-    "placeRowsInDb": 2203734,
-    "dbSizeMB": 516,
-    "hiddenPostsShareApprox": 83.5,
-    "hiddenPostsShareNote": "share of the 573,941 hidden US plant posts whose 1-degree square is stored, spread evenly over its 25 cells (approximate)",
-    "wildNotesInStoredCells": 522,
-    "wildNotesWithStoredAreaNames": 574,
+    "cellsWithAreaNames": 19766,
+    "cellsWithFullOsmList": 19766,
+    "rowsSeeded": 3121355,
+    "placeRowsInDb": 3125254,
+    "dbSizeMB": 746,
+    "hiddenPostsShareApprox": 86.7,
+    "hiddenPostsShareNote": "share of the 547,571 hidden plant posts in the lower 48 (iNaturalist counts per 1-degree square, eval/wild/density.json) whose square is stored, each square spread evenly over its 25 cells (approximate; the even spread undercounts coastal squares). Hawaii (24,766 posts) is stored too; Alaska (1,609) is not",
+    "wildNotesInStoredCells": 596,
+    "wildNotesWithStoredAreaNames": 596,
     "wildNotes": 600,
+    "liveMatch": {
+      "what": "one cell (179:-396, Chapel Hill NC) stored vs the live Overpass query for the same box, 2026-12-09, names counted once per kind",
+      "liveElements": 2369,
+      "live": 912,
+      "stored": 902,
+      "note": "live returns every stream and trail segment as its own element; the store keeps one row per name and kind. The 10 names missing are one-letter trail boards (A to J), which the table keeps out (names are 2 to 160 characters)"
+    },
     "validation": {
-      "what": "wild sample re-scored with its OpenStreetMap and area names swapped for the stored ones (392 of 423 cells; 31 outside or at the border kept live)",
+      "what": "wild sample re-scored with its OpenStreetMap and area names swapped for the stored ones (419 of 423 cells; 4 in Alaska and the Pacific kept live)",
       "live": {
         "caught": 137,
         "falseFlags": 28
       },
       "stored": {
         "caught": 137,
-        "falseFlags": 30,
+        "falseFlags": 28,
         "recallPct": 87.3,
-        "precisionPct": 82
+        "precisionPct": 83
       }
     },
     "speed": {
@@ -439,8 +447,19 @@
       "notes": 28,
       "squares": 9
     },
+    "speed5": {
+      "what": "/posted on production for 5 real public accounts with many hidden plant observations, one each from 5 states, 2026-12-09, from the box in Helsinki; the traced run sent no Overpass or Nominatim request",
+      "accounts": 5,
+      "squares": 22,
+      "failedSquares": 0,
+      "checkedS": {
+        "min": 4.1,
+        "median": 8.3,
+        "max": 13.2
+      }
+    },
     "amplifyFreePlanStorageGB": 1,
-    "rowsSeededMillionsRounded": 2.2
+    "rowsSeededMillionsRounded": 3.1
   },
   "filmWallEarlier": {
     "what": "The real /posted check, stranger view (counts only), run on the live preview for real public iNaturalist accounts picked at random (seeded) from US accounts with hidden-location plant observations that carry notes; newest 40 notes per account. Aggregates only.",
