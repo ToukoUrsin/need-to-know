@@ -129,7 +129,7 @@ bloom blooms blooming flower flowers flowering plant plants leaf leaves stem roo
 sun rain snow wind frost dew morning evening night afternoon today yesterday spring summer autumn fall winter week month year trip walk hike visit way side edge shore bank view area spot place site home yard field water hill rock stone sand bridge gate fence sign house barn
 along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
 
-const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|orchard|homestead site|ruins'
+const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|lookout spur|spur|orchard|homestead site|ruins'
 const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|four|puits|bergerie|cabane|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra|à\s+chaux))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
 
 // US Census: cities of 60 km2 or more by state, and the cells more than one state covers (ops/seed/us-areas.py)
@@ -222,6 +222,12 @@ export function scanCaption(inp: ScanInput): Flag[] {
     if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[0], reason: 'named-feature', kind: 'landmark', why: 'a landmark someone local can walk to', severity: 'medium' })
   }
 
+  // 1d. A shop or business by name: "across from the Lowe's", "behind the Hendersons' barn" is covered by the landmark rule
+  for (const m of text.matchAll(/(?:^|[\s(])(?:across from|opposite|behind|next to|beside|near|by|past|at|in front of|across the road from|across the street from)\s+(the\s+\p{Lu}[\p{L}&'’.-]*(?:\s+\p{Lu}[\p{L}&'’.-]*){0,2}['’]s)(?![\p{L}])/gu)) {
+    const s = m.index! + m[0].length - m[1].length, e = s + m[1].length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[1], reason: 'named-feature', kind: 'landmark', why: 'a shop or business anyone can look up', severity: 'medium' })
+  }
+
   // 2. Names from the gazetteer (OpenStreetMap and Wikipedia places in and around the cell) that are smaller than the cell.
   const ntext = norm(text)
   const seen = new Set<string>()
@@ -288,12 +294,14 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const after = FEATURE_AFTER.slice().sort((a, b) => b.length - a.length).map(escapeRe).join('|')
   const before = FEATURE_BEFORE.slice().sort((a, b) => b.length - a.length).map(escapeRe).join('|')
   const reAfter = new RegExp(`((?:${WORD}\\s+){1,4})(?:${after})\\b`, 'gu')
+  // a name before a lower-case site word: "the Big Ivy picnic area", "the Panther Creek trail"
+  const reLower = new RegExp(`((?:${WORD}\\s+){1,3})(?:picnic area|picnic ground|picnic shelter|day[- ]use area|parking area|parking lot|trailhead|trail head|campground|campsite|boat ramp|boat launch|overlook|fire road|access road|logging road|trail|lookout|spur|pull-?off)(?![\\p{L}])`, 'gu')
   const reBefore = new RegExp(`\\b(?:${before})\\s+(?:${WORD})(?:\\s+(?:${WORD}|de|du|des|la|le|am|an|im|der|di|del|von|van|of|on))*`, 'gu')
-  for (const re of [reAfter, reBefore]) for (const m of text.matchAll(re)) {
+  for (const re of [reAfter, reBefore, reLower]) for (const m of text.matchAll(re)) {
     let s = m.index!, e = s + m[0].length
     // a name never runs over a line break or a sentence end: the feature word ends the name after one, starts it before one
     const ps = pieces(text.slice(s, e))
-    if (ps.length > 1) { const p = re === reAfter ? ps[ps.length - 1] : ps[0]; e = s + p[1]; s += p[0] }
+    if (ps.length > 1) { const p = re !== reBefore ? ps[ps.length - 1] : ps[0]; e = s + p[1]; s += p[0] }
     let phrase = text.slice(s, e)
     // drop leading stop words ("The", "In", months)
     const words = phrase.split(/\s+/)

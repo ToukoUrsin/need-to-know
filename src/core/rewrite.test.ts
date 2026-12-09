@@ -102,6 +102,13 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(run('Framingham', 'Massachusetts', 42.2773, -71.4166)).toContain('Framingham')
     expect(run('Raleigh', 'North Carolina', 35.78, -78.64)).not.toContain('Raleigh')
   })
+  it('r9 test captions', () => {
+    const scan = (text: string, places: any[] = []) => scanCaption({ text, lat: 35.28, lon: -82.73, places, admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
+    expect(scan('Ginseng on the cove slope, maybe ten minutes up from the Big Ivy picnic area.')).toContain('Big Ivy picnic area')
+    expect(scan("Grass pinks in the wet ditch, across from the Lowe's in Tallahassee.")).toContain("the Lowe's")
+    expect(scan('Fairy slippers just past the old lookout spur off SR 14.')).toContain('the old lookout spur')
+    expect(scan('Christmas fern and maidenhair on the trail.')).toEqual([])
+  })
   it('r8 test captions', () => {
     const scan = (text: string, lat = 35.28, lon = -82.73, names = ['North Carolina', 'United States']) => scanCaption({ text, lat, lon, places: [], admin: { names } }).map(f => f.text)
     expect(scan('Golden asters in the vacant lot on the corner of 9th Street West and 53rd Avenue in Bradenton.')).toEqual(expect.arrayContaining(['9th Street West', '53rd Avenue']))
