@@ -76,6 +76,8 @@ describe('rewrite leaves a sentence a person would post', () => {
   })
   it('flags "the old" landmarks, not "an old barn"', () => {
     const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina'] } }).map(f => f.text)
+    expect(scan('Bee orchids in the dune slack behind the old lifeguard hut.')).toContain('the old lifeguard hut')
+    expect(scan('Pitcher plants on the bank below the old pier.')).toContain('the old pier')
     expect(scan('Pink lady slippers just off US 64, past the old fish hatchery turnoff outside Brevard.')).toContain('the old fish hatchery turnoff')
     expect(scan('Flytraps near the old Snows Cut bridge.')).toContain('the old Snows Cut bridge')
     expect(scan("Sabots de Vénus près de l'ancien moulin de Doucier.")).toContain("l'ancien moulin")

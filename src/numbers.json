@@ -175,7 +175,13 @@
       "falseAlarmCi95": [
         2.5,
         6.8
-      ]
+      ],
+      "rescoredSame": {
+        "captionSha1": "fe756ae3ef",
+        "what": "re-scored after adding huts, piers, wells and kilns to the \"the old …\" landmark words: same 137 caught, 20 false flags; held-out unchanged",
+        "caught": 137,
+        "falseFlags": 20
+      }
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -521,7 +527,7 @@
       "squares": 9
     },
     "speed5": {
-      "what": "/posted on production for 5 real public accounts with many hidden plant observations, one each from 5 states, 2026-12-09, from the box in Helsinki; the traced run sent no Overpass or Nominatim request",
+      "what": "/posted on production for 5 real public accounts with many hidden plant observations, one each from 5 states, 2026-12-09, from a server in Helsinki; the traced run sent no Overpass or Nominatim request",
       "accounts": 5,
       "squares": 22,
       "failedSquares": 0,
@@ -568,7 +574,40 @@
       ]
     },
     "amplifyFreePlanStorageGB": 1,
-    "rowsSeededMillionsRounded": 3.1
+    "rowsSeededMillionsRounded": 3.1,
+    "speedMixed": {
+      "what": "six public accounts picked by reviewers of the app, many squares outside the US, account check as a stranger sees it, three runs back to back on 2026-12-09 from one Linux server",
+      "commit": "ad0a0c9",
+      "accounts": 6,
+      "squares": 85,
+      "runs": [
+        {
+          "min": 5.7,
+          "median": 25.9,
+          "max": 74.9,
+          "failedSquares": 0,
+          "note": "one account waited on a stalled volunteer Overpass server; the same account took 13.5 s in a traced re-run minutes later"
+        },
+        {
+          "min": 4.2,
+          "median": 20,
+          "max": 24.9,
+          "failedSquares": 0
+        },
+        {
+          "min": 4.6,
+          "median": 18.4,
+          "max": 24.5,
+          "failedSquares": 0
+        }
+      ],
+      "before": {
+        "commit": "be83be7",
+        "median": 22,
+        "maxApprox": 50,
+        "note": "before the stored Wikipedia list and the 10 s cap per square, medians 21 to 23 s and maxima 48 to 53 s"
+      }
+    }
   },
   "filmWallEarlier": {
     "what": "The real /posted check, stranger view (counts only), run on the live preview for real public iNaturalist accounts picked at random (seeded) from US accounts with hidden-location plant observations that carry notes; newest 40 notes per account. Aggregates only.",
