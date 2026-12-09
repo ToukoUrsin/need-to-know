@@ -383,7 +383,16 @@
     "runCommit": "35fd08c",
     "filmSpeed": 8,
     "heroSpeed": 2.5,
-    "usedFor": "v6 film wall (fresh footage and numbers)"
+    "usedFor": "v6 film wall (fresh footage and numbers)",
+    "heroClip": {
+      "hiddenObservations": 573,
+      "notesChecked": 40,
+      "notesNamingTheSpot": 13,
+      "squaresLookedUp": 5,
+      "squaresTotal": 5,
+      "checkedInS": 9.5,
+      "note": "one real account, stranger view, name hidden"
+    }
   },
   "inatChecksProbe": {
     "what": "scripts/inat-checks-probe.ts against the saved account checks table (inat_checks, row level security on): rows each caller could read.",
