@@ -3,7 +3,8 @@
 import { Cell, samplePoints } from './geo'
 import type { Admin, Place } from './caption'
 
-export type Fetch = (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>
+/** retryAfter: seconds from a Retry-After header, when the server sent one the page may read */
+export type Fetch = (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; retryAfter?: number; json(): Promise<any> }>
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse'
@@ -65,16 +66,45 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch): Promise<Place[]> {
   throw new Error('OpenStreetMap place lookup failed (HTTP ' + (statuses.join(', ') || 0) + ')')
 }
 
+// Wikipedia answers a burst of geosearch requests from one page with 429, so across the whole page at most WIKI_MAX are in
+// flight; after a 429 every request waits out its Retry-After (or a short back-off when the page cannot read the header).
+export const WIKI_MAX = 3, WIKI_RETRIES = 2
+let wikiActive = 0, wikiPauseUntil = 0
+const wikiQueue: Array<() => void> = []
+const sleep = (ms: number) => new Promise(res => setTimeout(res, ms))
+async function wikiSlot(): Promise<() => void> {
+  if (wikiActive < WIKI_MAX) wikiActive++
+  else await new Promise<void>(res => wikiQueue.push(res))   // a finished request hands its slot over
+  for (let w = wikiPauseUntil - Date.now(); w > 0; w = wikiPauseUntil - Date.now()) await sleep(w)
+  let done = false
+  return () => { if (done) return; done = true; const next = wikiQueue.shift(); if (next) next(); else wikiActive-- }
+}
+/** For tests: how many Wikipedia requests are in flight now. */
+export const wikiInFlight = () => wikiActive
+
+async function wikiGet(u: string, f: Fetch): Promise<any[]> {
+  let status = 0
+  for (let attempt = 0; attempt <= WIKI_RETRIES; attempt++) {
+    const release = await wikiSlot()
+    try {
+      const r = await f(u, { signal: AbortSignal.timeout(10000) })
+      if (r.ok) return (await r.json())?.query?.geosearch ?? []
+      status = r.status
+      // 429, a server error, or no answer (a 429 without CORS headers reaches the page as status 0): wait and try again
+      if (status !== 429 && status !== 0 && status < 500) break
+      const wait = r.retryAfter != null && r.retryAfter >= 0 ? Math.min(r.retryAfter, 10) * 1000 : 2000 * (attempt + 1)
+      if (status === 429 || r.retryAfter != null) wikiPauseUntil = Math.max(wikiPauseUntil, Date.now() + wait)
+      release()
+      if (attempt < WIKI_RETRIES) await sleep(wait)
+    } finally { release() }
+  }
+  throw new Error('Wikipedia place lookup failed (HTTP ' + status + ')')
+}
+
 export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = ['en']): Promise<Place[]> {
-  // all sample points at once: one round trip instead of one per point
-  const pages = await Promise.all(langs.flatMap(lang => samplePoints(c).map(async ([la, lo]) => {
-    const u = `https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la.toFixed(4)}%7C${lo.toFixed(4)}&gsradius=10000&gslimit=100&format=json&origin=*`
-    let r = await f(u, { signal: AbortSignal.timeout(10000) })
-    // Wikipedia asks busy clients to slow down (429): one more try a moment later
-    if (r.status === 429) { await new Promise(res => setTimeout(res, 1500)); r = await f(u, { signal: AbortSignal.timeout(10000) }) }
-    if (!r.ok) throw new Error('Wikipedia place lookup failed (HTTP ' + r.status + ')')
-    return (await r.json())?.query?.geosearch ?? []
-  })))
+  // all sample points at once (the page-wide limit above keeps the burst down)
+  const pages = await Promise.all(langs.flatMap(lang => samplePoints(c).map(([la, lo]) =>
+    wikiGet(`https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la.toFixed(4)}%7C${lo.toFixed(4)}&gsradius=10000&gslimit=100&format=json&origin=*`, f))))
   return pages.flat().map((g: any) => ({ name: g.title, lat: g.lat, lon: g.lon, kind: 'wikipedia', source: 'wikipedia' }))
 }
 

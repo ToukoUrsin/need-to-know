@@ -14,18 +14,23 @@ export const lookupFetch: Fetch = async (url, init) => {
     if (wait > 0) await new Promise(r => setTimeout(r, wait))
   }
   let last = 0
-  // Overpass is asked on several servers at once (see fetchOsmPlaces), so each one gets a single short try.
-  const overpass = url.includes('/interpreter')
-  const tries = overpass ? 1 : 3, limit = overpass ? 35000 : 30000
+  // Overpass is asked on several servers at once (see fetchOsmPlaces), so each one gets a single short try; Wikipedia's
+  // retries are paced page-wide in fetchWikipediaPlaces, so it gets a single try here too.
+  const overpass = url.includes('/interpreter'), wiki = url.includes('.wikipedia.org/')
+  const tries = overpass || wiki ? 1 : 3, limit = overpass ? 35000 : 30000
   for (let attempt = 0; attempt < tries; attempt++) {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), limit)
-    const r = await fetch(url, { ...init, signal: ctl.signal }).catch(() => null); clearTimeout(t)
+    // the caller's own time limit (init.signal) counts too
+    const signal = init?.signal && 'any' in AbortSignal ? (AbortSignal as any).any([init.signal, ctl.signal]) : ctl.signal
+    const r = await fetch(url, { ...init, signal }).catch(() => null); clearTimeout(t)
     if (r && r.ok) {
       const j = await r.json(); mem.set(key, j)
       try { sessionStorage.setItem('ntk:' + key, JSON.stringify(j)) } catch {}
       return { ok: true, status: 200, json: async () => j }
     }
     last = r?.status ?? 0
+    const ra = Number(r?.headers.get('retry-after') ?? NaN)
+    if (tries === 1) return { ok: false, status: last, retryAfter: Number.isFinite(ra) ? ra : undefined, json: async () => ({}) }
     if (r && r.status < 500 && r.status !== 429) break
     await new Promise(res => setTimeout(res, 1500 * (attempt + 1)))
   }

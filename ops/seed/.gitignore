@@ -8,3 +8,6 @@ build.json
 build.err
 alt-*.json*
 load/
+wiki/
+tmp-wiki/
+load-wiki/

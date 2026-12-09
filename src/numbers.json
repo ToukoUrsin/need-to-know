@@ -414,18 +414,23 @@
     "heroSpeed": 10
   },
   "seedStore": {
-    "what": "area names and OpenStreetMap place names stored in the app's Amplify database for US cells (ops/seed), so a check there skips the public Nominatim and Overpass servers",
+    "what": "area names, OpenStreetMap place names and English Wikipedia articles stored in the app's Amplify database for US cells (ops/seed), so a check there skips the public Nominatim, Overpass and Wikipedia servers",
     "osmExtractDate": "2026-12-08",
     "sources": [
       "OpenStreetMap state extracts (Geofabrik, ODbL), same tags, names, margin and selection as the live Overpass query",
       "OpenStreetMap extracts of the bordering Canadian provinces and Mexico (Geofabrik, ODbL), for cells whose box crosses the border",
-      "US Census county boundaries 2023 (public domain)"
+      "US Census county boundaries 2023 (public domain)",
+      "English Wikipedia geo_tags and page dumps (Wikimedia, CC BY-SA), the articles a live geosearch returns: primary coordinates, main namespace, no redirects, the 100 nearest within 10 km of each of the 5 sample points"
     ],
     "cellsWithAreaNames": 19766,
     "cellsWithFullOsmList": 19766,
+    "cellsWithFullWikipediaList": 19765,
+    "cellsWithFullWikipediaListNote": "the one cell left out already holds 5,829 OpenStreetMap names, and the page reads at most 6,000 names a cell, so its Wikipedia articles are still asked live; 838 stored cells have no article (a live geosearch returns none there either)",
+    "wikipediaDumpDate": "2026-12-03",
+    "wikipediaRowsSeeded": 525839,
     "rowsSeeded": 3121355,
-    "placeRowsInDb": 3125254,
-    "dbSizeMB": 746,
+    "placeRowsInDb": 3651093,
+    "dbSizeMB": 861,
     "hiddenPostsShareApprox": 86.7,
     "hiddenPostsShareNote": "share of the 547,571 hidden plant posts in the lower 48 (iNaturalist counts per 1-degree square, eval/wild/density.json) whose square is stored, each square spread evenly over its 25 cells (approximate; the even spread undercounts coastal squares). Hawaii (24,766 posts) is stored too; Alaska (1,609) is not",
     "wildNotesInStoredCells": 596,
@@ -451,6 +456,56 @@
         "precisionPct": 83
       }
     },
+    "wikiLiveMatch": {
+      "what": "three cells, stored vs the live geosearch the page sends (5 sample points, 10 km, 100 per point), 2026-12-09",
+      "cells": [
+        {
+          "where": "Chapel Hill NC (179:-396)",
+          "live": 139,
+          "stored": 139,
+          "same": 139
+        },
+        {
+          "where": "New York City (203:-370), every point at the 100 cap",
+          "live": 499,
+          "stored": 499,
+          "same": 499
+        },
+        {
+          "where": "rural Montana (224:-555)",
+          "live": 8,
+          "stored": 8,
+          "same": 8
+        }
+      ],
+      "note": "the same titles in all three; coordinates differ by about 1e-8 degrees (the dump stores 8 decimals, the live answer full precision)"
+    },
+    "wikiValidation": {
+      "what": "wild sample re-scored with its Wikipedia articles swapped for the stored ones (419 of 423 cells), checker as committed (caption 08dce97fe8)",
+      "live": {
+        "caught": 137,
+        "falseFlags": 28,
+        "lookupFailures": 41
+      },
+      "storedWikipedia": {
+        "caught": 137,
+        "falseFlags": 28,
+        "lookupFailures": 0
+      },
+      "allStored": {
+        "caught": 137,
+        "falseFlags": 28,
+        "recallPct": 87.3,
+        "precisionPct": 83,
+        "lookupFailures": 0
+      },
+      "names": {
+        "live": 25040,
+        "stored": 27514,
+        "inBoth": 25027,
+        "note": "stored has more because 31 cells' live Wikipedia lookups had failed (429) when the sample was collected; of the 13 live-only names, 10 are titles the dump does not have (pages renamed or created after it; most of those cells have the same count both ways) and 3 sit at the 10 km or 100-article edge"
+      }
+    },
     "speed": {
       "what": "one real 28-note account (9 squares), /posted on production from our build machine, whose IP the main Overpass server refuses",
       "beforeS": 85.9,
@@ -471,6 +526,42 @@
         "median": 8.3,
         "max": 13.2
       }
+    },
+    "speed6Before": {
+      "what": "/posted on production for 6 real public accounts (US and abroad), two runs, 2026-12-09, from the box in Helsinki, scripts/speed-run.mjs; before the stored Wikipedia articles and the page-wide Wikipedia limit were deployed",
+      "runs": [
+        {
+          "at": "2026-12-09T02:47:46.137Z",
+          "accounts": 6,
+          "squares": 85,
+          "failedSquares": 0,
+          "checkedS": {
+            "min": 6.4,
+            "median": 21.3,
+            "max": 48.4
+          },
+          "wikipediaRequests": null,
+          "overpassOrNominatimRequests": null,
+          "http429": 0,
+          "http5xx": 12,
+          "requestsNote": "not counted in this run"
+        },
+        {
+          "at": "2026-12-09T02:50:30.774Z",
+          "accounts": 6,
+          "squares": 85,
+          "failedSquares": 0,
+          "checkedS": {
+            "min": 5.1,
+            "median": 23.1,
+            "max": 52.6
+          },
+          "wikipediaRequests": 445,
+          "overpassOrNominatimRequests": 110,
+          "http429": 0,
+          "http5xx": 3
+        }
+      ]
     },
     "amplifyFreePlanStorageGB": 1,
     "rowsSeededMillionsRounded": 3.1
