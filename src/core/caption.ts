@@ -147,6 +147,10 @@ function usCityKm2(name: string, admin: Admin, cellId: string): number | null {
 /** True when more than one US state covers the cell, so the state read at its centre may be the wrong one. */
 export const cellSpansStates = (cellId: string) => US_MIXED.has(cellId)
 
+const OLD_ANY = /(?<![\p{L}])(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|[Dd]u\s+vieux|[Aa]u\s+vieux|[Dd]e\s+la\s+vieille|(?:der|die|dem|den)\s+alten?|(?:[Ee]l|[Aa]l|[Dd]el)\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))(?![\p{L}])/gu
+const OLD_STOP = /^(?:and|or|but|with|where|which|that|who|on|in|at|near|by|from|to|toward|towards|past|off|along|above|below|under|behind|beside|beyond|for|across|is|was|are|were|has|had|have|we|i|it|they|you|then|just|about|still|now|there|here|et|ou|sur|dans|près|vers|avec|y|en|junto|cerca|und|oder|am|im|bei|beim|zum|zur|mit|nach|hinter|über|unter|a|an|the|le|la|les|el|los|las|der|die|das|this|these|those)$/i
+const OLD_NOT_PLACE = /^(?:growth|days?|times?|leaves|leaf|stems?|flowers?|blooms?|plants?|seeds?|seedheads?|fronds?|stalks?|rosettes?|pods?|capsules?|man|woman|men|women|guy|lady|folks|timers?|friends?|ways?|pictures?|photos?|photograph|images?|ones?|one|years?|world|country|field|guides?|books?|literature|records?|names?|nomenclature|taxonomy|populations?|colony|clumps?|specimens?|observations?|posts?|notes?|account|camera|lens|phone|trees?|logs?|wood|bark|cones?|fruits?|berries|nests?|shells?|bones?|dog|cat|horse)$/i
+
 function norm(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 }
@@ -226,6 +230,36 @@ export function scanCaption(inp: ScanInput): Flag[] {
   for (const m of text.matchAll(/(?:^|[\s(])(?:across from|opposite|behind|next to|beside|near|by|past|at|in front of|across the road from|across the street from)\s+(the\s+\p{Lu}[\p{L}&'’.-]*(?:\s+\p{Lu}[\p{L}&'’.-]*){0,2}['’]s)(?![\p{L}])/gu)) {
     const s = m.index! + m[0].length - m[1].length, e = s + m[1].length
     if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[1], reason: 'named-feature', kind: 'landmark', why: 'a shop or business anyone can look up', severity: 'medium' })
+  }
+
+  // 1d2. Any "the old …" spot, named by what was there ("the old Cloudland Hotel site", "the old airport hill", "la vieille maison
+  // forestière"): up to four words, stopping at a preposition, a verb-like word or punctuation. Old plants and old times are not places.
+  for (const m of text.matchAll(OLD_ANY)) {
+    const s = m.index!
+    let e = s + m[0].length, n = 0
+    const rest = text.slice(e)
+    for (const w of rest.matchAll(/\s+([\p{L}'’-]+)/gyu)) {
+      const word = w[1]
+      if (OLD_STOP.test(word) && !(n > 0 && /^(?:de|d['’]|à|del|des|du)$/i.test(word))) break
+      if (n === 0 && OLD_NOT_PLACE.test(word)) { n = -1; break }
+      e += w[0].length; n++
+      if (n >= 4) break
+    }
+    // a trailing connector ("tanque de") goes back out
+    let phrase = text.slice(s, e)
+    while (/\s(?:de|d['’]|à|del|des|du)$/i.test(phrase)) phrase = phrase.replace(/\s\S+$/, '')
+    e = s + phrase.length
+    if (n > 0 && !overlaps(flags, s, e)) flags.push({ start: s, end: e, text: phrase, reason: 'named-feature', kind: 'landmark', why: 'a landmark someone local can walk to', severity: 'medium' })
+  }
+
+  // 1f. Directions: "then left at the boat ramp", "turn right after the gate"
+  for (const m of text.matchAll(/\b(?:left|right)\s+(?:at|after|past|before|by)\s+(the\s+[\p{L}'’-]+(?:\s+[\p{L}'’-]+){0,3}?)(?=\s*(?:[,.;:!?)]|$|\s+(?:and|then|to|onto|into)\b))/gu)) {
+    const s = m.index! + m[0].length - m[1].length, e = s + m[1].length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[1], reason: 'named-feature', kind: 'landmark', why: 'a turn in the directions to the spot', severity: 'medium' })
+  }
+  for (const m of text.matchAll(/(?:^|[\s(,])(?:by|near|at|past)\s+(the\s+(?:gift shop|visitor cent(?:er|re)|visitors cent(?:er|re)|ranger station|fire station|post office|library|town hall|city hall|boat ramp|boat launch|picnic shelter|water tower|general store|gas station))(?![\p{L}])/gu)) {
+    const s = m.index! + m[0].length - m[1].length, e = s + m[1].length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[1], reason: 'named-feature', kind: 'landmark', why: 'a building a local can walk to', severity: 'medium' })
   }
 
   // 1e. One building the square holds only one of: "right behind the library", "across from the fire station"
@@ -467,6 +501,8 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
   out = out.replace(/\s+([,.;:)])/g, '$1').replace(/\(\s*\)/g, '').replace(/([.;:!?])\s*[,;:]+/g, '$1').replace(/([.!?])(?:\s*\.)+/g, '$1')
     .replace(/([.!?])\s+([a-z])/g, (m, p: string, c: string, i: number) => p === '.' && ABBR.test(out.slice(Math.max(0, i - 8), i)) ? m : p + ' ' + c.toUpperCase())
     .replace(/([\p{L}\p{N}])\(/gu, '$1 (').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:.-]+|[\s,;:-]+$/g, '').trim()
+  // a distance left with nothing to measure from (", a short climb", ", a few steps") goes
+  out = out.replace(/,\s*(?:(?:just|about|only|maybe|roughly)\s+)?(?:a\s+(?:short|quick|steep|long|little|easy)\s+(?:walk|climb|hike|drive|way|scramble|paddle|stroll)|a\s+few\s+(?:steps|minutes|yards|feet|metres|meters|hundred\s+(?:yards|feet|metres|meters))|(?:\S+\s+)?minutes?(?:'?\s*walk)?)\s*(?=[.!?]?\s*$)/i, '')
   if (/^[\s\p{P}]*$/u.test(out)) out = ''
   if (/^\p{Lu}/u.test(text.trimStart()) && /^\p{Ll}/u.test(out)) out = out[0].toUpperCase() + out.slice(1)
   // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.

@@ -102,6 +102,19 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(run('Framingham', 'Massachusetts', 42.2773, -71.4166)).toContain('Framingham')
     expect(run('Raleigh', 'North Carolina', 35.78, -78.64)).not.toContain('Raleigh')
   })
+  it('r11 test captions', () => {
+    const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
+    expect(scan("Gray's lilies in the grassy bald past the old Cloudland Hotel site, a short climb.")).toContain('the old Cloudland Hotel site')
+    expect(scan('Encontramos varios cactus junto al viejo tanque de agua, pasando el sendero.')).toContain('al viejo tanque de agua')
+    expect(scan('Sabots de Vénus juste après la vieille maison forestière, sur la route.')).toContain('la vieille maison forestière')
+    expect(scan('Fairy slippers under the Douglas firs past the old Ferry House on the bluff trail.')).toContain('the old Ferry House')
+    expect(scan('Dwarf bear-poppies past the old airport hill in town.')).toContain('the old airport hill')
+    expect(scan('Easiest way in is past the old Coast Guard station, then left at the boat ramp.')).toEqual(expect.arrayContaining(['the old Coast Guard station', 'the boat ramp']))
+    expect(scan('Pitcher plants by the gift shop.')).toContain('the gift shop')
+    expect(scan('Lots of the old growth and the old leaves from last year; the old flowers still on.')).toEqual([])
+    const p = 'Painted trillium just off the Mid State Trail above Alan Seeger, a short walk past the old Greenwood Furnace ironworks.'
+    expect(rewrite(p, ['Mid State Trail', 'Alan Seeger', 'the old Greenwood Furnace ironworks'].map(n => flag(p, n)), { names: ['Huntingdon County', 'Pennsylvania', 'United States'] })).toBe('Painted trillium (Pennsylvania, United States).')
+  })
   it('r10 test captions', () => {
     const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
     expect(scan("Wells' pixie-moss on the sand ridge near the old Boyd house.")).toContain('the old Boyd house')
