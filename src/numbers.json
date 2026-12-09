@@ -118,7 +118,7 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "050faa8d7a",
+    "captionSha1": "9054dde0c3",
     "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns",
     "leakAfterNtk": 22,
     "recall": 72.1,
@@ -151,8 +151,8 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "0f8f890",
-      "captionSha1": "050faa8d7a",
+      "commit": "3463472",
+      "captionSha1": "9054dde0c3",
       "caught": 138,
       "missed": 19,
       "falseFlags": 19,
@@ -176,7 +176,7 @@
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
