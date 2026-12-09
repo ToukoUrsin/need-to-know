@@ -2,7 +2,7 @@
 
 iNaturalist hides where rare plants grow. The notes people write don't: in a random sample of 600 notes on hidden plant observations in the United States, **157 (26.2%) name a trail, a pond, a preserve or a town inside the hidden square** ([eval/wild](eval/wild)). Need to Know checks the notes you already posted, and the photo and caption you are about to post, and flags every word that leads to the spot.
 
-Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted
+Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted · Demo video: https://youtu.be/vOoSrWq7VeM
 
 On those wild notes the checker flags 138 of the 157 (recall 87.9%, precision 87.9%); a plain place-word pattern match gets 72% and 76.9%.
 
