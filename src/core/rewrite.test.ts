@@ -102,6 +102,12 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(run('Framingham', 'Massachusetts', 42.2773, -71.4166)).toContain('Framingham')
     expect(run('Raleigh', 'North Carolina', 35.78, -78.64)).not.toContain('Raleigh')
   })
+  it('r12 test captions', () => {
+    const k = 'Kalmiopsis in full bloom on the serpentine slope above the Vulcan Lake trail, a few switchbacks.'
+    expect(rewrite(k, [flag(k, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis in full bloom on the serpentine slope (Oregon, United States).')
+    const scan = (text: string) => scanCaption({ text, lat: 31.55, lon: -110.53, places: [], admin: { names: ['Arizona', 'United States'] } }).map(f => f.text)
+    expect(scan("Orquídeas en la ciénaga, pasando el arroyo O'Donnell.").some(f => /O'Donnell/.test(f))).toBe(true)
+  })
   it('r11 test captions', () => {
     const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
     expect(scan("Gray's lilies in the grassy bald past the old Cloudland Hotel site, a short climb.")).toContain('the old Cloudland Hotel site')

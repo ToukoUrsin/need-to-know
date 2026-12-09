@@ -31,7 +31,7 @@ export function CellMap(p: { cell: Cell; flags: Flag[]; places: Place[]; picked:
           const ly = labelY.get(i) ?? cy
           return <g key={i} opacity={on ? 1 : 0.3}>
             <circle cx={cx} cy={cy} r={p.picked === i ? 7 : 5} fill="oklch(0.70 0.24 358)" stroke="oklch(0.21 0.016 155)" stroke-width="1.2" />
-            {(p.picked === null || p.picked === i) && <text x={cx > pad + W * 0.6 ? cx - 12 : cx + 12} text-anchor={cx > pad + W * 0.6 ? 'end' : 'start'} y={ly + 4} font-size="12" font-family="Archivo, sans-serif" font-weight="650" fill="oklch(0.21 0.016 155)" paint-order="stroke" stroke="oklch(0.925 0.009 155)" stroke-width="3.5">{f.text.length > 26 ? f.text.slice(0, 25) + '…' : f.text}</text>}
+            {(p.picked === null || p.picked === i) && <text x={cx > pad + W * 0.6 ? cx - 12 : cx + 12} text-anchor={cx > pad + W * 0.6 ? 'end' : 'start'} y={ly + 4} font-size="12" font-family="Archivo, sans-serif" font-weight="650" fill="oklch(0.21 0.016 155)" paint-order="stroke" stroke="oklch(0.925 0.009 155)" stroke-width="3.5">{(t => t.length > 26 ? t.slice(0, 25) + '…' : t)(f.text.replace(/(?<!\b(?:St|Mt|Ft|Pt|Jr|Sr|Co|Rd|Ave))[.,;:]+$/, ''))}</text>}
           </g>
         })}
         <g font-family="Martian Mono, monospace" font-size="10" fill="oklch(0.40 0.018 155)">

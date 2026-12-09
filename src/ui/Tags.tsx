@@ -26,7 +26,7 @@ export function Tags(p: { flags: Flag[]; picked: number | null; onPick: (i: numb
           <button type="button" class="tag" data-tag={i} aria-pressed={p.picked === i} onClick={() => p.onPick(p.picked === i ? null : i)}>
             <span class="hole" aria-hidden="true" />
             <span class="stamp">
-              <span class={'sev ' + f.severity} aria-hidden="true" />{f.text}
+              <span class={'sev ' + f.severity} aria-hidden="true" />{f.text.replace(/(?<!\b(?:St|Mt|Ft|Pt|Jr|Sr|Co|Rd|Ave))[.,;:]+$/, '')}
               <span class="why">{f.why[0].toUpperCase() + f.why.slice(1)}{f.severity === 'high' ? '' : ' (worth a look)'}</span>
               <span class="facts mono">{facts(f)}</span>
             </span>

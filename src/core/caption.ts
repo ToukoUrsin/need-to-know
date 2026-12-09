@@ -47,6 +47,7 @@ const FEATURE_AFTER = [
 ]
 const FEATURE_BEFORE = [
   'Lake', 'Mount', 'Mt', 'Mt.', 'Isle of', 'Loch', 'Lough', 'Glen', 'Lac', 'Lac de', 'hameau de la', 'hameau de', 'hameau du', 'hameau des', 'lieu-dit', 'Col de', 'Col du', 'col de', 'col du', 'Étang de', 'étang de', 'Mont', 'Monte', 'Bois de', 'Forêt de', 'Marais de', 'Tourbière de',
+  'arroyo', 'Arroyo', 'cañón', 'Cañón', 'río', 'Río', 'cerro', 'Cerro', 'laguna', 'Laguna', 'sierra de', 'Sierra de', 'quebrada', 'Quebrada',
   'Naturschutzgebiet', 'NSG', 'Réserve naturelle de', 'Réserve naturelle', 'Parc', 'Parco', 'Riserva', 'Reserva', 'Naturreservat', 'Luonnonsuojelualue',
   'přírodní rezervace', 'PR', 'PP', 'NPR', 'NPP', 'Natura 2000',
 ]
@@ -502,7 +503,7 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
     .replace(/([.!?])\s+([a-z])/g, (m, p: string, c: string, i: number) => p === '.' && ABBR.test(out.slice(Math.max(0, i - 8), i)) ? m : p + ' ' + c.toUpperCase())
     .replace(/([\p{L}\p{N}])\(/gu, '$1 (').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:.-]+|[\s,;:-]+$/g, '').trim()
   // a distance left with nothing to measure from (", a short climb", ", a few steps") goes
-  out = out.replace(/,\s*(?:(?:just|about|only|maybe|roughly)\s+)?(?:a\s+(?:short|quick|steep|long|little|easy)\s+(?:walk|climb|hike|drive|way|scramble|paddle|stroll)|a\s+few\s+(?:steps|minutes|yards|feet|metres|meters|hundred\s+(?:yards|feet|metres|meters))|(?:\S+\s+)?minutes?(?:'?\s*walk)?)\s*(?=[.!?]?\s*$)/i, '')
+  out = out.replace(/,\s*(?:(?:just|about|only|maybe|roughly)\s+)?(?:a\s+(?:short|quick|steep|long|little|easy)\s+(?:walk|climb|hike|drive|way|scramble|paddle|stroll)|(?:a\s+few|a\s+couple(?:\s+of)?|two|three|four)\s+(?:more\s+)?(?:steps|minutes|yards|feet|metres|meters|switchbacks|bends|turns|curves|hundred\s+(?:yards|feet|metres|meters))|(?:\S+\s+)?minutes?(?:'?\s*walk)?)\s*(?=[.!?]?\s*$)/i, '')
   if (/^[\s\p{P}]*$/u.test(out)) out = ''
   if (/^\p{Lu}/u.test(text.trimStart()) && /^\p{Ll}/u.test(out)) out = out[0].toUpperCase() + out.slice(1)
   // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.
