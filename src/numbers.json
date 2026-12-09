@@ -118,18 +118,18 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "bc8abb7f1e",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged",
+    "captionSha1": "c6490c287d",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns",
     "leakAfterNtk": 22,
-    "recall": 69,
+    "recall": 72.1,
     "recallCI": [
-      57.8,
-      79.5
+      62.4,
+      80.6
     ],
-    "precision": 54.6,
+    "precision": 56,
     "precisionCI": [
-      45.8,
-      64.4
+      46.8,
+      65.6
     ],
     "harmlessFlagged": "15/77"
   },
@@ -151,37 +151,32 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "bb9fdbb",
-      "captionSha1": "bc8abb7f1e",
+      "commit": "4d035d3",
+      "captionSha1": "c6490c287d",
       "caught": 137,
       "missed": 20,
-      "falseFlags": 20,
+      "falseFlags": 19,
       "recallPct": 87.3,
       "recallCi95": [
         80.5,
         93.3
       ],
-      "precisionPct": 87.3,
+      "precisionPct": 87.8,
       "precisionCi95": [
-        82.6,
-        92.3
+        83.2,
+        92.4
       ],
-      "f1Pct": 87.3,
+      "f1Pct": 87.5,
       "f1Ci95": [
-        83,
-        91
+        83.2,
+        91.3
       ],
-      "falseAlarmPct": 4.5,
+      "falseAlarmPct": 4.3,
       "falseAlarmCi95": [
-        2.5,
-        6.8
+        2.4,
+        6.3
       ],
-      "rescoredSame": {
-        "captionSha1": "b932064c23",
-        "what": "re-scored after later small rules (huts, piers, wells and kilns in \"the old …\" landmarks; Spanish and Swiss landmarks; Michigan and Kansas route numbers such as M-72; Spanish and Italian prepositions in the rewrite): same 137 caught, 20 false flags; held-out unchanged",
-        "caught": 137,
-        "falseFlags": 20
-      }
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -209,17 +204,17 @@
         11.6
       ]
     },
-    "f1DiffPts": 12.9,
+    "f1DiffPts": 13.2,
     "f1DiffCi95": [
-      6.6,
-      20.7
+      6.9,
+      20.9
     ],
     "gazetteerFailures": 41,
     "checkerWhereLookupsComplete": {
       "notes": 559,
       "leaks": 147,
       "recallPct": 86.4,
-      "precisionPct": 86.4
+      "precisionPct": 87
     },
     "kindsCaught": [
       [
@@ -228,7 +223,7 @@
       ],
       [
         "named-feature",
-        59
+        60
       ],
       [
         "near-place",
