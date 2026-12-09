@@ -59,6 +59,8 @@ export function Posted() {
   const [hidden, setHidden] = useState(0)
   const [rows, setRows] = useState<Row[]>([])
   const [todo, setTodo] = useState(0)
+  const [read, setRead] = useState(0)
+  const [next, setNext] = useState<number | null>(null)
   const [cells, setCells] = useState<[number, number]>([0, 0])
   const [ms, setMs] = useState(0)
   const [verified, setVerified] = useState(false)
@@ -79,7 +81,7 @@ export function Posted() {
     if (target && 'login' in target && !/^\d+$/.test(target.login)) history.replaceState(null, '', '/posted?u=' + encodeURIComponent(target.login))
     if (!target) { setErr('Write an iNaturalist username, or paste a link to a profile or an observation.'); return }
     const me = ++run.current
-    setErr(''); setNote(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setCells([0, 0])
+    setErr(''); setNote(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setRead(0); setNext(null); setCells([0, 0])
     const t0 = performance.now()
     try {
       setPhase('user')
@@ -101,7 +103,7 @@ export function Posted() {
       }
       setPhase('notes')
       let obs: Obs[]
-      { const h = await hiddenWithNotes(u.id, 40, (_s, total) => setHidden(total)); obs = h.obs; setHidden(h.hidden) }
+      { const h = await hiddenWithNotes(u.id, 40, (s, total) => { setHidden(total); setRead(s) }); obs = h.obs; setHidden(h.hidden); setRead(h.read); setNext(h.next) }
       if (me !== run.current) return
       setTodo(obs.length)
       // a square that takes longer than 10 s (only squares outside the stored US set ever do) counts as failed, and the page
@@ -116,6 +118,21 @@ export function Posted() {
       setErr(m === 'not-found' ? 'iNaturalist has no account or observation by that name.' : m === 'not-hidden' ? 'That observation shows its location openly, so there is nothing hidden to give away. Try the observer\'s username.' : 'iNaturalist did not answer' + (m === 'no-answer' ? '' : ' (' + m + ')') + ', so nothing was checked. Try again in a minute.')
       setPhase('error')
     }
+  }
+
+  // the next 40 notes, older than the ones already checked; the rows add to the same tally
+  async function checkMore() {
+    if (!who || next == null || demo) return
+    const me = run.current, t0 = performance.now(), base = read
+    setPhase('notes')
+    try {
+      const h = await hiddenWithNotes(who.id, 40, s => setRead(base + s), next)
+      if (me !== run.current) return
+      setRead(base + h.read); setNext(h.next); setTodo(t => t + h.obs.length)
+      setPhase('places')
+      await scanAll(h.obs, me, c => lookupCell(c, () => {}, undefined, 10000))
+      setMs(performance.now() - t0); setPhase('done')
+    } catch { if (me === run.current) { setErr('iNaturalist did not answer, so the older notes were not checked. Try again in a minute.'); setPhase('done') } }
   }
 
   async function scanAll(obs: Obs[], me: number, look: (c: Obs['cell']) => Promise<Gazetteer>) {
@@ -205,7 +222,7 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{phase !== 'notes' && <>; with notes{todo === 40 ? ' (newest 40 checked)' : ''}<span class="num">&nbsp;{todo}</span></>}</span>}
+              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{phase !== 'notes' && <>; with notes<span class="num">&nbsp;{todo}</span>{!demo && read > 0 && read < hidden ? <span class="quiet"> in the newest {read.toLocaleString('en-US')} posted</span> : null}</>}</span>}
               {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}</span>}
             </div>
           )}
@@ -215,6 +232,7 @@ export function Posted() {
               <p class="big"><span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows.</p>
               {kinds.length > 0 && (verified || demo) && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
               <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
+              {phase === 'done' && !demo && next != null && <div class="row-btns"><button class="btn ghost" onClick={checkMore}>Check the next 40 notes</button><span class="hint">{(hidden - read).toLocaleString('en-US')} older hidden observations not read yet</span></div>}
             </div>
           )}
         </div>

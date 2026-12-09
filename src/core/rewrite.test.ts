@@ -78,6 +78,9 @@ describe('rewrite leaves a sentence a person would post', () => {
     const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina'] } }).map(f => f.text)
     expect(scan('Bee orchids in the dune slack behind the old lifeguard hut.')).toContain('the old lifeguard hut')
     expect(scan('Pitcher plants on the bank below the old pier.')).toContain('the old pier')
+    expect(scan('Kohlröschen auf der Weide, gleich hinter der alten Alp Bort.')).toContain('der alten Alp Bort')
+    expect(scan('Orquídea en un ciprés seco, pasando el viejo puente de madera.')).toContain('el viejo puente de madera')
+    expect(scan("Hill's thistle in the jack pine barrens off M-72 east of Grayling.")).toContain('M-72')
     expect(scan('Pink lady slippers just off US 64, past the old fish hatchery turnoff outside Brevard.')).toContain('the old fish hatchery turnoff')
     expect(scan('Flytraps near the old Snows Cut bridge.')).toContain('the old Snows Cut bridge')
     expect(scan("Sabots de Vénus près de l'ancien moulin de Doucier.")).toContain("l'ancien moulin")
@@ -88,6 +91,15 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(rewrite(a, [flag(a, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis blooming on the serpentine ridge (Oregon, United States).')
     const b = 'Pink lady slippers under the hemlocks at Hawk Mountain Sanctuary, a few minutes past the North Lookout.'
     expect(rewrite(b, [flag(b, 'Hawk Mountain Sanctuary'), flag(b, 'North Lookout')], { names: ['Berks County', 'Pennsylvania', 'United States'] })).toBe('Pink lady slippers under the hemlocks (Pennsylvania, United States).')
+  })
+  it('the garden sample flags Framingham (a city smaller than the square)', async () => {
+    const g = (await import('../samples/garden.gaz.json')).default as any
+    const t = 'Purple pitcher plants in full bloom along the Lost Pond Trail at Garden in the Woods, just past Hop Brook. Framingham, Massachusetts, June 2026.'
+    expect(scanCaption({ text: t, lat: 42.3412, lon: -71.4264, places: g.places, admin: g.admin }).map(f => f.text)).toContain('Framingham')
+  })
+  it('r7 test captions', () => {
+    const a = 'Orquídea cuerno de vaca en un ciprés seco, pasando el viejo puente de madera en Turner River Road, cerca de Ochopee.'
+    expect(rewrite(a, ['el viejo puente de madera', 'Turner River Road', 'Ochopee'].map(n => flag(a, n)), { names: ['Collier County', 'Florida', 'United States'] })).toBe('Orquídea cuerno de vaca en un ciprés seco (Florida, United States).')
   })
   it('r3 test captions', () => {
     const a = 'Showy lady’s slippers in the fen at Bergen Swamp, parked on Route 262 just north of Byron.'

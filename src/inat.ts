@@ -60,18 +60,22 @@ export async function getObservation(id: number | string): Promise<{ obs: Obs | 
   return { obs: toObs(o), login: o.user?.login ?? '' }
 }
 
-/** The account's observations whose public map position is hidden, newest first, up to `max` that carry notes. */
-export async function hiddenWithNotes(userId: number, max = 60, onPage?: (seen: number, total: number) => void): Promise<{ obs: Obs[]; hidden: number }> {
+/** The account's observations whose public map position is hidden, newest posted first, up to `max` that carry notes.
+ * Reads at most 1,000 observations a call; `below` continues from where the last call stopped. `read` is how many hidden
+ * observations this call looked at, and `next` is the cursor for the rest (null when the account has no more). */
+export async function hiddenWithNotes(userId: number, max = 60, onPage?: (seen: number, total: number) => void, below?: number): Promise<{ obs: Obs[]; hidden: number; read: number; next: number | null }> {
   const out: Obs[] = []
-  let hidden = 0
-  for (let page = 1; page <= 5 && out.length < max; page++) {
-    const j = await get(API + '/observations?user_id=' + userId + '&obscuration=obscured&order_by=observed_on&order=desc&per_page=200&page=' + page + '&fields=' + FIELDS)
-    hidden = j.total_results ?? 0
-    for (const o of j.results ?? []) { const x = toObs(o); if (x && x.notes.length >= 3 && out.length < max) out.push(x) }
-    onPage?.(Math.min(page * 200, hidden), hidden)
-    if ((j.results ?? []).length < 200) break
+  let hidden = 0, read = 0, last = below ?? 0, more = true
+  for (let page = 0; page < 5 && out.length < max && more; page++) {
+    const j = await get(API + '/observations?user_id=' + userId + '&obscuration=obscured&order_by=id&order=desc&per_page=200' + (last ? '&id_below=' + last : '') + '&fields=' + FIELDS)
+    if (page === 0) hidden = j.total_results ?? 0
+    const res = j.results ?? []
+    let used = 0
+    for (const o of res) { if (out.length >= max) break; used++; read++; last = o.id; const x = toObs(o); if (x && x.notes.length >= 3) out.push(x) }
+    more = res.length === 200 || used < res.length
+    onPage?.(read, hidden)
   }
-  return { obs: out, hidden }
+  return { obs: out, hidden, read, next: more ? last : null }
 }
 
 export const editUrl = (id: number) => 'https://www.inaturalist.org/observations/' + id + '/edit'
