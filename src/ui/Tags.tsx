@@ -11,7 +11,9 @@ const REASON: Record<string, string> = { 'coordinates': 'coordinates', 'grid-ref
 
 export function facts(f: Flag): string {
   if (f.reason === 'named-place') {
-    const kind = KIND[f.kind ?? ''] ?? (f.kind ?? '').replace(/_/g, ' ')
+    // a road named after the lake or creek it runs by is a road, not the water
+    const road = /\b(?:Road|Rd\.?|Street|St\.?|Avenue|Ave\.?|Highway|Hwy\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?|Pike|Turnpike|Parkway|Pkwy\.?)[.,;:]?$/i.test(f.text.trim())
+    const kind = road ? 'road' : KIND[f.kind ?? ''] ?? (f.kind ?? '').replace(/_/g, ' ')
     // the distance is already in the line above ("Names a place 450 m from where you stood"); one number, not two
     return [SRC[f.source ?? ''] ?? 'map', kind].filter(Boolean).join(' · ')
   }

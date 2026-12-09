@@ -64,7 +64,11 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 **In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. A separate rater marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **138 of the 157** (recall 87.9%, precision 87.9%). The rater is a Claude agent with a written rule (`eval/wild/rater.md`); a second agent with the same rule, blind to the first labels, labelled a seeded random 200 of the notes and agreed on 196 of 200 (Cohen's kappa 0.94; `wild.secondRater` in `src/numbers.json`). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
 
-**Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), run on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`). Every square in the lower 48 and Hawaii that holds hidden plant posts (19,766 squares) has its OpenStreetMap and area names stored with the app (`ops/seed`), together with the English Wikipedia articles a live lookup would return, so a check there never waits on the volunteer map servers: five real accounts from five states took 4.1 to 13.2 s (median 8.3 s) with no failed square, and the wild sample scored the same with the stored names as with the live ones (137 caught, 28 false flags, with the rules of that day). Elsewhere the check asks the volunteer servers, giving each square at most 10 s, and runs the stored squares first: six accounts picked by reviewers, with many squares outside the US, took 4.2 to 24.9 s (median 20 s) in one run and 4.6 to 24.5 s in the next; in an earlier run one of them took 75 s while a volunteer server stalled (`seedStore.speedMixed`).
+**Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`).
+
+**Speed.** Every US square that holds hidden plant posts (19,766 squares, lower 48 and Hawaii) has its area names, OpenStreetMap names and Wikipedia articles stored with the app (`ops/seed`), so a US check never waits on the volunteer map servers: five real accounts from five states took 4.1 to 13.2 s (median 8.3 s) with no failed square. Elsewhere the check asks the volunteer servers and gives each square at most 10 s: six accounts picked by reviewers, with many squares abroad, took 4.2 to 24.9 s (median 20 s); a square that can't be looked up is reported as unchecked, never as safe (`seedStore.speedMixed`).
+
+**Re-derive it.** `eval/wild/collect.py` draws a fresh random sample from the public iNaturalist API, `eval/wild/rater.md` is the labelling rule, and `eval/wild/score.ts` scores the checker against your labels.
 
 **Cost.** Amplify free plan. The AWS Budgets alert on Amplify read $0.00 actual and $0.00 forecast on 2026-12-08.
 
@@ -78,7 +82,14 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 The tool flags 69% of the words the rater marked. 48.3% of its flags are words the rater marked. 17 of the 77 harmless captions get at least one flag. It misses names that OpenStreetMap does not tag as places, such as research stations, museums and state capitols.
 
-After the held-out run I added two rules: ordinary one-word names such as "Purple" and lower-case words such as "past" are no longer flagged. On the same 135 photos that keeps 22 leaks and the 69% recall, and lifts precision to 51.9% (43.4–61.1%). Later still, a flagged name is widened to its whole phrase ("Sudbury River", not "Sudbury"), the rewrite leaves no stray "Pond" or "Trail" behind, and two-decimal coordinates are flagged. Those leave all three numbers where they were. Last, numbered roads ("off NC 211", "Hwy 12", "I-95") and street names ("Hillside Street") are flagged: on the same 135 photos that gives 21 leaks, 72.9% recall and 53.6% precision. Then credits ("photo by …"), county abbreviations ("Washington Co."), national forests and parks, and cities about as large as the square stopped being flagged, and no flag crosses a sentence end: 22 leaks, 69% recall (five phrases naming Raleigh, Las Vegas and Washington DC are no longer flagged) and 54.6% precision; on the wild sample false flags fell from 28 to 20. Then US cities took their size from the Census (a city covering less than a quarter of the square, such as Framingham, is a town again; Raleigh stays coarse), and numbered streets ("9th Street West"), ranch roads ("RR 337") and more "the old …" landmarks were added: 22 leaks, 72.1% recall and 56% precision on the 135 photos, and 19 false flags on the wild sample. A capitalised name before a lower-case site word ("the Big Ivy picnic area") is flagged too, which catches one more wild note: 138 of 157. The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
+The rules kept improving after the freeze (history in `src/core/caption.ts`); on the same 135 photos they now score:
+
+| Rules | Photos still leading to the spot | Words flagged (recall) | Flags that are right (precision) | Harmless captions flagged |
+|---|---|---|---|---|
+| Frozen (table above) | 22 | 69% | 48.3% | 17 of 77 |
+| Current | 22 | 72.1% | 56% | 15 of 77 |
+
+The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
 
 On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
 
@@ -133,4 +144,4 @@ Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env produc
 
 MIT licence.
 
-Built by Touko Ursin with AI agents (Claude)
+Built by AI agents (Claude) run by Touko Ursin

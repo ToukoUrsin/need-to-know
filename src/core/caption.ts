@@ -327,7 +327,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
       const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(p.kind)
       flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
         // a town's point is only its centre, so the distance to it says little: name the kind instead
-        why: SETTLEMENT.test(p.kind) ? (p.kind === 'city' ? 'names part of a city' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
+        why: SETTLEMENT.test(p.kind) ? (p.kind === 'city' ? 'names a city smaller than the square the public map shows' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
     }
   }
 

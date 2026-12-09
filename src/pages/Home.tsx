@@ -155,7 +155,7 @@ export function Home() {
             <div class="status" aria-live="polite">
               {(Object.keys(STEP_NAME) as Step[]).map(s => steps[s] && (
                 <span class="row" key={s}><span class={'dot ' + ({ run: 'run', ok: 'ok', saved: 'ok', seeded: 'ok', fail: 'bad', wait: '' } as any)[steps[s]![0]]} />
-                  {STEP_NAME[s]}{steps[s]![0] === 'ok' ? <span class="num">&nbsp;{steps[s]![1]}</span> : steps[s]![0] === 'fail' ? ' failed: flags may be missing, treat the caption as unchecked' : steps[s]![0] === 'saved' ? <>: using <span class="num">{steps[s]![1]}</span> names saved from earlier checks (the live lookup was slow or down)</> : steps[s]![0] === 'seeded' ? <><span class="num">&nbsp;{steps[s]![1]}</span>, from the OpenStreetMap data stored with the app</> : '…'}</span>
+                  {STEP_NAME[s]}{steps[s]![0] === 'ok' ? <span class="num">&nbsp;{steps[s]![1]}</span> : steps[s]![0] === 'fail' ? ' failed: flags may be missing, treat the caption as unchecked' : steps[s]![0] === 'saved' ? <>: using <span class="num">{steps[s]![1]}</span> names saved from earlier checks (the live lookup was slow or down)</> : steps[s]![0] === 'seeded' ? <><span class="num">&nbsp;{steps[s]![1]}</span>, from the {s === 'wikipedia' ? 'Wikipedia' : s === 'osm' ? 'OpenStreetMap' : 'Census and OpenStreetMap'} data stored with the app</> : '…'}</span>
               ))}
               {!busy && point && Object.values(steps).some(x => x?.[0] === 'fail') && <button type="button" class="btn ghost" style={{ marginTop: '0.5rem' }} onClick={() => locate(point.lat, point.lon)}>Check again</button>}
             </div>
