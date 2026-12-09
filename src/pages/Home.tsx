@@ -253,7 +253,7 @@ function Result(p: { caption: string; original: string; clean: string; flags: Fl
   return (
     <section class="wrap band" aria-label="Result">
       <div>
-        <h2>{p.flags.length ? 'Post this instead' : 'Caption'}</h2>
+        <h2>{p.failed && !p.checking ? (p.flags.length ? 'Partly checked: read before you post' : 'Caption (not fully checked)') : p.flags.length ? 'Post this instead' : 'Caption'}</h2>
         <p class="clean">{p.flags.length ? p.clean : p.caption || 'Write or paste a caption above.'}</p>
         {p.failed && !p.checking && p.caption && <p class="fine" role="status">A place lookup failed, so this caption may still name the spot. Read it before you post, or try again in a minute.</p>}
         {p.flags.length > 0 && (

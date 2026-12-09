@@ -46,7 +46,7 @@ const FEATURE_AFTER = [
   'Moor', 'Ried', 'See', 'Weiher', 'Bach', 'Tal', 'Berg', 'Wald', 'Heide', 'Wiese', 'Rain',
 ]
 const FEATURE_BEFORE = [
-  'Lake', 'Mount', 'Mt', 'Mt.', 'Isle of', 'Loch', 'Lough', 'Glen', 'Lac', 'Lac de', 'Mont', 'Monte', 'Bois de', 'Forêt de', 'Marais de', 'Tourbière de',
+  'Lake', 'Mount', 'Mt', 'Mt.', 'Isle of', 'Loch', 'Lough', 'Glen', 'Lac', 'Lac de', 'hameau de la', 'hameau de', 'hameau du', 'hameau des', 'lieu-dit', 'Col de', 'Col du', 'col de', 'col du', 'Étang de', 'étang de', 'Mont', 'Monte', 'Bois de', 'Forêt de', 'Marais de', 'Tourbière de',
   'Naturschutzgebiet', 'NSG', 'Réserve naturelle de', 'Réserve naturelle', 'Parc', 'Parco', 'Riserva', 'Reserva', 'Naturreservat', 'Luonnonsuojelualue',
   'přírodní rezervace', 'PR', 'PP', 'NPR', 'NPP', 'Natura 2000',
 ]
@@ -129,8 +129,8 @@ bloom blooms blooming flower flowers flowering plant plants leaf leaves stem roo
 sun rain snow wind frost dew morning evening night afternoon today yesterday spring summer autumn fall winter week month year trip walk hike visit way side edge shore bank view area spot place site home yard field water hill rock stone sand bridge gate fence sign house barn
 along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
 
-const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|lookout spur|spur|orchard|homestead site|ruins'
-const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|four|puits|bergerie|cabane|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra|à\s+chaux))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
+const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|lookout spur|spur|homeplace|home place|homesite|home site|farm|house|orchard|homestead site|ruins'
+const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Dd]u\s+vieux|[Aa]u\s+vieux|[Dd]e\s+la\s+vieille|[Àà]\s+la\s+vieille|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|four|puits|bergerie|cabane|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra|à\s+chaux))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
 
 // US Census: cities of 60 km2 or more by state, and the cells more than one state covers (ops/seed/us-areas.py)
 const US_BIG = new Map<string, Map<string, number>>(Object.entries((US_AREAS as any).bigCities as Record<string, Record<string, number>>)
@@ -228,6 +228,12 @@ export function scanCaption(inp: ScanInput): Flag[] {
     if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[1], reason: 'named-feature', kind: 'landmark', why: 'a shop or business anyone can look up', severity: 'medium' })
   }
 
+  // 1e. One building the square holds only one of: "right behind the library", "across from the fire station"
+  for (const m of text.matchAll(/(?:^|[\s(,])(?:behind|next to|across from|beside|opposite|in front of|across the (?:road|street) from)\s+(the\s+(?:old\s+)?(?:library|post office|town hall|city hall|fire station|firehouse|schoolhouse|school|church|chapel|cemetery|graveyard|gas station|general store|visitor cent(?:er|re)|visitors cent(?:er|re)|ranger station|museum|courthouse|depot|train station|motel|hotel|diner|restaurant|brewery|water tower|radio tower|cell tower|substation|spillway|ball ?field|golf course|airstrip|landfill))(?![\p{L}])/gu)) {
+    const s = m.index! + m[0].length - m[1].length, e = s + m[1].length
+    if (!overlaps(flags, s, e)) flags.push({ start: s, end: e, text: m[1], reason: 'named-feature', kind: 'landmark', why: 'a building a local can walk to', severity: 'medium' })
+  }
+
   // 2. Names from the gazetteer (OpenStreetMap and Wikipedia places in and around the cell) that are smaller than the cell.
   const ntext = norm(text)
   const seen = new Set<string>()
@@ -295,7 +301,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const before = FEATURE_BEFORE.slice().sort((a, b) => b.length - a.length).map(escapeRe).join('|')
   const reAfter = new RegExp(`((?:${WORD}\\s+){1,4})(?:${after})\\b`, 'gu')
   // a name before a lower-case site word: "the Big Ivy picnic area", "the Panther Creek trail"
-  const reLower = new RegExp(`((?:${WORD}\\s+){1,3})(?:picnic area|picnic ground|picnic shelter|day[- ]use area|parking area|parking lot|trailhead|trail head|campground|campsite|boat ramp|boat launch|overlook|fire road|access road|logging road|trail|lookout|spur|pull-?off)(?![\\p{L}])`, 'gu')
+  const reLower = new RegExp(`((?:${WORD}\\s+){1,3})(?:picnic area|picnic ground|picnic shelter|day[- ]use area|parking area|parking lot|trailhead|trail head|campground|campsite|boat ramp|boat launch|overlook|fire road|access road|logging road|trail|lookout|spur|pull-?off|preserve|reserve|sanctuary|refuge|natural area|wildlife area|game lands?)(?![\\p{L}])`, 'gu')
   const reBefore = new RegExp(`\\b(?:${before})\\s+(?:${WORD})(?:\\s+(?:${WORD}|de|du|des|la|le|am|an|im|der|di|del|von|van|of|on))*`, 'gu')
   for (const re of [reAfter, reBefore, reLower]) for (const m of text.matchAll(re)) {
     let s = m.index!, e = s + m[0].length
@@ -309,7 +315,9 @@ export function scanCaption(inp: ScanInput): Flag[] {
     e = s + phrase.length
     if (words.length < 2) continue
     if (words.every(w => STOP_CAPS.has(w) || speciesWords.has(norm(w)))) continue
-    if (isCoarseName(phrase, admin) || isCoarseKnown(phrase) || COARSE_NEXT.test(text.slice(e))) continue
+    // a preserve inside a range ("the Bull Run Mountains preserve") is a site, whatever the range is
+    const reserveTail = re === reLower && /(?:preserve|reserve|sanctuary|refuge|natural area|wildlife area|game lands?)$/.test(phrase)
+    if (!reserveTail && (isCoarseName(phrase, admin) || isCoarseKnown(phrase) || COARSE_NEXT.test(text.slice(e)))) continue
     flags.push({ start: s, end: e, text: phrase, reason: 'named-feature', severity: 'high', why: 'names a specific site (a trail, bog, stream, reserve, peak...)' })
   }
 
@@ -385,7 +393,7 @@ const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|s
 
 // "just past", "a few steps off", "a short walk from", "200 m from": distance words left dangling once the place is gone.
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?<![A-Za-zÀ-ÿ'’])(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
-const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles?|km|kilometres?|kilometers?)|half(?:\s+a)?\s+mile|quarter(?:\s+of\s+a)?\s+mile)|half\s+a\s+mile|\d+(?:[.,]\d+)?\s*(?:m|km|mi|miles?|yards?|ft|feet|metres?|meters?|minutes?)\.?|(?<![A-Za-zÀ-ÿ'’])(?:(?:north|south|east|west)(?:\s*-?\s*(?:east|west))?(?:ern)?(?:\s+(?:side|end|edge))?|[NSEW]|NE|NW|SE|SW))\s*$/i
+const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles?|km|kilometres?|kilometers?)|half(?:\s+a)?\s+mile|quarter(?:\s+of\s+a)?\s+mile)|half\s+a\s+mile|(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|a\s+couple(?:\s+of)?|several)\s+(?:miles?|km|kilometres?|kilometers?|minutes?|hours?|yards|metres|meters|feet)|\d+(?:[.,]\d+)?\s*(?:m|km|mi|miles?|yards?|ft|feet|metres?|meters?|minutes?)\.?|(?<![A-Za-zÀ-ÿ'’])(?:(?:north|south|east|west)(?:\s*-?\s*(?:east|west))?(?:ern)?(?:\s+(?:side|end|edge))?|[NSEW]|NE|NW|SE|SW))\s*$/i
 // Prepositions and articles (English, German, French) that cannot end a clause once the place after them is gone.
 const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face|en|cerca|junto|al|del|por|hacia|desde|hasta|entre|tras|detrás|frente|sobre|bajo|pasando|presso|vicino|sopra|sotto|lungo|nel|nella|alla|dal|dalla|perto|ao)$/i
 // "on the ridge where [the Vulcan Lake trail drops]": a relative word left with nothing after it

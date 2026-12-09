@@ -102,6 +102,18 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(run('Framingham', 'Massachusetts', 42.2773, -71.4166)).toContain('Framingham')
     expect(run('Raleigh', 'North Carolina', 35.78, -78.64)).not.toContain('Raleigh')
   })
+  it('r10 test captions', () => {
+    const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
+    expect(scan("Wells' pixie-moss on the sand ridge near the old Boyd house.")).toContain('the old Boyd house')
+    expect(scan('Small whorled pogonia in the Bull Run Mountains preserve.')).toContain('Bull Run Mountains preserve')
+    expect(scan('Lady slippers on the slope right behind the library on Main Street.')).toContain('the library')
+    const fr = scan('Sabots de Vénus près du vieux pont après le hameau de la Diat.')
+    expect(fr).toContain('du vieux pont')
+    expect(fr.some(f => /Diat/.test(f))).toBe(true)
+    const k = 'Kalmiopsis in flower on the ridge past the Briggs Creek trailhead, about four miles up Illinois River Road from Selma.'
+    expect(rewrite(k, ['Briggs Creek trailhead', 'Illinois River Road', 'Selma'].map(n => flag(k, n)), { names: ['Josephine County', 'Oregon', 'United States'] })).toBe('Kalmiopsis in flower on the ridge (Oregon, United States).')
+    expect(scan('Pink lady slippers near the bridge and an old barn.')).toEqual([])
+  })
   it('r9 test captions', () => {
     const scan = (text: string, places: any[] = []) => scanCaption({ text, lat: 35.28, lon: -82.73, places, admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
     expect(scan('Ginseng on the cove slope, maybe ten minutes up from the Big Ivy picnic area.')).toContain('Big Ivy picnic area')
