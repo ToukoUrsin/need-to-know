@@ -380,12 +380,13 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
   .hero-aud .aud-foot { grid-template-columns: 1fr; gap: 0.4rem; }
   .hero-aud .aud-foot .hint { font-size: 0.66rem; }
   .hero-aud .stamp { font-size: 0.66rem; margin: 0; }
+  .hero-aud .aud-foot .tilemap { aspect-ratio: 4 / 3 !important; width: 100%; }
 }
 .aud { background: var(--sheet); border-radius: 12px; padding: 0.9rem; display: grid; gap: 0.7rem; align-content: start; box-shadow: 0 1px 2px oklch(0.3 0.01 155 / 0.12); }
 .aud.private { background: var(--alu); }
 .aud-h { margin: 0; font-size: 0.74rem; font-weight: 750; font-stretch: 85%; text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: center; gap: 0.35rem; }
 .aud-h svg { width: 0.95rem; height: 0.95rem; }
-.aud .shot { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--ground-sunk); }
+.aud .shot { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--ground-sunk); }
 .aud-cap { margin: 0; font-size: var(--step-0); line-height: 1.45; font-weight: 500; }
 .aud-cap .tape { margin: 0 -0.15em; padding: 0 0.15em; }
 .aud-sp { margin: 0; } .aud-sp i { color: var(--ink-2); }

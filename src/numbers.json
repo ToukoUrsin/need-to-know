@@ -755,5 +755,38 @@
         "withoutRls": "leaked"
       }
     ]
+  },
+  "checkCap": {
+    "what": "the share flow on the preview, a fresh browser per place, seconds from entering the location until every place lookup had answered or been stopped",
+    "limitS": 10,
+    "commit": "8c5d130",
+    "at": "2026-12-11T04:19:45.112Z",
+    "runs": [
+      {
+        "where": "near Hillsborough, NC (stored square)",
+        "s": 2.6,
+        "result": "One word gives the spot away"
+      },
+      {
+        "where": "Oxford, England (live lookups)",
+        "s": 10.1,
+        "result": "Partly checked"
+      },
+      {
+        "where": "Wengen, Switzerland (live lookups)",
+        "s": 10.1,
+        "result": "Partly checked"
+      },
+      {
+        "where": "Framingham, MA, typed location (stored square)",
+        "s": 6.1,
+        "result": "4 words give the spot away"
+      },
+      {
+        "where": "Framingham, MA, sample photo (stored square)",
+        "s": 5.6,
+        "result": "4 words give the spot away"
+      }
+    ]
   }
 }
