@@ -4,7 +4,7 @@
   "asPublished": 135,
   "afterStrip": 58,
   "afterNtk": 22,
-  "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen and labelled by a separate rater. 95% interval for \"GPS removed and caption flagged\": 11–24%.",
+  "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen; the labels are by Claude, an AI rater. 95% interval for \"GPS removed and caption flagged\": 11–24%.",
   "heldout": {
     "what": "Wikimedia Commons photos of species iNaturalist obscures, with page coordinates; collected and labelled blind after the caption rules were frozen",
     "rulesSha1": "da5ff2c07f",

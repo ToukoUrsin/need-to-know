@@ -67,7 +67,7 @@ export function Home() {
             <h2>Removing the GPS is not enough</h2>
             <p>iNaturalist hides the exact spot of species that poachers want. Camera apps can remove GPS from a file. Neither reads the words. "Pitcher plants on the boardwalk at the north end of the cranberry bog" finds the plant as well as coordinates do.</p>
             <p>Need to Know looks up every named place inside the 0.2° square the public map shows, from OpenStreetMap and Wikipedia, and marks caption words that name something smaller: a bog, a trail, a creek, a hamlet. County and state names stay. The lookups carry only the square, never your point.</p>
-            {w && <p class="already"><a href="/posted"><b>Already posted?</b> {w.leakPct}% of notes on hidden plants on iNaturalist name the spot. Check your old observations <span aria-hidden="true">→</span></a></p>}
+            {w && <p class="already"><a href="/posted"><b>Already posted?</b> {w.leakPct}% of {w.checked} random notes on hidden plants on iNaturalist name the spot (labelled by an AI rater). Check your old observations <span aria-hidden="true">→</span></a></p>}
           </div>
           <Evidence />
         </div>

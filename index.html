@@ -11,7 +11,7 @@
 <h1>Need to Know: share the plant, keep the spot for your people</h1>
 <p>Poachers read captions. Need to Know lets you share a rare-plant photo with everyone while the exact spot goes only to people you invite. It removes the location from the JPEG without re-encoding the picture, flags every word in the caption that names a place smaller than the 0.2° grid square the public sees, using OpenStreetMap and Wikipedia for that square, and rewrites the caption without them.</p>
 <p>The public link shows the photo, the clean caption and the square. The exact point and the original caption sit in a separate table that only the owner and invited people can read: row level security on AWS Amplify's managed Postgres. Each invite link works once.</p>
-<p>Measured on 135 public Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen: 58 still lead to the spot once the GPS is removed, and 22 after Need to Know. In 70 live requests to the database as owner, invited friend, stranger and signed-out client, 58 of 58 that should be refused were. With row level security off, 15 of 47 leaked.</p>
+<p>Measured on 135 public Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen and labelled by Claude, an AI rater: 58 still lead to the spot once the GPS is removed, and 22 after Need to Know. In 70 live requests to the database as owner, invited friend, stranger and signed-out client, 58 of 58 that should be refused were. With row level security off, 15 of 47 leaked.</p>
 <p><a href="/evidence">Evidence</a> · <a href="https://github.com/ToukoUrsin/need-to-know">Source (MIT)</a></p>
 <noscript><p>The checker runs in your browser and needs JavaScript.</p></noscript>
 </main></div>
