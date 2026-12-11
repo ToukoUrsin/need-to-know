@@ -11,6 +11,10 @@ export interface Place {
   bbox?: [number, number, number, number]
   kind: string      // e.g. nature_reserve, wetland, stream, path, hamlet, wikipedia
   source: 'osm' | 'wikipedia'
+  /** OpenStreetMap population tag of a settlement, when mapped */
+  population?: number
+  /** Wikipedia's coordinate type for an article (city, landmark, river...), when given */
+  wtype?: string
 }
 
 export interface Admin { names: string[] }   // county, state, country... names that are coarser than the cell
@@ -44,6 +48,10 @@ const FEATURE_AFTER = [
   'Mountain', 'Mtn', 'Mount', 'Peak', 'Hill', 'Ridge', 'Bluff', 'Bluffs', 'Cliff', 'Cliffs', 'Rock', 'Rocks', 'Crag', 'Tor', 'Butte', 'Mesa', 'Pass', 'Gap', 'Notch', 'Saddle',
   'Head', 'Headland', 'Point', 'Beach', 'Dunes', 'Island', 'Isle', 'Key', 'Bay', 'Inlet', 'Falls', 'Cascade', 'Wood', 'Woods', 'Forest Preserve', 'Copse', 'Common',
   'Road', 'Rd', 'Lane', 'Highway', 'Street', 'St', 'Avenue', 'Ave', 'Drive', 'Boulevard', 'Blvd', 'Pike', 'Parkway', 'Pkwy', 'Turnpike', 'Quarry', 'Mine', 'Farm', 'Ranch', 'Campground', 'Overlook', 'Lookout', 'Down', 'Downs', 'Moor', 'Wetland', 'Wetlands',
+  // abbreviations people write in notes ("Moss Ln", "Appalachian Trl", "Bear Mtn"), and site designations that make a name one
+  // place ("Gait Barrows NNR", "Bombay Hook NWR", "Sandy Ridge SSSI")
+  'Ln', 'Trl', 'Pk', 'Pt', 'Cr', 'Ck', 'Crk', 'Fk', 'Hwy', 'Rte', 'Lk', 'Res',
+  'NNR', 'LNR', 'NR', 'SSSI', 'NWR', 'WMA', 'SP', 'SNA', 'SNR',
   // German, French, Dutch, Czech, Nordic (Commons captions are often not English)
   'Moor', 'Ried', 'See', 'Weiher', 'Bach', 'Tal', 'Berg', 'Wald', 'Heide', 'Wiese', 'Rain',
 ]
@@ -54,17 +62,17 @@ const FEATURE_BEFORE = [
   'přírodní rezervace', 'PR', 'PP', 'NPR', 'NPP', 'Natura 2000',
 ]
 // Area words that are coarser than a 0.2 degree cell (about 20 x 15 km) almost everywhere.
-const COARSE_WORDS = /\b(?:County|Co\.?|Cnty\.?|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve|University|College|Hospital))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|National Recreation Area|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?)(?![\p{L}\p{N}])/u
+const COARSE_WORDS = /\b(?:County|Co\.?|Cnty\.?|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve|University|College|Hospital))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|National Recreation Area|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|NP|N\.P\.|NF|N\.F\.)(?![\p{L}\p{N}])/u
 
 // Right after a name, these make it a county, a big forest or a range: "Washington Co.", "White Mountain National Forest".
-const COARSE_NEXT = /^[ \t]+(?:County|Co\.?|Cnty\.?|Parish|Shire|National Forest|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|State Forest|Wilderness|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|Mountains|Range)(?![\p{L}\p{N}])(?![ \t]+(?:Area|Park|Preserve|Trail|Trailhead|Road|Rd|Campground|Sanctuary|Lake|Pond|Creek|Station|Fairgrounds|Airport))/u
+const COARSE_NEXT = /^[ \t]+(?:County|Co\.?|Cnty\.?|Parish|Shire|NP|NF|National Forest|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|State Forest|Wilderness|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|Mountains|Range)(?![\p{L}\p{N}])(?![ \t]+(?:Area|Park|Preserve|Trail|Trailhead|Road|Rd|Campground|Sanctuary|Lake|Pond|Creek|Station|Fairgrounds|Airport))/u
 // "suburban Springfield", "near Springfield": words that narrow a city down to part of it
 const NARROW_BEFORE = /(?:\b(?:near|nr\.?|outside(?:\s+of)?|suburban|downtown|uptown|outskirts\s+of|edge\s+of|(?:just\s+|right\s+)?(?:north|south|east|west|N|S|E|W|NE|NW|SE|SW)\s+of))\s+$/i
 const SETTLEMENT = /^(?:city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling|administrative|census|place)$/
 // Botanical family names ("Orchidaceae") head many notes; they are never part of a place name.
 const FAMILY = /^(?:\p{Lu}\p{Ll}+aceae|Compositae|Gramineae|Leguminosae|Cruciferae|Umbelliferae|Labiatae|Palmae|Guttiferae)$/u
 // A dotted word that is not an abbreviation ends a sentence: "SNOWS CUT. NEW HANOVER" is two names, not one.
-const ABBR_WORD = /^(?:St|Mt|Mtn|Ft|Pt|Co|Cnty|Twp|Rd|Hwy|Rte|Nat|Natl|Nat'l|For|Pen|Is|Isl|Cr|Ck|Lk|Res|Spr|Hts|Jct|Jr|Sr|Dr|Mr|Mrs|Ms|Prof|Ave|Blvd|Pk|Pkwy|NE|NW|SE|SW|\p{L})$/iu
+const ABBR_WORD = /^(?:St|Mt|Mtn|Ft|Pt|Co|Cnty|Twp|Rd|Ln|Trl|Fk|Crk|Ck|Pk|Hwy|Rte|Nat|Natl|Nat'l|For|Pen|Is|Isl|Cr|Ck|Lk|Res|Spr|Hts|Jct|Jr|Sr|Dr|Mr|Mrs|Ms|Prof|Ave|Blvd|Pk|Pkwy|NE|NW|SE|SW|\p{L})$/iu
 const MONTH_NEXT = /^,?[ \t]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?(?![\p{L}])/u
 
 /** A run of capitalised words cut at line breaks and sentence ends: offsets of each piece within the phrase. */
@@ -132,6 +140,10 @@ bloom blooms blooming flower flowers flowering plant plants leaf leaves stem roo
 sun rain snow wind frost dew morning evening night afternoon today yesterday spring summer autumn fall winter week month year trip walk hike visit way side edge shore bank view area spot place site home yard field water hill rock stone sand bridge gate fence sign house barn
 along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
 
+// endings that make an English word of a name ("Pines", "Hollowed"), not an inflected name ("Jyrävän", "Kochelsees")
+const INFLECT_NOT = /^(?:s|es|ed|er|ers|ing|ly|ish|ian|ist|ism|ity|ful|y|ys|ey|eys|ie|ies|est|ier)$/
+const CITY_POP = 100000
+
 const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|lookout spur|spur|homeplace|home place|homesite|home site|farm|house|orchard|homestead site|ruins'
 const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Dd]u\s+vieux|[Aa]u\s+vieux|[Dd]e\s+la\s+vieille|[Àà]\s+la\s+vieille|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|four|puits|bergerie|cabane|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra|à\s+chaux))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
 
@@ -178,9 +190,47 @@ const OLD_ANY = /(?<![\p{L}])(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vie
 const OLD_STOP = /^(?:and|or|but|with|where|which|that|who|on|in|at|near|by|from|to|toward|towards|past|off|along|above|below|under|behind|beside|beyond|for|across|is|was|are|were|has|had|have|we|i|it|they|you|then|just|about|still|now|there|here|et|ou|sur|dans|près|vers|avec|y|en|junto|cerca|und|oder|am|im|bei|beim|zum|zur|mit|nach|hinter|über|unter|a|an|the|le|la|les|el|los|las|der|die|das|this|these|those)$/i
 const OLD_NOT_PLACE = /^(?:growth|days?|times?|leaves|leaf|stems?|flowers?|blooms?|plants?|seeds?|seedheads?|fronds?|stalks?|rosettes?|pods?|capsules?|man|woman|men|women|guy|lady|folks|timers?|friends?|ways?|pictures?|photos?|photograph|images?|ones?|one|years?|world|country|field|guides?|books?|literature|records?|names?|nomenclature|taxonomy|populations?|colony|clumps?|specimens?|observations?|posts?|notes?|account|camera|lens|phone|trees?|logs?|wood|bark|cones?|fruits?|berries|nests?|shells?|bones?|dog|cat|horse)$/i
 
-function norm(s: string): string {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
+// Japanese writes the same name with の or ノ, ヶ, ケ or が ("尾瀬ヶ原", "尾瀬ケ原"): one form for each, before anything else.
+// Accents go (NFD, strip), then the text is recomposed (NFC) so kana and Hangul keep one character each.
+const KANA_EQ: Record<string, string> = { 'ケ': 'ヶ', 'ヵ': 'ヶ', 'が': 'ヶ', 'ガ': 'ヶ', 'ノ': 'の', '之': 'の' }
+export function norm(s: string): string {
+  return s.replace(/[ケヵがガノ之]/g, ch => KANA_EQ[ch]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim()
 }
+
+// Scripts written without spaces between words (or, for Korean, with endings glued to names): a name is found as a substring.
+const NOSPACE = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}\p{sc=Tibetan}]/u
+const NOSPACE_G = new RegExp(NOSPACE.source, 'gu')
+const isNoSpace = (s: string) => NOSPACE.test(s)
+
+// Place abbreviations and designations, written either way: "Moss Ln" is "Moss Lane", "Gait Barrows NNR" is "Gait Barrows National
+// Nature Reserve", "Bear Mtn" is "Bear Mountain". Both the caption and the map's names are brought to one short form.
+const ABBR_CANON: Record<string, string> = {
+  lane: 'ln', ln: 'ln', road: 'rd', rd: 'rd', street: 'st', st: 'st', saint: 'st', ste: 'ste', sainte: 'ste', avenue: 'ave', ave: 'ave', av: 'ave',
+  trail: 'trl', trl: 'trl', mountain: 'mt', mount: 'mt', mtn: 'mt', mt: 'mt', mountains: 'mts', mtns: 'mts', mts: 'mts', peak: 'pk', park: 'pk', pk: 'pk', prk: 'pk',
+  creek: 'cr', cr: 'cr', ck: 'cr', crk: 'cr', fork: 'fk', fk: 'fk', point: 'pt', pt: 'pt', pointe: 'pt', highway: 'hwy', hwy: 'hwy', route: 'rte', rte: 'rte', rt: 'rte',
+  drive: 'dr', dr: 'dr', lake: 'lk', lk: 'lk', fort: 'ft', ft: 'ft', junction: 'jct', jct: 'jct', heights: 'hts', hts: 'hts', springs: 'spgs', spgs: 'spgs',
+  spring: 'spg', spg: 'spg', spr: 'spg', boulevard: 'blvd', blvd: 'blvd', parkway: 'pkwy', pkwy: 'pkwy', canyon: 'cyn', cyn: 'cyn', reservoir: 'res', res: 'res',
+  national: 'natl', natl: 'natl', "nat'l": 'natl', campground: 'cg', cg: 'cg', island: 'isl', isl: 'isl', brook: 'brk', brk: 'brk', bridge: 'br', br: 'br',
+}
+const PHRASE_CANON: Array<[string[], string]> = ([
+  [['national', 'nature', 'reserve'], 'nnr'], [['local', 'nature', 'reserve'], 'lnr'], [['nature', 'reserve'], 'nr'], [['state', 'nature', 'reserve'], 'snr'],
+  [['site', 'of', 'special', 'scientific', 'interest'], 'sssi'], [['national', 'wildlife', 'refuge'], 'nwr'], [['wildlife', 'management', 'area'], 'wma'],
+  [['state', 'natural', 'area'], 'sna'], [['state', 'park'], 'sp'], [['national', 'park'], 'np'], [['national', 'forest'], 'nf'], [['state', 'forest'], 'sf'],
+] as Array<[string[], string]>).sort((a, b) => b[0].length - a[0].length)
+interface CTok { c: string; s: number; e: number }
+/** Words of a text in their short form, with their place in the text. Lower-case "nr" is "near", not a nature reserve. */
+function canonTokens(text: string): CTok[] {
+  const raw = [...text.matchAll(/[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu)].map(m => ({ w: m[0], n: norm(m[0]), s: m.index!, e: m.index! + m[0].length }))
+  const out: CTok[] = []
+  for (let i = 0; i < raw.length; i++) {
+    const ph = PHRASE_CANON.find(([ws]) => ws.every((w, k) => raw[i + k]?.n === w && (k === 0 || /^[ \t]+$/.test(text.slice(raw[i + k - 1].e, raw[i + k].s)))))
+    if (ph) { out.push({ c: ph[1], s: raw[i].s, e: raw[i + ph[0].length - 1].e }); i += ph[0].length - 1; continue }
+    const r = raw[i]
+    out.push({ c: r.w === 'nr' ? 'near' : ABBR_CANON[r.n] ?? r.n, s: r.s, e: r.e })
+  }
+  return out
+}
+const canonKey = (s: string) => canonTokens(s).map(t => t.c).join(' ')
 
 function escapeRe(s: string): string { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 
@@ -211,6 +261,32 @@ function isCoarseName(name: string, admin: Admin): boolean {
   return admin.names.some(a => { const x = norm(a); return x.length > 2 && (n === x || n === x.replace(/ county$/, '') || x.startsWith(n + ' ')) })
 }
 
+// Words that show a caption is written in a language the rules were written for (English; and the German, French, Spanish,
+// Italian, Portuguese and Dutch feature and preposition words above). Only words written in lower case count: names say nothing.
+const COVERED_WORDS = new Set(`the a an and or of in on at by to from with near for is was were are be been this that these those it its my our we you he she they there here just about after before over under along above below between into out up down not no very some few many all one two three four five off past around then than also only still when where while which who has have had got saw seen found see looking look found flowering blooming bloom growing first last next nice lovely great day today yesterday morning afternoon evening trail road side edge photo
+der die das und oder im am an auf bei mit von vom zum zur ist sind ein eine einem einen einer nicht nach über unter oberhalb unterhalb kurz dem den des hier sehr auch noch wie bis
+le la les de du des et ou dans sur près au aux un une est sont pour par avec vers sous très aussi entre
+el los las y o en con por para cerca una es son al sobre junto muy también desde hasta
+il lo gli di del della e con per su sul sulla vicino presso tra fra uno è sono molto anche
+os as do da dos das em no na nos nas com por para perto um uma é ao muito também
+het een en op bij met van naar zijn niet ook`.split(/\s+/))
+for (const w of COMMON) COVERED_WORDS.add(w)
+
+export interface Coverage { covered: boolean; why?: 'script' | 'language' }
+/** Whether the word rules can read this caption. A caption mostly in another script (Japanese, Thai, Cyrillic...) or in a language
+ *  with none of the covered languages' small words is not covered: only the map's names were checked in it. */
+export function captionCoverage(text: string, species: string[] = []): Coverage {
+  const letters = [...text.matchAll(/\p{L}/gu)].map(m => m[0])
+  if (!letters.length) return { covered: true }
+  const latin = letters.filter(ch => /\p{sc=Latin}/u.test(ch)).length
+  if (latin * 2 < letters.length) return { covered: false, why: 'script' }
+  const sp = new Set(species.flatMap(s => norm(s).split(/[\s-]+/)))
+  const words = [...text.matchAll(/(?<![\p{L}'’])\p{Ll}[\p{L}'’-]*/gu)].map(m => norm(m[0]).replace(/['’]s$/, '')).filter(w => !sp.has(w))
+  const hits = words.filter(w => COVERED_WORDS.has(w)).length
+  if ((words.length >= 3 && hits === 0) || (words.length >= 10 && hits / words.length < 0.12)) return { covered: false, why: 'language' }
+  return { covered: true }
+}
+
 export interface ScanInput { text: string; lat: number; lon: number; places: Place[]; admin: Admin; species?: string[] }
 
 export function scanCaption(inp: ScanInput): Flag[] {
@@ -231,6 +307,8 @@ export function scanCaption(inp: ScanInput): Flag[] {
     [/\b\d{1,2}[C-HJ-NP-X]\s?[A-HJ-NP-Z]{2}\s?\d{4,5}\s?\d{4,5}\b/g, 'grid-ref', 'an MGRS/UTM grid reference'],
   ]
   coordRes.push([/\b[NS]\s*\d{1,2}\s*°?\s+\d{1,2}\s*['′]\s*\d{1,2}(?:\.\d+)?\s*["″]?\s*,?\s*[EW]\s*\d{1,3}\s*°?\s+\d{1,2}\s*['′]\s*\d{1,2}(?:\.\d+)?\s*["″]?/g, 'coordinates', 'coordinates in degrees, minutes and seconds'])
+  // "51°26'17"N 0°15'54"W", "N 51° 26.283' W 0° 15.900'", "51°26.28′N": degrees with minutes (and seconds), any quote marks
+  coordRes.unshift([/(?:\b[NSEW]\s*)?\d{1,3}\s*[°º˚]\s*\d{1,2}(?:[.,]\d+)?\s*['′’]\s*(?:\d{1,2}(?:[.,]\d+)?\s*(?:["″”]|'')\s*)?[NSEW]?(?:\s*[,;/]?\s*(?:[NSEW]\s*)?\d{1,3}\s*[°º˚]\s*\d{1,2}(?:[.,]\d+)?\s*['′’]\s*(?:\d{1,2}(?:[.,]\d+)?\s*(?:["″”]|'')\s*)?[NSEW]?)?/g, 'coordinates', 'coordinates in degrees and minutes'])
   for (const [re, reason, why] of coordRes) for (const m of text.matchAll(re)) {
     if (m[0].replace(/\D/g, '').length < 5) continue
     const s = m.index!, e = s + m[0].trimEnd().length
@@ -301,7 +379,7 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const cands = places
     .map(p => ({ p, name: p.name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim(), d: distanceKm(lat, lon, p) }))
     // "The Meadow" is as generic as "meadow"
-    .filter(c => c.name.length >= 4 && !GENERIC.has(norm(c.name)) && !GENERIC.has(norm(c.name).replace(/^the /, '')) && !speciesWords.has(norm(c.name)))
+    .filter(c => (isNoSpace(c.name) ? (c.name.match(NOSPACE_G) ?? []).length >= 2 : c.name.length >= 4) && !GENERIC.has(norm(c.name)) && !GENERIC.has(norm(c.name).replace(/^the /, '')) && !speciesWords.has(norm(c.name)))
     // longest name first; of places sharing a name, a settlement (an OpenStreetMap place, or a Wikipedia article about a city the
     // Census lists) explains the flag before any other place, so "Framingham" reads the same whatever mix of sources the square has;
     // after that the nearest one
@@ -321,20 +399,79 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const cityNames = new Set(cands.filter(c => c.p.kind === 'city' || (c.rank === 1 && !osmTowns.has(norm(c.name)))).map(c => norm(c.name))
     .filter(k => !cands.some(c => norm(c.name) === k && c.p.bbox && SETTLEMENT.test(c.p.kind) && areaKm2(c.p) < half))
     .filter(k => { const a = usCityKm2(k, admin, cell.id); return a == null || a >= half / 2 }))
+  // Outside the US there is no Census list: OpenStreetMap's population tag decides (a city of 100,000 or more covers a good part
+  // of the square), and a city whose size nobody gives is flagged as worth a look, not as a certain leak.
+  const usAdmin = admin.names.includes('United States')
+  const unknownCities = new Set<string>()
+  if (!usAdmin) for (const k of [...cityNames]) {
+    const same = cands.filter(c => norm(c.name) === k && c.p.source === 'osm' && SETTLEMENT.test(c.p.kind))
+    const pop = Math.max(0, ...same.map(c => c.p.population ?? 0))
+    if (pop >= CITY_POP) continue
+    if (same.some(c => c.p.bbox)) continue   // a mapped outline as large as half the square was judged above
+    cityNames.delete(k)
+    if (!pop) unknownCities.add(k)
+  }
+  // a Wikipedia article about a city (its coordinates say type:city) that OpenStreetMap does not name in this square
+  if (!usAdmin) for (const c of cands) if (c.p.source === 'wikipedia' && c.p.wtype === 'city' && !osmTowns.has(norm(c.name)) && !cityNames.has(norm(c.name))) unknownCities.add(norm(c.name))
   for (const k of cityNames) coarseNames.add(k)
   // A named place's flag: a settlement is named by its kind (its point is only its centre, so the distance to it is to the centre
   // whether or not its outline is known), any other place by its distance from the photo.
-  const placeFlag = (c: { p: Place; d: number; rank: number }, s: number, end: number): Flag => {
+  const placeFlag = (c: { p: Place; d: number; rank: number; name: string }, s: number, end: number): Flag => {
     const p = c.p
-    const town = c.rank < 2 || SETTLEMENT.test(p.kind)
-    const kind = c.rank === 1 ? 'city' : p.kind
+    const unknownCity = unknownCities.has(norm(c.name))
+    const town = c.rank < 2 || SETTLEMENT.test(p.kind) || unknownCity
+    const kind = c.rank === 1 || unknownCity ? 'city' : p.kind
     const d = town ? km(lat, lon, p.lat, p.lon) : c.d
     const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(kind)
+    if (unknownCity) return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: 'medium',
+      why: 'names a city that may be smaller than the square the public map shows' }
     return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
       why: town ? (kind === 'city' ? 'names a city smaller than the square the public map shows' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` }
   }
   const coarseMulti = [...coarseNames].filter(n => n.includes(' '))
-  const isCoarseKnown = (phrase: string) => { const k = norm(phrase); return coarseNames.has(k) || coarseMulti.some(n => k.endsWith(' ' + n)) }
+  const coarseCanon = new Set([...coarseNames].map(canonKey))
+  const coarseCanonMulti = [...coarseCanon].filter(n => n.includes(' '))
+  const isCoarseKnown = (phrase: string) => {
+    const k = norm(phrase), kc = canonKey(phrase)
+    return coarseNames.has(k) || coarseMulti.some(n => k.endsWith(' ' + n)) || coarseCanon.has(kc) || coarseCanonMulti.some(n => kc.endsWith(' ' + n))
+  }
+  // the caption in short forms, for names written with an abbreviation on one side ("Moss Ln", "Gait Barrows NNR")
+  const ctoks = canonTokens(text)
+  const textShort = ctoks.some(t => t.c !== norm(text.slice(t.s, t.e)))
+  const ctokAt = new Map<string, number[]>()
+  ctoks.forEach((t, i) => ctokAt.set(t.c, [...(ctokAt.get(t.c) ?? []), i]))
+  /** Where a name occurs in the caption: [start, end] in the original text. Names in scripts without spaces are found inside
+   *  longer words; a Latin name also matches with a short ending on its last word ("Jyrävän" for Jyrävä), and in short forms. */
+  const occurrences = (name: string, key: string): Array<[number, number]> => {
+    const out: Array<[number, number]> = []
+    if (isNoSpace(key)) {
+      for (let i = ntext.indexOf(key); i >= 0; i = ntext.indexOf(key, i + key.length)) { const pos = locate(text, name, i); if (pos) out.push(pos) }
+      return out
+    }
+    const lastWord = key.split(' ').pop()!
+    const inflect = [...lastWord].filter(ch => /\p{L}/u.test(ch)).length >= 4
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(\\p{L}{1,3})?(?=$|[^\\p{L}\\p{N}])', 'gu')
+    for (const m of ntext.matchAll(re)) {
+      const pos = locate(text, name, m.index! + m[1].length)
+      if (!pos) continue
+      if (m[3]) {
+        // an ending: only on a name of four letters or more, written in lower case, and not making an ordinary word
+        const suf = text.slice(pos[1], pos[1] + m[3].length)
+        if (!inflect || !/^\p{Ll}+$/u.test(suf) || INFLECT_NOT.test(m[3]) || COMMON.has(lastWord + m[3])) continue
+        pos[1] += m[3].length
+      }
+      out.push(pos)
+    }
+    const ck = canonKey(name).split(' ')
+    if (ck.length >= 2 && (ck.join(' ') !== key || textShort)) {
+      for (const i of ctokAt.get(ck[0]) ?? []) {
+        if (!ck.every((w, k) => ctoks[i + k]?.c === w && (k === 0 || /^[ \t.\-]*$/.test(text.slice(ctoks[i + k - 1].e, ctoks[i + k].s))))) continue
+        const s = ctoks[i].s, e = ctoks[i + ck.length - 1].e
+        if (!out.some(([a, b]) => s < b && e > a)) out.push([s, e])
+      }
+    }
+    return out
+  }
   for (const c of cands) {
     const { name, d } = c
     const key = norm(name)
@@ -342,13 +479,10 @@ export function scanCaption(inp: ScanInput): Flag[] {
     if (d > 25) continue
     const cityOnly = cityNames.has(key) && !cands.some(c => norm(c.name) === key && isCoarsePlace(c.p, cell))
     if ((coarseNames.has(key) && !cityOnly) || isCoarseName(name, admin)) continue
-    const oneWord = !key.includes(' ')
+    const noSpace = isNoSpace(key)
+    const oneWord = !key.includes(' ') && !noSpace
     if (oneWord && COMMON.has(key)) continue
-    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(?=$|[^\\p{L}\\p{N}])', 'gu')
-    for (const m of ntext.matchAll(re)) {
-      // map back to the original text: norm() keeps character count except for decomposed accents and collapsed spaces
-      const pos = locate(text, name, m.index! + m[1].length)
-      if (!pos) continue
+    for (const pos of occurrences(name, key)) {
       let [s, e] = pos
       // norm() collapses white space, so the span can start or end on a line break: the flag covers only the name
       while (s < e && /\s/.test(text[s])) s++
@@ -561,7 +695,7 @@ const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|s
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?<![A-Za-zÀ-ÿ'’])(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
 const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles?|km|kilometres?|kilometers?)|half(?:\s+a)?\s+mile|quarter(?:\s+of\s+a)?\s+mile)|half\s+a\s+mile|(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|a\s+couple(?:\s+of)?|several)\s+(?:miles?|km|kilometres?|kilometers?|minutes?|hours?|yards|metres|meters|feet)|\d+(?:[.,]\d+)?\s*(?:m|km|mi|miles?|yards?|ft|feet|metres?|meters?|minutes?)\.?|(?<![A-Za-zÀ-ÿ'’])(?:(?:north|south|east|west)(?:\s*-?\s*(?:east|west))?(?:ern)?(?:\s+(?:side|end|edge))?|[NSEW]|NE|NW|SE|SW))\s*$/i
 // Prepositions and articles (English, German, French) that cannot end a clause once the place after them is gone.
-const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face|en|cerca|junto|al|del|por|hacia|desde|hasta|entre|tras|detrás|frente|sobre|bajo|pasando|presso|vicino|sopra|sotto|lungo|nel|nella|alla|dal|dalla|perto|ao)$/i
+const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face|en|cerca|junto|al|del|por|hacia|desde|hasta|entre|tras|detrás|frente|sobre|bajo|pasando|presso|vicino|sopra|sotto|lungo|nel|nella|nello|nei|negli|nelle|alla|allo|ai|agli|alle|al|dal|dalla|dallo|dai|dagli|dalle|sul|sulla|sullo|sui|sugli|sulle|della|dello|dei|degli|delle|verso|tra|fra|perto|ao|aos|à|às|na|nas|no|nos|da|das|do|dos|em|pela|pelo|pelas|pelos|junto|sob|até|após|ante|dentro|fuera|cerca|bei|ab|aus|durch|gegen|ohne|um|in|im|ins|vers|chez|parmi|outre|en|dans|entre|sur|sous|depuis|par|pour|avec|del|dello|nach|nahe)$/i
 // "on the ridge where [the Vulcan Lake trail drops]": a relative word left with nothing after it
 const REL = /^(?:where|which|that|when|whereby|wo|où|dove|donde|qui|que|qu'|quel|quelle|che|cui|que|wobei|welche|welcher|welches)$/i
 const ART = /^(?:the|a|an|der|die|das|dem|den|le|la|les|l'|el|los|las|un|una|il|lo|gli)$/i

@@ -209,7 +209,7 @@ describe('judges 11.12: "by the Cherwell, Oxford"', () => {
   const pieces: Place[] = [
     { name: 'River Cherwell', lat: 51.76836, lon: -1.25063, kind: 'river', source: 'osm', bbox: [51.760518, -1.2535738, 51.7762118, -1.2476763] },
     { name: 'River Cherwell', lat: 51.7591, lon: -1.24286, kind: 'river', source: 'osm', bbox: [51.757902, -1.2456584, 51.760307, -1.2400629] },
-    { name: 'Oxford', lat: 51.752, lon: -1.25785, kind: 'city', source: 'osm' },
+    { name: 'Oxford', lat: 51.752, lon: -1.25785, kind: 'city', source: 'osm', population: 162100 },
   ]
   const whole: Place = { name: 'River Cherwell', lat: 51.97528, lon: -1.26446, kind: 'river', source: 'osm', bbox: [51.7417551, -1.3331125, 52.2088076, -1.1957977] }
   const run = (text: string, ps: Place[]) => { const flags = scanCaption({ text, ...at, places: ps, admin }); return { flags: flags.map(f => f.text), clean: rewrite(text, flags, admin) } }
