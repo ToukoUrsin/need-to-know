@@ -231,7 +231,7 @@ function CaptionStep(p: { f: Flow }) {
         <aside class="rewrite">
           <div class="stage-head"><span class="label">{partly ? 'Not fully checked' : 'Post this instead'}</span></div>
           {partly && lookupLate
-            ? <p class="clean warn">A place lookup did not answer in time, so this caption may still name the spot. If you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
+            ? <p class="clean warn">A place lookup did not answer in time, so this caption may still name the spot.{unread ? ' The word rules are also for English only, and this caption is mostly in another language or script.' : ''} If you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
             : partly && unread
             ? <p class="clean warn">Partly checked: the word rules are for English; names from the map were checked{flags.length ? ' (the marked ones)' : ', and none is in it'}. Other words may still name the spot, so if you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
             : <p class="clean">{busy ? '…' : flags.length ? clean : f.caption.trim() || 'No caption.'}</p>}
