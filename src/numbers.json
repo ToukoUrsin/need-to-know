@@ -131,18 +131,18 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "05e9595cfe",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged.",
+    "captionSha1": "2488147acc",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged. f1d2893 (captionSha1 2488147acc): a town right after a site is its own chip and the two go in one cut (the Cherwell and Oxford are now two flags, one of them a name the rater did not mark), building words (Cabin, Mill, Church, Lodge) after a name, names no map has are a soft warning that is not counted: 21 photos still lead to the spot, recall 73.6%, precision 57.0%, 15 of 77.",
     "leakAfterNtk": 21,
     "recall": 73.6,
     "recallCI": [
       64.3,
       82.2
     ],
-    "precision": 57.9,
+    "precision": 57,
     "precisionCI": [
       48,
-      68.9
+      66.7
     ],
     "harmlessFlagged": "15/77"
   },
@@ -164,8 +164,8 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "1190f0f",
-      "captionSha1": "05e9595cfe",
+      "commit": "f1d2893",
+      "captionSha1": "2488147acc",
       "caught": 139,
       "missed": 18,
       "falseFlags": 19,
@@ -189,7 +189,7 @@
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77)"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77); f1d2893 (captionSha1 2488147acc): a town after a site is its own chip, building words after a name, names no map has are a soft warning: same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -282,6 +282,24 @@
       "onlyRater2": 0,
       "ruleFile": "eval/wild/rater.md",
       "date": "2026-12-08"
+    },
+    "unmapped": {
+      "what": "Names the checker does not flag but a reader might still use: runs of capitalised words, and names after past, near, by, at, behind, below, above, beyond or beside, that no map or rule knows. The share page lists them as \"Not on our maps: check this yourself\" and leaves them out of the rewrite until the user says \"Not a place\"; they are not flags and are not counted in recall or precision.",
+      "commit": "f1d2893",
+      "captionSha1": "2488147acc",
+      "script": "eval/private/hint-rate.ts (on the private wild labels)",
+      "cleanNotes": 424,
+      "cleanNotesWithWarning": 9,
+      "cleanNotesWithWarningPct": 2.1,
+      "missedLeaks": 18,
+      "missedLeaksWithWarning": 8,
+      "ifCountedAsFlags": {
+        "caught": 147,
+        "falseFlags": 28,
+        "recallPct": 93.6,
+        "precisionPct": 84
+      },
+      "why": "Counted as flags they would lift recall from 88.5% to 93.6% and drop precision from 88.0% to 84.0%, more than the 2-point budget, so they stay a soft warning."
     }
   },
   "filmCell": {
@@ -767,7 +785,15 @@
         "withRls": "409 WRITE_CONFLICT",
         "withoutRls": "leaked"
       }
-    ]
+    ],
+    "rerun": {
+      "commit": "f1d2893",
+      "backend": "preview",
+      "at": "2026-12-11T10:01:07.436Z",
+      "checks": 70,
+      "passed": 70,
+      "leaked": 0
+    }
   },
   "checkCap": {
     "what": "the share flow on the preview, a fresh browser per place, seconds from entering the location until every place lookup had answered or been stopped",
@@ -850,8 +876,9 @@
   "postedSpeed": {
     "what": "The /posted account check on the preview, stranger view, the page's own \"Checked in N s\", two runs per account, one fresh headless Chromium page per run, from a Fly machine in Amsterdam",
     "url": "https://preview-rgpj--need-to-know.amplify.app/posted",
-    "commit": "5d1fb55",
-    "at": "2026-12-11T08:09:56.970Z",
+    "commit": "9774306",
+    "deployedAt": "2026-12-11T10:00Z",
+    "at": "2026-12-11T10:12:01.146Z",
     "capS": 20,
     "script": "scripts/speed-run.mjs",
     "runs": [
@@ -861,8 +888,8 @@
         "squaresOutsideUS": 1,
         "notes": 40,
         "seconds": [
-          14.1,
-          12.5
+          8.7,
+          12.6
         ],
         "failedSquares": [
           1,
@@ -875,8 +902,8 @@
         "squaresOutsideUS": 5,
         "notes": 40,
         "seconds": [
-          15.5,
-          13.7
+          15.4,
+          13.8
         ],
         "failedSquares": [
           5,
@@ -884,13 +911,12 @@
         ]
       },
       {
-        "account": "random active US account 1",
-        "squares": 13,
-        "squaresOutsideUS": 0,
-        "notes": 34,
+        "account": "a judge-picked account, 12 squares (a judge saw \"Checking…\" with 5 of 12 squares at 16 s)",
+        "squares": 12,
+        "notes": 40,
         "seconds": [
-          9.4,
-          7.6
+          11.4,
+          7.8
         ],
         "failedSquares": [
           0,
@@ -898,13 +924,12 @@
         ]
       },
       {
-        "account": "random active US account 2",
-        "squares": 1,
-        "squaresOutsideUS": 0,
-        "notes": 1,
+        "account": "a judge-picked account, 19 squares (a judge saw 17 of 19 squares at 10 s)",
+        "squares": 19,
+        "notes": 40,
         "seconds": [
-          2.3,
-          1.8
+          8.5,
+          6.3
         ],
         "failedSquares": [
           0,
@@ -912,19 +937,88 @@
         ]
       }
     ],
-    "randomPick": "two observers drawn (seed 20261211) from the users of the 200 newest research-grade hidden-location plant observations with notes in the US created since 2026-11-01; names withheld",
-    "failedNote": "every failed square is outside the US (one in Japan for kueda, five for loarie): those wait on the public Overpass servers, which answered 502, 504, 429 or refused during the run. Every US square read its stored names.",
-    "before": {
-      "commit": "a9af278",
-      "note": "US squares first, then the rest, six at a time",
-      "kuedaS": [
-        20,
-        17.7
+    "rangeS": [
+      6.3,
+      15.4
+    ],
+    "medianS": 11.4,
+    "failedNote": "every failed square is outside the US (one in Japan for kueda, five for loarie): those wait on the public Overpass and Wikipedia servers, which answered 504 or refused during the run (maps.mail.ru 504). Every US square read its stored names.",
+    "speedUp": "The caption check of each note runs on the main thread; f1d2893 precomputes each name's normal form and skips names whose first word is not in the note, so a 6,192-name square takes 0.34 s per note instead of 3.7 s.",
+    "measuredBy": "the page's own \"Checked in N s\", headless Chromium on the box (Helsinki), two runs per account; the account names of the judge-picked accounts are kept out of the repo",
+    "earlier": {
+      "commit": "5d1fb55",
+      "at": "2026-12-11T08:09:56.970Z",
+      "runs": [
+        {
+          "account": "kueda",
+          "squares": 17,
+          "squaresOutsideUS": 1,
+          "notes": 40,
+          "seconds": [
+            14.1,
+            12.5
+          ],
+          "failedSquares": [
+            1,
+            1
+          ]
+        },
+        {
+          "account": "loarie",
+          "squares": 14,
+          "squaresOutsideUS": 5,
+          "notes": 40,
+          "seconds": [
+            15.5,
+            13.7
+          ],
+          "failedSquares": [
+            5,
+            5
+          ]
+        },
+        {
+          "account": "random active US account 1",
+          "squares": 13,
+          "squaresOutsideUS": 0,
+          "notes": 34,
+          "seconds": [
+            9.4,
+            7.6
+          ],
+          "failedSquares": [
+            0,
+            0
+          ]
+        },
+        {
+          "account": "random active US account 2",
+          "squares": 1,
+          "squaresOutsideUS": 0,
+          "notes": 1,
+          "seconds": [
+            2.3,
+            1.8
+          ],
+          "failedSquares": [
+            0,
+            0
+          ]
+        }
       ],
-      "loarieS": [
-        18.7,
-        17.4
-      ]
+      "randomPick": "two observers drawn (seed 20261211) from the users of the 200 newest research-grade hidden-location plant observations with notes in the US created since 2026-11-01; names withheld",
+      "before": {
+        "commit": "a9af278",
+        "note": "US squares first, then the rest, six at a time",
+        "kuedaS": [
+          20,
+          17.7
+        ],
+        "loarieS": [
+          18.7,
+          17.4
+        ]
+      }
     }
   },
   "searchAttack": {
@@ -1163,5 +1257,311 @@
         ]
       }
     }
+  },
+  "demoSandbox": {
+    "what": "Try sharing as a demo: a throwaway account (ntk-sandbox-<uuid>@example.com, random password, no e-mail sent); everything it saves lives at most 24 h",
+    "migrations": [
+      "migrations/20261211140000_demo_sandbox.sql",
+      "migrations/20261211150000_invites_hide_with_expired_find.sql"
+    ],
+    "how": "a trigger sets expires_at = now() + 24 h on the find; its point and viewers carry the same expiry and its invites never outlive it; RESTRICTIVE policies hide expired rows from everyone; beat() deletes them (no pg_cron); a demo guest opens only demo invites; demo accounts add no names, keep no account checks, save at most 3 finds; the auth rows of old demo accounts stay (the app role cannot delete from auth) and hold nothing",
+    "script": "scripts/sandbox-checks.ts",
+    "commit": "3ed638e",
+    "at": "2026-12-11T10:04:09.605Z",
+    "checks": 19,
+    "passed": 19,
+    "firstRun": "the first run (f1d2893) failed one check: the owner still listed the invites of an expired demo find, because the policy looked the find up through the owner's own (already filtered) view; fixed in 3ed638e",
+    "rows": [
+      {
+        "who": "demo owner",
+        "what": "save a find; it gets expires_at within 24 h",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "save the exact point; it expires with the find",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "make an invite link; it expires no later than the find",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "real owner",
+        "what": "save a find; it gets no expiry",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "open the demo invite",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "read the exact point after opening it",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "the guest's viewer row expires with the find",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "open an invite to a real find",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "keep an account check",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "add names to the shared names cache",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "remove the expiry from its find",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "save a 4th find",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "read its find after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "read the point after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "read the point after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "signed out",
+        "what": "read the public half after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "list its invite links after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "another demo guest",
+        "what": "open the unused invite after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "beat()",
+        "what": "delete the expired find, point, invites and viewers",
+        "expect": "allowed",
+        "pass": true
+      }
+    ],
+    "endToEnd": {
+      "what": "on the preview in Chromium: share the sample as a demo, open the invite in a second browser (390 px) with \"Open as a demo guest\", look at the find signed out",
+      "commit": "fb9c599",
+      "steps": 4,
+      "passed": 4,
+      "seconds": 20.4
+    }
+  },
+  "coldLoad": {
+    "what": "cold load of the preview in headless Chromium on the box (fast network, empty cache, one fresh context per run); medians; networkIdle = until no request for 500 ms, so it includes the map tiles and the heartbeat",
+    "script": "eval/private/a11y-load.mjs (copied in the write-up)",
+    "before": {
+      "commit": "5f07dc8",
+      "at": "2026-12-11T09:41:56.695Z",
+      "pages": {
+        "desktop /": {
+          "runs": 3,
+          "networkIdleMs": 1742,
+          "fcpMs": 240,
+          "transferKB": 926
+        },
+        "mobile /": {
+          "runs": 3,
+          "networkIdleMs": 1488,
+          "fcpMs": 304,
+          "transferKB": 926
+        },
+        "desktop /share": {
+          "runs": 3,
+          "networkIdleMs": 1827,
+          "fcpMs": 572,
+          "transferKB": 609
+        },
+        "mobile /share": {
+          "runs": 3,
+          "networkIdleMs": 1635,
+          "fcpMs": 512,
+          "transferKB": 609
+        },
+        "desktop /p/<sample>": {
+          "runs": 3,
+          "networkIdleMs": 2221,
+          "fcpMs": 516,
+          "transferKB": 571
+        },
+        "mobile /p/<sample>": {
+          "runs": 3,
+          "networkIdleMs": 2327,
+          "fcpMs": 504,
+          "transferKB": 571
+        }
+      },
+      "entryJsKB": 464
+    },
+    "after": {
+      "commit": "9774306",
+      "at": "2026-12-11T10:21:09.945Z",
+      "pages": {
+        "desktop /": {
+          "runs": 5,
+          "networkIdleMs": 1751,
+          "fcpMs": 308,
+          "transferKB": 410
+        },
+        "mobile /": {
+          "runs": 5,
+          "networkIdleMs": 1166,
+          "fcpMs": 336,
+          "transferKB": 410
+        },
+        "desktop /share": {
+          "runs": 5,
+          "networkIdleMs": 1551,
+          "fcpMs": 536,
+          "transferKB": 596
+        },
+        "mobile /share": {
+          "runs": 5,
+          "networkIdleMs": 1362,
+          "fcpMs": 484,
+          "transferKB": 596
+        },
+        "desktop /p/<sample>": {
+          "runs": 5,
+          "networkIdleMs": 2254,
+          "fcpMs": 500,
+          "transferKB": 327
+        },
+        "mobile /p/<sample>": {
+          "runs": 5,
+          "networkIdleMs": 2187,
+          "fcpMs": 472,
+          "transferKB": 327
+        }
+      },
+      "entryJsKB": 61
+    },
+    "changes": "routes, the database client and sign-in load on demand (entry JS 464 KB -> 61 KB raw); a 65 KB hero image instead of the 324 KB sample photo; preconnect to the tile server",
+    "notCut": "Amplify Gen3 hosting has no custom headers (not in amplify.jsonc, the CLI or the API model), so hashed assets keep max-age=3 in browsers (s-maxage one year at the CDN) and are served without gzip or brotli"
+  },
+  "a11y": {
+    "what": "axe-core 4.10.2 on 8 pages x desktop and 390 px, after the page drew its h1",
+    "script": "eval/private/a11y-load.mjs",
+    "before": {
+      "commit": "5f07dc8",
+      "pageViewsWithViolations": 15,
+      "violations": {
+        "desktop /": [
+          "color-contrast (1)",
+          "nested-interactive (2)"
+        ],
+        "desktop /share": [
+          "color-contrast (3)"
+        ],
+        "desktop /posted": [
+          "color-contrast (1)",
+          "landmark-complementary-is-top-level (1)"
+        ],
+        "desktop /evidence": [
+          "page-has-heading-one (1)"
+        ],
+        "desktop /signin": [
+          "page-has-heading-one (1)"
+        ],
+        "desktop /p/<sample>": [
+          "nested-interactive (1)"
+        ],
+        "desktop /i/not-a-real-token": [
+          "page-has-heading-one (1)"
+        ],
+        "desktop /nope": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /": [
+          "color-contrast (1)",
+          "nested-interactive (2)"
+        ],
+        "mobile /posted": [
+          "color-contrast (1)",
+          "landmark-complementary-is-top-level (1)"
+        ],
+        "mobile /evidence": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /signin": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /p/<sample>": [
+          "nested-interactive (1)"
+        ],
+        "mobile /i/not-a-real-token": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /nope": [
+          "page-has-heading-one (1)"
+        ]
+      }
+    },
+    "after": {
+      "commit": "9774306",
+      "pageViews": 16,
+      "pageViewsWithViolations": 0
+    },
+    "menu390": {
+      "before": [
+        "Share a find",
+        "Sign in"
+      ],
+      "after": [
+        "Share a find",
+        "Already posted?",
+        "Evidence",
+        "Sign in"
+      ]
+    },
+    "unnamedButtons": "the find page held a closed \"Invited? Sign in\" box whose hidden form buttons read as nameless; the form now renders only when the box is opened"
   }
 }
