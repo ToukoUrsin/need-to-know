@@ -152,7 +152,7 @@ export function Posted() {
     setCells([0, byCell.size])
     let done = 0
     // Two lanes at once: US squares (their names are stored with the app, so they answer in a second or two), eight at a time,
-    // and the rest, which wait on the volunteer servers for up to 10 s each, four at a time from the start, so their wait
+    // and the rest, which wait on the volunteer servers for up to 10 s each, six at a time from the start, so their wait
     // overlaps the stored reads instead of coming after them. Nominatim still gets one request a second (net.ts)
     const usStored = (c: Obs['cell']) => (c.centerLat > 24.3 && c.centerLat < 49.5 && c.centerLon > -125 && c.centerLon < -66.8) || (c.centerLat > 18.8 && c.centerLat < 22.4 && c.centerLon > -160.4 && c.centerLon < -154.7)
     const groups = [...byCell.values()]
@@ -167,7 +167,7 @@ export function Posted() {
       }
     const left = await Promise.all([
       scanByCell(groups.filter(l => usStored(l[0].cell)), look, onGroup, deadline, { minMs: MIN_SQUARE_MS, width: 8 }),
-      scanByCell(groups.filter(l => !usStored(l[0].cell)), look, onGroup, deadline, { minMs: MIN_SQUARE_MS, width: 4 }),
+      scanByCell(groups.filter(l => !usStored(l[0].cell)), look, onGroup, deadline, { minMs: MIN_SQUARE_MS, width: 6 }),
     ])
     return left[0] + left[1]
   }
