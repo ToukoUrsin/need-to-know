@@ -2,11 +2,12 @@
 // A stranger sees one overall count for an account and nothing else: no breakdown, no per-step counts, no paging. The words, the rewrite and the list of posts are shown only after the account holder proves the
 // account is theirs, because a list of posts that name the spot of a hidden plant is exactly what a digger wants.
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { rewrite, scanCaption, type Flag } from '../core/caption'
+import { captionCoverage, rewrite, scanCaption, type Flag } from '../core/caption'
 import type { Gazetteer } from '../core/gazetteer'
 import { lookupCell } from '../check'
 import { editUrl, getObservation, getUser, hiddenWithNotes, parseTarget, viewUrl, type InatUser, type Obs } from '../inat'
 import { cellOf } from '../core/geo'
+import { scanByCell } from '../core/accountScan'
 import { backend } from '../backend'
 import { useSession } from '../session'
 import { SAMPLES, sampleGazetteer } from '../samples'
@@ -14,7 +15,12 @@ import { SignIn } from '../ui/SignIn'
 import N from '../numbers.json'
 import * as I from '../ui/icons'
 
-interface Row { obs: Obs; flags: Flag[]; clean: string; failed: boolean }
+interface Row { obs: Obs; flags: Flag[]; clean: string; failed: boolean; unread: boolean }
+
+/** The whole account check stops here, whatever the servers do: what was read by then is the answer, marked "Partly checked". */
+export const ACCOUNT_CAP_MS = 20000
+// a square is started only with this much time left; a square's own lookups stop at 10 s or at the cap, whichever comes first
+const MIN_SQUARE_MS = 1500
 type Phase = 'idle' | 'user' | 'notes' | 'places' | 'done' | 'error'
 
 const KIND_GROUP: [RegExp, string][] = [
@@ -69,6 +75,7 @@ export function Posted() {
   const [askSignIn, setAskSignIn] = useState(false)
   const [saved, setSaved] = useState('')
   const [note, setNote] = useState('')
+  const [cut, setCut] = useState(0)
   const run = useRef(0)
 
   useEffect(() => {
@@ -81,18 +88,18 @@ export function Posted() {
     if (target && 'login' in target && !/^\d+$/.test(target.login)) history.replaceState(null, '', '/posted?u=' + encodeURIComponent(target.login))
     if (!target) { setErr('Write an iNaturalist username, or paste a link to a profile or an observation.'); return }
     const me = ++run.current
-    setErr(''); setNote(''); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setRead(0); setNext(null); setCells([0, 0])
-    const t0 = performance.now()
+    setErr(''); setNote(''); setCut(0); setDemo(false); setRows([]); setVerified(false); setProofMsg(''); setSaved(''); setWho(null); setHidden(0); setRead(0); setNext(null); setCells([0, 0])
+    const t0 = performance.now(), deadline = Date.now() + ACCOUNT_CAP_MS
     try {
       setPhase('user')
       let login = 'login' in target ? target.login : ''
       // an observation link stands for its observer: the whole account is checked, as with a username
       if ('obs' in target) {
-        const o = await getObservation(target.obs)
+        const o = await getObservation(target.obs, deadline)
         login = o.login
         if (!o.obs) setNote('That observation shows its location openly, so it has nothing hidden to give away. Checking the rest of ' + o.login + '\'s account instead.')
       }
-      const u = await getUser(login)
+      const u = await getUser(login, false, deadline)
       if (me !== run.current) return
       setWho(u)
       history.replaceState(null, '', '/posted?u=' + encodeURIComponent(u.login))
@@ -103,12 +110,14 @@ export function Posted() {
       }
       setPhase('notes')
       let obs: Obs[]
-      { const h = await hiddenWithNotes(u.id, 40, (s, total) => { setHidden(total); setRead(s) }); obs = h.obs; setHidden(h.hidden); setRead(h.read); setNext(h.next) }
+      { const h = await hiddenWithNotes(u.id, 40, (s, total) => { setHidden(total); setRead(s) }, undefined, deadline); obs = h.obs; setHidden(h.hidden); setRead(h.read); setNext(h.next) }
       if (me !== run.current) return
       setTodo(obs.length)
       // a square that takes longer than 10 s (only squares outside the stored US set ever do) counts as failed, and the page
       // says so, instead of holding the whole check
-      await scanAll(obs, me, c => lookupCell(c, () => {}, undefined, 10000))
+      const left = await scanAll(obs, me, (c, ms) => lookupCell(c, () => {}, undefined, ms), deadline)
+      if (me !== run.current) return
+      setCut(left)
       setMs(performance.now() - t0)
       setPhase('done')
     } catch (e) {
@@ -123,19 +132,21 @@ export function Posted() {
   // the next 40 notes, older than the ones already checked; the rows add to the same tally
   async function checkMore() {
     if (!who || next == null || demo || !verified) return
-    const me = run.current, t0 = performance.now(), base = read
-    setPhase('notes')
+    const me = run.current, t0 = performance.now(), base = read, deadline = Date.now() + ACCOUNT_CAP_MS
+    setPhase('notes'); setCut(0)
     try {
-      const h = await hiddenWithNotes(who.id, 40, s => setRead(base + s), next)
+      const h = await hiddenWithNotes(who.id, 40, s => setRead(base + s), next, deadline)
       if (me !== run.current) return
       setRead(base + h.read); setNext(h.next); setTodo(t => t + h.obs.length)
       setPhase('places')
-      await scanAll(h.obs, me, c => lookupCell(c, () => {}, undefined, 10000))
-      setMs(performance.now() - t0); setPhase('done')
+      const left = await scanAll(h.obs, me, (c, ms) => lookupCell(c, () => {}, undefined, ms), deadline)
+      if (me !== run.current) return
+      setCut(left); setMs(performance.now() - t0); setPhase('done')
     } catch { if (me === run.current) { setErr('iNaturalist did not answer, so the older notes were not checked. Try again in a minute.'); setPhase('done') } }
   }
 
-  async function scanAll(obs: Obs[], me: number, look: (c: Obs['cell']) => Promise<Gazetteer>) {
+  /** Checks the notes square by square until the deadline; returns how many notes were left unread when it came. */
+  async function scanAll(obs: Obs[], me: number, look: (c: Obs['cell'], ms: number) => Promise<Gazetteer>, deadline = Infinity): Promise<number> {
     const byCell = new Map<string, Obs[]>()
     for (const o of obs) byCell.set(o.cell.id, [...(byCell.get(o.cell.id) ?? []), o])
     setCells([0, byCell.size])
@@ -144,17 +155,15 @@ export function Posted() {
     // volunteer servers. Six squares at a time; Nominatim still gets one request a second (net.ts)
     const usStored = (c: Obs['cell']) => (c.centerLat > 24.3 && c.centerLat < 49.5 && c.centerLon > -125 && c.centerLon < -66.8) || (c.centerLat > 18.8 && c.centerLat < 22.4 && c.centerLon > -160.4 && c.centerLon < -154.7)
     const queue = [...byCell.values()].sort((a, b) => Number(usStored(b[0].cell)) - Number(usStored(a[0].cell)))
-    await Promise.all(Array.from({ length: Math.min(6, queue.length) }, async () => {
-      for (let list = queue.shift(); list; list = queue.shift()) {
-        const g = await look(list[0].cell)
-        if (me !== run.current) return
+    return scanByCell(queue, look, (list, g) => {
+        if (me !== run.current) return false
         const add = list.map(o => {
-          const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species: [o.species, o.common].filter(Boolean) as string[] })
-          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin, o.cell.id), failed: g.errors.length > 0 }
+          const species = [o.species, o.common].filter(Boolean) as string[]
+          const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species })
+          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin, o.cell.id), failed: g.errors.length > 0, unread: !flags.length && !captionCoverage(o.notes, species).covered }
         })
         setRows(r => [...r, ...add]); setCells([++done, byCell.size])
-      }
-    }))
+      }, deadline, { minMs: MIN_SQUARE_MS })
   }
 
   async function tryDemo() {
@@ -197,6 +206,9 @@ export function Posted() {
   const w = (N as any).wild
   const busy = phase === 'user' || phase === 'notes' || phase === 'places'
   const failedCells = rows.some(r => r.failed)
+  const unreadRows = rows.filter(r => r.unread && !r.failed).length
+  const partlyAny = failedCells || cut > 0 || unreadRows > 0
+  const readInTime = phase === 'done' && cut > 0 ? <>read <span class="num">{rows.length}</span> {rows.length === 1 ? 'note' : 'notes'} in the time. </> : null
   const failedSquares = new Set(rows.filter(r => r.failed).map(r => r.obs.cell.id)).size
   // the account holder (or the made-up demo account) sees the details; anyone else gets one overall count
   const full = verified || demo
@@ -229,13 +241,13 @@ export function Posted() {
             </div>
           )}
 
-          {rows.length > 0 && (
+          {(rows.length > 0 || (phase === 'done' && cut > 0)) && (
             <div class="tally" aria-live="polite">
-              {full ? <p class="big">{phase === 'done' && failedCells ? <b class="warn-word">Partly checked: </b> : null}<span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows{phase === 'done' && failedCells ? <>, but place names could not be looked up for <span class="num">{failedSquares}</span> {failedSquares === 1 ? 'square' : 'squares'}, so notes there are unchecked, not safe.</> : '.'}</p>
-                : <p class="big">{phase === 'done' && failedCells ? <b class="warn-word">Partly checked: </b> : null}{phase === 'done' ? <><span class="num">{leaking.length}</span> {leaking.length === 1 ? 'note names' : 'notes name'} a place smaller than the public square.</> : 'Checking…'}</p>}
+              {full ? <p class="big">{phase === 'done' && partlyAny ? <b class="warn-word">Partly checked: </b> : null}{readInTime}<span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows{phase === 'done' && failedCells ? <>, but place names could not be looked up for <span class="num">{failedSquares}</span> {failedSquares === 1 ? 'square' : 'squares'}, so notes there are unchecked, not safe.</> : '.'}</p>
+                : <p class="big">{phase === 'done' && partlyAny ? <b class="warn-word">Partly checked: </b> : null}{readInTime}{phase === 'done' ? <><span class="num">{leaking.length}</span> {leaking.length === 1 ? 'note names' : 'notes name'} a place smaller than the public square.</> : 'Checking…'}</p>}
               {kinds.length > 0 && (verified || demo) && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
               {!full && phase === 'done' && <p class="fine">That is the one number shown to anyone. Which posts, which words and how to fix them are shown only to the account holder, after the profile code below.</p>}
-              <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed or did not answer within 10 s for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
+              <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed or did not answer within 10 s for some squares, so those notes count as unchecked. ' : ''}{phase === 'done' && cut ? `The check stops at ${ACCOUNT_CAP_MS / 1000} s; ${cut} ${cut === 1 ? 'note was' : 'notes were'} not read in that time, so ${cut === 1 ? 'it counts' : 'they count'} as unchecked. ` : ''}{unreadRows ? `${unreadRows} ${unreadRows === 1 ? 'note is' : 'notes are'} not in English: the word rules are for English, so only names from the map were checked in ${unreadRows === 1 ? 'it' : 'them'}. ` : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
               {phase === 'done' && !demo && verified && next != null && <div class="row-btns"><button class="btn ghost" onClick={checkMore}>Check the next 40 notes</button><span class="hint">{(hidden - read).toLocaleString('en-US')} older hidden observations not read yet</span></div>}
             </div>
           )}
@@ -264,11 +276,11 @@ export function Posted() {
               {askSignIn && !user && <div style={{ marginTop: '0.8rem' }}><SignIn why="The list of posts to fix is saved where only you can read it." onDone={() => { setAskSignIn(false); save(true) }} /></div>}
             </div>
           )}
-          {phase === 'done' && rows.length === 0 && <p class="fine" role="status">{hidden ? 'None of the hidden observations on this account carry notes, so there is nothing a note could give away.' : 'This account has no observations with a hidden location, so there is nothing to check.'}</p>}
-          {phase === 'done' && leaking.length === 0 && rows.length > 0 && (failedCells
-            ? <div class="verdict hot"><b>Not fully checked</b>A place lookup failed for some squares, so names there may be missed. Check again in a few minutes; answers that did arrive are kept.</div>
+          {phase === 'done' && rows.length === 0 && !cut && <p class="fine" role="status">{hidden ? 'None of the hidden observations on this account carry notes, so there is nothing a note could give away.' : 'This account has no observations with a hidden location, so there is nothing to check.'}</p>}
+          {phase === 'done' && leaking.length === 0 && (rows.length > 0 || cut > 0) && (partlyAny
+            ? <div class="verdict hot"><b>Not fully checked</b>{cut ? 'Not every note was read in the time, ' : unreadRows && !failedCells ? 'Some notes are not in English, ' : 'A place lookup failed for some squares, '}so names there may be missed. Check again in a few minutes; answers that did arrive are kept.</div>
             : <div class="verdict"><b>Nothing found</b>None of these notes names a place smaller than the public square.</div>)}
-          {phase === 'done' && failedCells && <button type="button" class="btn ghost" onClick={() => check(q)}>Check again</button>}
+          {phase === 'done' && (failedCells || cut > 0) && <button type="button" class="btn ghost" onClick={() => check(q)}>Check again</button>}
           <div class="fine">The notes and the public point come from iNaturalist's public API. The place lookups carry only the 0.2° square, the same one the public map already shows.</div>
         </aside>
       </section>
