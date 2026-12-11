@@ -133,8 +133,9 @@ function useCheck(f: Flow) {
   const unread = !empty && !coverage.covered
   // an empty caption has nothing to check, whatever the lookups did
   const partly = !empty && (lookupLate || unread)
-  // an unfinished check never publishes words: the caption then lives only with the exact point
-  const publicCaption = partly ? '' : flags.length ? clean : f.caption.trim()
+  // an unfinished check never publishes words: the caption then lives only with the exact point. That includes a check still
+  // running (after a reload the draft comes back before its place names do)
+  const publicCaption = partly || busy ? '' : flags.length ? clean : f.caption.trim()
   return { flags, clean, busy, partly, lookupLate, unread, publicCaption }
 }
 
@@ -300,7 +301,7 @@ function CaptionStep(p: { f: Flow }) {
 // ---------- 3. who sees what ----------
 function PeopleStep(p: { f: Flow }) {
   const { f } = p
-  const { publicCaption, flags } = useCheck(f)
+  const { publicCaption, flags, busy } = useCheck(f)
   const cell = f.point ? cellOf(f.point.lat, f.point.lon) : null
   const original = f.original ?? f.caption
   if (!cell || !f.photo || !f.taxon) return null
@@ -312,7 +313,7 @@ function PeopleStep(p: { f: Flow }) {
           <h2 class="aud-h">Everyone sees</h2>
           <img class="shot" src={f.photo.url} alt="" />
           <p class="aud-sp"><b>{f.taxon.commonName ?? f.taxon.name}</b> <i>{f.taxon.name}</i></p>
-          <p class="aud-cap">{publicCaption || <span class="quiet">No caption.</span>}</p>
+          <p class="aud-cap">{publicCaption || <span class="quiet">{busy && f.caption.trim() ? 'Checking the caption…' : 'No caption.'}</span>}</p>
           <TileMap cell={cell} />
           <p class="hint">Only this 0.2° square, about {cellKm(cell)}.</p>
         </article>
@@ -325,7 +326,7 @@ function PeopleStep(p: { f: Flow }) {
         </article>
       </div>
       {flags.length > 0 && publicCaption && original !== publicCaption && <p class="hint">The public caption is the rewrite from the last step.</p>}
-      <Nav back="caption" next={() => go('/share?step=share')} label="Next: share" />
+      <Nav back="caption" next={busy ? null : () => go('/share?step=share')} label="Next: share" why={busy ? 'Waiting for the place names.' : ''} />
     </div>
   )
 }
@@ -339,13 +340,13 @@ export function cellKm(c: Cell): string {
 function ShareStep(p: { f: Flow }) {
   const { f } = p
   const { user, ready } = useSession()
-  const { publicCaption, partly } = useCheck(f)
+  const { publicCaption, partly, busy } = useCheck(f)
   const [err, setErr] = useState(''); const [saving, setSaving] = useState(false)
   const inFlight = useRef(false)
   const isDemo = !!user?.email && [DEMO.stranger.email, DEMO.friend.email].includes(user.email.toLowerCase())
   async function create() {
     // one find per press, however often it is pressed
-    if (inFlight.current || flow.created || !f.photo || !f.point || !f.taxon) return
+    if (inFlight.current || busy || flow.created || !f.photo || !f.point || !f.taxon) return
     inFlight.current = true; setSaving(true); setErr('')
     let id = ''
     try {
@@ -387,7 +388,7 @@ function ShareStep(p: { f: Flow }) {
         <div class="share-go">
           <p>{partly ? 'The public page shows the photo, the species and the square, with no caption (the check did not finish).' : 'The public page shows the photo, the species, the clean caption and the square.'} The point and your original caption stay in a separate record only you and invited people can read.</p>
           {isDemo && <p class="err">You are signed in as a shared demo account. It can look, not save: sign out and create your own account.</p>}
-          <button class="btn primary" disabled={saving || isDemo} onClick={create}><I.Lock />{saving ? 'Creating the find…' : 'Create the find'}</button>
+          <button class="btn primary" disabled={saving || isDemo || busy} onClick={create}><I.Lock />{saving ? 'Creating the find…' : busy ? 'Checking the caption…' : 'Create the find'}</button>
           {err && <p class="err" role="alert">{err}</p>}
         </div>
       )}
