@@ -223,7 +223,7 @@ export function Posted() {
     <>
       <section class="wrap lede">
         <h1>Already posted? <span class="quiet">Your old notes may still say where the plant is.</span></h1>
-        <p>iNaturalist hides the exact spot of plants that poachers want, but the notes are published as written.{w ? <> In a random sample of {w.checked} notes on hidden plants in the United States, <b>{w.leaks} ({w.leakPct}%)</b> named a trail, a pond, a preserve or a town inside the hidden square.</> : null} Check your own.</p>
+        <p>iNaturalist hides the exact spot of plants that poachers want, but the notes are published as written.{w ? <> In a random sample of {w.checked} notes on hidden plants in the United States, <b>{w.leaks} ({w.leakPct}%)</b> named a trail, a pond, a preserve or a town inside the hidden square, by the count of an AI rater (Claude; <a href="/evidence#wild">how it was checked</a>).</> : null} Check your own.</p>
       </section>
 
       <section class="wrap bench posted" aria-label="Check an iNaturalist account">

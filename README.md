@@ -1,6 +1,6 @@
 # Need to Know
 
-iNaturalist hides where rare plants grow. The notes people write don't: in a random sample of 600 notes on hidden plant observations in the United States, **157 (26.2%) name a trail, a pond, a preserve or a town inside the hidden square** ([eval/wild](eval/wild)). Need to Know checks the notes you already posted, and the photo and caption you are about to post, and flags every word that leads to the spot.
+iNaturalist hides where rare plants grow. The notes people write don't: in a random sample of 600 notes on hidden plant observations in the United States, **157 (26.2%) name a trail, a pond, a preserve or a town inside the hidden square** ([eval/wild](eval/wild)). Those labels are by Claude, an AI rater with one written rule, not a botanist; a second Claude agent, blind to the first, agreed on 196 of 200 notes (Cohen's kappa 0.94). Need to Know checks the notes you already posted, and the photo and caption you are about to post, and flags every word that leads to the spot.
 
 Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted · Demo video: https://youtu.be/vOoSrWq7VeM
 
@@ -14,7 +14,7 @@ iNaturalist hides the exact location of species that poachers want, and photo si
 
 ## What it does
 
-0. **Already posted.** Type an iNaturalist username at /posted. The page reads that account's observations whose location is hidden (public API, nothing is written), and checks each note against the place names in its public square. A stranger sees only the count: no words and no posts, and every note it counts is already public on iNaturalist. The account holder proves the account by putting a one-time code in the iNaturalist profile, then sees each leaking note with the words taped, a rewrite to copy and an "Edit on iNaturalist" link. Signed in, the list can be kept in `inat_checks`, a table whose policy gives each row to its owner only. The code is open source, so the profile check stops a casual look, not a determined coder who could read public notes anyway.
+0. **Already posted.** Type an iNaturalist username at /posted. The page reads that account's observations whose location is hidden (public API, nothing is written), and checks each note against the place names in its public square. A stranger sees the count and how far the check got (observations with a hidden location, squares looked up): no words and no posts, and every note it counts is already public on iNaturalist. The whole check stops at 20 s; what was read by then is the answer, marked "Partly checked". The account holder proves the account by putting a one-time code in the iNaturalist profile, then sees each leaking note with the words taped, a rewrite to copy and an "Edit on iNaturalist" link. Signed in, the list can be kept in `inat_checks`, a table whose policy gives each row to its owner only. The code is open source, so the profile check stops a casual look, not a determined coder who could read public notes anyway.
 Sharing a find takes four steps, one per screen:
 
 1. **The photo.** Drop a JPEG or use the sample. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay. That clean file is the one you download. The copy on the share page is a smaller re-encode drawn on a canvas, which carries no metadata at all.
@@ -33,6 +33,9 @@ The lookups send only the square, never your point. Every name they return is sa
 - **Managed Postgres** with migrations in `migrations/`, applied by `aws amplifygen3 deploy`.
 - **Sign-in** with email and password.
 - The **Data API**, protected by **row level security**.
+- Built by Claude Code with the **AWS Agent Toolkit**'s `aws-amplify` skill installed ([docs/agent-toolkit](docs/agent-toolkit)):
+
+![aws agent-toolkit add-skill --skill-name aws-amplify --agent claude-code, then list-installed-skills](docs/agent-toolkit/install.png)
 
 ```mermaid
 flowchart LR
@@ -69,19 +72,18 @@ The account check at /posted shows a stranger one number per account: how many n
 
 Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
-**In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. A separate rater marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **139 of the 157** (recall 88.5%, precision 88.0%). The rater is a Claude agent with a written rule (`eval/wild/rater.md`); a second agent with the same rule, blind to the first labels, labelled a seeded random 200 of the notes and agreed on 196 of 200 (Cohen's kappa 0.94; `wild.secondRater` in `src/numbers.json`). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
+**In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. Claude, an AI rater (one Claude agent with a written rule, not a botanist), marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **139 of the 157** (recall 88.5%, precision 88.0%). The rule is `eval/wild/rater.md`; a second Claude agent with the same rule, blind to the first labels, labelled a seeded random 200 of the notes and agreed on 196 of 200 (Cohen's kappa 0.94; `wild.secondRater` in `src/numbers.json`). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
 
 **Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`).
 
-**Speed.** On the production database, every US square that holds hidden plant posts (19,766 squares, lower 48 and Hawaii) has its area names, OpenStreetMap names and Wikipedia articles stored with the app (`ops/seed`), so a US check never waits on the volunteer map servers: five real accounts from five states took 4.1 to 13.2 s (median 8.3 s) with no failed square. The page uses the stored list only when it reads back whole (at least 90% of the count stored for that square, every page read); otherwise it asks the live servers. That fixes the Boiling Spring Lakes, NC report: its 334 OpenStreetMap names and 39 articles were stored, but the old page took a failed read of the stored list as an empty list and showed 0. The preview environment stores only the 5 squares the demos use.
-
-Elsewhere the check asks the volunteer servers, and each square stops at 10 s whatever they do: one AbortController cancels every lookup of that square at the limit, what came back is used, and the check says "Partly checked" and names the missing source. On the preview, Oxford and Wengen, where the OpenStreetMap server did not answer, stopped at 10.1 and 10.1 s with "Partly checked" (`checkCap`). Six accounts picked by reviewers, with many squares abroad, took 4.2 to 24.9 s (median 20 s) in one run on commit ad0a0c9, before this hard limit; one earlier run hit 74.9 s on a stalled server (`seedStore.speedMixed`).
+**Speed.** On the production database, every US square that holds hidden plant posts (19,766 squares, lower 48 and Hawaii) has its area names, OpenStreetMap names and Wikipedia articles stored with the app (`ops/seed`), so a US check never waits on the volunteer map servers. The preview holds the same names (3,651,109 rows for the same 19,766 squares, copied from production on 2026-12-11), so the preview link checks US squares the same way. On the preview at commit 5d1fb55 (2026-12-11, headless Chromium in Amsterdam, two runs each, `postedSpeed` in `src/numbers.json`): kueda 14.1 and 12.5 s (17 squares, one in Japan), loarie 15.5 and 13.7 s (14 squares, five outside the US), two random active US accounts 9.4 and 7.6 s (13 squares) and 2.3 and 1.8 s (1 square). Every US square read its stored names; the squares outside the US wait on the public Overpass servers, which were failing during the run, so those came back "Partly checked". The page uses the stored list only when it reads back whole (at least 90% of the count stored for that square, every page read); otherwise it asks the live servers. That fixes the Boiling Spring Lakes, NC report: its 334 OpenStreetMap names and 39 articles were stored, but the old page took a failed read of the stored list as an empty list and showed 0.
+Elsewhere the check asks the volunteer servers, and each square stops at 10 s whatever they do: one AbortController cancels every lookup of that square at the limit, what came back is used, and the check says "Partly checked" and names the missing source. On the preview, Oxford and Wengen, where the OpenStreetMap server did not answer, stopped at 10.1 and 10.1 s with "Partly checked" (`checkCap`). A whole account check stops at 20 s.
 
 **Re-derive it.** `eval/wild/collect.py` draws a fresh random sample from the public iNaturalist API, `eval/wild/rater.md` is the labelling rule, and `eval/wild/score.ts` scores the checker against your labels.
 
 **Cost.** Amplify free plan. The AWS Budgets alert on Amplify read $0.00 actual and $0.00 forecast on 2026-12-08.
 
-**Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). A separate Claude agent, which never saw the tool's output, marked the words in each title and description that lead to the spot. Its labels are in `eval/heldout/labels.json`.
+**Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). The labels are by Claude, an AI rater: one Claude agent, which never saw the tool's output, marked the words in each title and description that lead to the spot (`eval/heldout/labels.json`). A second Claude agent, blind to the first labels and to the tool, labelled all 135 again and agreed on 132 of 135 on whether a photo leads to the spot (Cohen's kappa 0.95; `heldout.secondRater` in `src/numbers.json`, labels in `eval/heldout/labels-rater2.json`). No botanist checked either set.
 
 | | Photos that still lead to the spot | 95% interval |
 |---|---|---|
@@ -124,7 +126,7 @@ npm run eval                       # re-runs the 135-photo held-out test offline
 npm test                           # unit tests: JPEG cleaning and caption rules
 ```
 
-Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env production`.
+Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env production`. Promoting to production also needs `AWS_BIN=aws npx tsx scripts/demo-setup.ts production` once, which makes the two demo accounts and the sample find linked above (see `docs/RUNBOOK.md`).
 
 ## Layout
 

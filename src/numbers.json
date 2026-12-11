@@ -131,8 +131,8 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "89d6b47471",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9%",
+    "captionSha1": "05e9595cfe",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged.",
     "leakAfterNtk": 21,
     "recall": 73.6,
     "recallCI": [
@@ -164,8 +164,8 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "4aea677",
-      "captionSha1": "89d6b47471",
+      "commit": "1190f0f",
+      "captionSha1": "05e9595cfe",
       "caught": 139,
       "missed": 18,
       "falseFlags": 19,
@@ -189,7 +189,7 @@
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77)"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -836,6 +836,86 @@
       "pctTakenAtLeast": 99,
       "withinYears": 1,
       "source": "National Geographic, 2017 (\"more than 99 percent of its population was wiped out ... within a year of being described\")"
+    }
+  },
+  "postedSpeed": {
+    "what": "The /posted account check on the preview, stranger view, the page's own \"Checked in N s\", two runs per account, one fresh headless Chromium page per run, from a Fly machine in Amsterdam",
+    "url": "https://preview-rgpj--need-to-know.amplify.app/posted",
+    "commit": "5d1fb55",
+    "at": "2026-12-11T08:09:56.970Z",
+    "capS": 20,
+    "script": "scripts/speed-run.mjs",
+    "runs": [
+      {
+        "account": "kueda",
+        "squares": 17,
+        "squaresOutsideUS": 1,
+        "notes": 40,
+        "seconds": [
+          14.1,
+          12.5
+        ],
+        "failedSquares": [
+          1,
+          1
+        ]
+      },
+      {
+        "account": "loarie",
+        "squares": 14,
+        "squaresOutsideUS": 5,
+        "notes": 40,
+        "seconds": [
+          15.5,
+          13.7
+        ],
+        "failedSquares": [
+          5,
+          5
+        ]
+      },
+      {
+        "account": "random active US account 1",
+        "squares": 13,
+        "squaresOutsideUS": 0,
+        "notes": 34,
+        "seconds": [
+          9.4,
+          7.6
+        ],
+        "failedSquares": [
+          0,
+          0
+        ]
+      },
+      {
+        "account": "random active US account 2",
+        "squares": 1,
+        "squaresOutsideUS": 0,
+        "notes": 1,
+        "seconds": [
+          2.3,
+          1.8
+        ],
+        "failedSquares": [
+          0,
+          0
+        ]
+      }
+    ],
+    "randomPick": "two observers drawn (seed 20261211) from the users of the 200 newest research-grade hidden-location plant observations with notes in the US created since 2026-11-01; names withheld",
+    "failedNote": "every failed square is outside the US (one in Japan for kueda, five for loarie): those wait on the public Overpass servers, which answered 502, 504, 429 or refused during the run. Every US square read its stored names.",
+    "before": {
+      "commit": "a9af278",
+      "note": "US squares first, then the rest, six at a time",
+      "kuedaS": [
+        20,
+        17.7
+      ],
+      "loarieS": [
+        18.7,
+        17.4
+      ]
     }
   }
 }
