@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { captionCoverage, norm, rewrite, scanCaptionFull, type Flag, type Hint } from '../core/caption'
 import { cellOf, type Cell } from '../core/geo'
+import { loadSpeciesNames, speciesNamesLoaded } from '../core/speciesNames'
 import type { Gazetteer } from '../core/gazetteer'
 import { checkSensitivity, type Taxon, type Verdict } from '../core/sensitivity'
 import { CHECK_LIMIT_MS, download, lookupCell, parseCoords, readPhoto, shareCopy, type Photo, type Step, type StepState } from '../check'
@@ -132,9 +133,13 @@ export async function startWithSample(): Promise<string> {
 
 // ---------- derived values ----------
 const HINT_WHY = 'not on our maps: check this yourself'
+// the names of living things ("Oconee Bell" is a plant, not a place): fetched with this page, in parallel with the place lookups
+const namesLoad = loadSpeciesNames().catch(() => {})
 function useCheck(f: Flow) {
+  const [names, setNames] = useState(speciesNamesLoaded())
+  useEffect(() => { if (!names) void namesLoad.then(() => setNames(speciesNamesLoaded())) }, [])
   const scan = useMemo(() => !f.gaz || !f.point ? { flags: [] as Flag[], hints: [] as Hint[] } : scanCaptionFull({ text: f.caption, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin,
-    species: [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[] }), [f.caption, f.gaz, f.point, f.taxon])
+    species: [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[] }), [f.caption, f.gaz, f.point, f.taxon, names])
   const flags = scan.flags
   // a name no map has is still a place until the photographer says it is not: the public caption leaves it out
   const allHints = scan.hints

@@ -2,6 +2,7 @@
 // Pure and deterministic: the same caption, point and gazetteer always give the same flags.
 import { Cell, cellOf, cellSizeKm, km } from './geo'
 import US_AREAS from './us-areas.json'
+import { findLivingNames, nameKey, variants, type LivingName } from './speciesNames'
 
 export interface Place {
   name: string
@@ -672,8 +673,53 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
   // "Ben Lomond spineflower": a place name inside the species' own common name is not a place
   const spSpans: Array<[number, number]> = (inp.species ?? []).filter(s => /\s/.test(s.trim())).flatMap(s =>
     [...text.matchAll(new RegExp(escapeRe(s.trim()).replace(/\s+/g, '\\s+'), 'gi'))].map(m => [m.index!, m.index! + m[0].length] as [number, number]))
-  const merged = mergeFlags(text, flags.filter(f => !credits.some(([a, b]) => f.start >= a && f.start < b) && !spSpans.some(([a, b]) => f.start >= a && f.end <= b)))
-  return { flags: merged, hints: findHints(text, merged, { credits, spSpans, speciesWords, admin, known: new Set(cands.map(c => c.key)), isCoarseKnown }) }
+  // A plant's or an animal's name ("Oconee Bell", "Gopher Tortoise", "Sarracenia alata") is not a place, unless a mapped place inside
+  // the square carries it ("Pitcher Plant" with the Pitcher Plant Trail 110 m away): then the map wins and the name is flagged
+  const living: LivingName[] = []
+  const mapWins: Flag[] = []
+  for (const n of findLivingNames(text)) {
+    const said = text.slice(n.start, n.end)
+    // only a name of two or more words ("Pine", "Bear", "Orange" are in too many place names), and only when the mapped place is
+    // near where the photo was taken: a Pitcher Plant Trail 4 km off says nothing about the pitcher plants here
+    const p = n.words > 1 ? mappedLiving(n.key, places, cell, lat, lon) : null
+    if (!p) { living.push(n); continue }
+    if (overlaps(flags, n.start, n.end)) continue
+    const d = km(lat, lon, p.lat, p.lon)
+    mapWins.push({ start: n.start, end: n.end, text: said, reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: 'high',
+      why: `a plant or animal name that is also a place on the map here (${p.name}, ${d < 1 ? Math.round(d * 1000) + ' m' : Math.round(d * 10) / 10 + ' km'} away)` })
+  }
+  // a place name inside a living thing's name ("Laguna Beach liveforever", "Tiburon mariposa lily"), or a feature word that is the start
+  // of one ("Adult Wood turtle", "USFWS Swamp pink"), is the name of the plant or the animal, as with the photo's own species above
+  // When the caption also names the place on its own ("Tiburon mariposa lily … on Ring Mountain in Tiburon"), every mention goes.
+  const inLiving0 = (f: Flag) => living.some(n => (f.start >= n.start && f.end <= n.end) || (f.start < n.start && f.end > n.start && f.end < n.end))
+  const onItsOwn = new Set(flags.filter(f => !inLiving0(f)).map(f => norm(f.text)))
+  const inLiving = (f: Flag) => inLiving0(f) && !onItsOwn.has(norm(f.text))
+  const merged = mergeFlags(text, [...flags.filter(f => !credits.some(([a, b]) => f.start >= a && f.start < b) && !spSpans.some(([a, b]) => f.start >= a && f.end <= b) && !inLiving(f)), ...mapWins])
+  return { flags: merged, hints: findHints(text, merged, { credits, spSpans, speciesWords, admin, known: new Set(cands.map(c => c.key)), isCoarseKnown, living }) }
+}
+
+// Feature words a mapped place adds to a living thing's name: "Pitcher Plant Trail", "Trillium Loop", "Gopher Tortoise Nature Trail"
+const LIVING_PLACE_TAIL = /(?:\s+(?:trail|trails|trailhead|loop|path|nature|walk|boardwalk|lake|pond|pool|creek|branch|brook|run|spring|springs|road|rd|lane|ln|drive|dr|street|st|avenue|ave|way|hollow|holler|ridge|knob|bald|cove|glade|meadow|meadows|bog|fen|swamp|marsh|island|point|mountain|mtn|hill|preserve|park|falls|gap|bay|beach|camp|campground|area|overlook|grove|wood|woods|savanna|savannah|prairie|flat|flats|garden|gardens|habitat|unit|tract))+$/
+const LIVING_PLACE_KM = 2
+const livingPlaces = new WeakMap<Place[], Map<string, Map<string, Place[]>>>()
+/** A place inside the photo's square, within 2 km of the photo, whose name is the living thing's name, alone or with feature words;
+ *  the nearest one. A trail or a stream is mapped as pieces: the distance is to the nearest piece. */
+function mappedLiving(key: string, places: Place[], cell: Cell, lat: number, lon: number): Place | null {
+  let byCell = livingPlaces.get(places)
+  if (!byCell) livingPlaces.set(places, byCell = new Map())
+  let idx = byCell.get(cell.id)
+  if (!idx) {
+    idx = new Map()
+    for (const p of places) {
+      if (p.lat < cell.south || p.lat > cell.north || p.lon < cell.west || p.lon > cell.east) continue
+      const full = nameKey(p.name).replace(/^the /, '')
+      for (const k of new Set([full, full.replace(LIVING_PLACE_TAIL, '')])) if (k) idx.set(k, [...(idx.get(k) ?? []), p])
+    }
+    byCell.set(cell.id, idx)
+  }
+  const hits = variants(key).flatMap(v => idx!.get(v) ?? []).filter(p => km(lat, lon, p.lat, p.lon) <= LIVING_PLACE_KM)
+  if (!hits.length) return null
+  return hits.reduce((a, b) => km(lat, lon, a.lat, a.lon) <= km(lat, lon, b.lat, b.lon) ? a : b)
 }
 
 /** Flags for a caption: what gives the spot away. */
@@ -687,7 +733,7 @@ const HINT_LOWER = /(?<![\p{L}])(?:past|near|by|at|behind|below|above|beyond|bes
 const HINT_CAPS = new RegExp(String.raw`(?<![\p{L}\p{N}'’])(${WORD}(?:[ \t]+(?:${WORD}|of|de|du|la|von|van))*[ \t]+${WORD})`, 'gu')
 const SENTENCE_START = /^(?:Maybe|Perhaps|Does|Did|Do|Is|Are|Was|Were|Lots|Glad|Tagged|Looks|Look|Saw|Seen|Spotted|Noticed|Growing|Probably|Possibly|Could|Might|Not|No|Yes|Only|Many|Most|All|Both|Each|Every|Some|Several|Thanks|Thank|Please|Note|NOTE|Also|Very|Another|Second|Third|First|Last|Same|Huge|Large|Small|Tiny|Big|Little|Old|New|Young|Male|Female|Pale|Dark|Light)$/
 const HINT_NOT_PLACE = /^(?:Palm|Palms|Plant|Plants|Cherry|Peanut|Ear|Ears|Tresses|Warrior|Hairstreak|Grasshopper|Plum|Plums|Beebalm|Clarkia|Douglassia|Orchid|Orchids|Lily|Lilies|Fern|Ferns|Oak|Oaks|Pine|Pines|Maple|Aster|Violet|Violets|Flowers?|Moth|Butterfly|Bee|Bees|Beetle|Fly|Wasp|Ant|Spider|Bird|Warbler|Sparrow|Hawk|Owl|Snake|Frog|Toad|Turtle|Lizard|Rush|Sedge|Grass|Cactus|Cacti|Cholla|Yucca|Agave|Sage|Mint|Thistle|Milkweed|Trillium|Sundew|Pitcher|Pitcherplant|Slipper|Slippers|Ladyslipper|Bloodroot|Ginseng|Goldenseal|Laurel|Rhododendron|Azalea|Manzanita|Willow|Birch|Cedar|Juniper|Spruce|Fir|Hemlock|Cypress|Magnolia|Holly|Dogwood|Redbud|Berry|Berries|Vine|Weed|Wort|Root|Bush|Shrub|Tree|Trees|Fungus|Mushroom|Lichen|Moss|Program|Project|Herbarium|Flora|Formation|Group|Society|Survey|Fire|Guide|Board|Station|Albian|Miocene|Oligocene|Eocene|Pliocene|Pleistocene|Cretaceous|Jurassic|Know|Iphone|iPhone|PDT|PST|EST|EDT|CST|CDT|MST|MDT)$/
-interface HintCtx { credits: Array<[number, number]>; spSpans: Array<[number, number]>; speciesWords: Set<string>; admin: Admin; known: Set<string>; isCoarseKnown: (p: string) => boolean }
+interface HintCtx { credits: Array<[number, number]>; spSpans: Array<[number, number]>; speciesWords: Set<string>; admin: Admin; known: Set<string>; isCoarseKnown: (p: string) => boolean; living: LivingName[] }
 /** Names that no rule flagged and no map knows: any run of two or more capitalised words, and any name or "the … cabin" after
  *  past, near, by, at, behind, below or above. A place the maps do not have is still a place. */
 function findHints(text: string, flags: Flag[], x: HintCtx): Hint[] {
@@ -711,6 +757,14 @@ function findHints(text: string, flags: Flag[], x: HintCtx): Hint[] {
     if (!words.length) return
     while (words.length > 1 && /^(?:I|I'm|I’m|I've|I’ve)$/.test(words[words.length - 1])) { words.pop(); phrase = phrase.slice(0, phrase.lastIndexOf(' ')).trimEnd() }
     if (words.every(plain)) return
+    // a plant's or an animal's name: what is left once the names of living things are taken out is all ordinary words
+    if (x.living.some(n => n.start < s + phrase.length && n.end > s)) {
+      let rest = phrase
+      for (const n of x.living) if (n.start < s + phrase.length && n.end > s) { const a = Math.max(0, n.start - s), b = Math.min(phrase.length, n.end - s); rest = rest.slice(0, a) + ' '.repeat(b - a) + rest.slice(b) }
+      const left = rest.split(/[ \t]+/).map(w => w.replace(/[.,;:'’]+$/g, '')).filter(Boolean)
+      // "Oconee Bell Trail" is still a trail
+      if (left.every(plain) && !left.some(w => LIVING_PLACE_TAIL.test(' ' + w.toLowerCase()))) return
+    }
     // initials and short codes ("W. Blum", "Flag Z", "OBB Board", "S Fla"), living things ("Royal Palm", "Indian Warrior",
     // "Great Purple Hairstreak") and books, programs and rock formations are not places
     if (!single && words.some(w => /^\p{Lu}\.?$/u.test(w) || /^[A-Z]{2,4}[-.]?$/.test(w))) return

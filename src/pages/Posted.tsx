@@ -7,6 +7,7 @@ import type { Gazetteer } from '../core/gazetteer'
 import { lookupCell } from '../check'
 import { editUrl, getObservation, getUser, hiddenWithNotes, parseTarget, viewUrl, type InatUser, type Obs } from '../inat'
 import { cellOf } from '../core/geo'
+import { loadSpeciesNames } from '../core/speciesNames'
 import { scanByCell } from '../core/accountScan'
 import { backend } from '../backend'
 import { useSession } from '../session'
@@ -147,6 +148,7 @@ export function Posted() {
 
   /** Checks the notes square by square until the deadline; returns how many notes were left unread when it came. */
   async function scanAll(obs: Obs[], me: number, look: (c: Obs['cell'], ms: number) => Promise<Gazetteer>, deadline = Infinity): Promise<number> {
+    await loadSpeciesNames().catch(() => {})   // "Oconee Bell" next to a mapped "Oconee Bell Trail" is a flag
     const byCell = new Map<string, Obs[]>()
     for (const o of obs) byCell.set(o.cell.id, [...(byCell.get(o.cell.id) ?? []), o])
     setCells([0, byCell.size])

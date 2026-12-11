@@ -8,6 +8,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { cellOf } from '../src/core/geo'
 import { gazetteerFor } from '../src/core/gazetteer'
 import { scanCaptionFull, rewrite, type Flag } from '../src/core/caption'
+import { loadSpeciesNames } from '../src/core/speciesNames'
 
 const [inPath, outPath, snapPath] = process.argv.slice(2)
 const cases: any[] = JSON.parse(readFileSync(inPath, 'utf8'))
@@ -35,6 +36,7 @@ export function caseText(c: any): string {
   return (title + ' — ' + desc).trim()
 }
 
+await loadSpeciesNames()
 const out: any[] = []
 const gz = new Map<string, any>(snapPath && existsSync(snapPath) ? Object.entries(JSON.parse(gunzipSync(readFileSync(snapPath)).toString('utf8'))) : [])
 const hadSnap = gz.size > 0

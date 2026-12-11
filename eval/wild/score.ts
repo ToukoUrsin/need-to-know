@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { cellOf } from '../../src/core/geo'
 import { scanCaption } from '../../src/core/caption'
+import { loadSpeciesNames } from '../../src/core/speciesNames'
 
 const [casesP, labelsP, gzP, metaP, outP, privP] = process.argv.slice(2)
 const cases: any[] = JSON.parse(readFileSync(casesP, 'utf8'))
@@ -13,6 +14,7 @@ const labels: any[] = JSON.parse(readFileSync(labelsP, 'utf8'))
 const gz: Record<string, any> = JSON.parse(gunzipSync(readFileSync(gzP)).toString('utf8'))
 const meta = JSON.parse(readFileSync(metaP, 'utf8'))
 const byK = new Map(labels.map(l => [l.k, l]))
+await loadSpeciesNames()
 
 // The obvious heuristic a reviewer would try first: any capitalised name ending in a place word, any "near/at/by + Name", any coordinates.
 const FEAT = /\b(?:[A-Z][\w'’.-]*\s+){1,4}(?:Trail|Trailhead|Road|Rd|Highway|Hwy|Park|Preserve|Reserve|Refuge|Sanctuary|Lake|Pond|Bog|Fen|Marsh|Swamp|Creek|Brook|River|Run|Spring|Springs|Mountain|Mtn|Peak|Hill|Ridge|Canyon|Falls|Island|Bay|Beach|Garden|Gardens|Arboretum|Campground|Ranch|Farm|Forest|Woods|Prairie|Meadow|Barrens|Area|Center|Station|Cemetery)\b|\b(?:Mount|Mt\.?|Lake)\s+[A-Z]\w+/
