@@ -879,6 +879,20 @@ function clauseEnd(text: string, from: number): number {
   return text.length
 }
 
+const STATE_OF_CODE = new Map<string, string>('AL:Alabama,AK:Alaska,AZ:Arizona,AR:Arkansas,CA:California,CO:Colorado,CT:Connecticut,DE:Delaware,FL:Florida,GA:Georgia,IL:Illinois,IA:Iowa,KS:Kansas,KY:Kentucky,LA:Louisiana,MD:Maryland,MA:Massachusetts,MI:Michigan,MN:Minnesota,MS:Mississippi,MO:Missouri,MT:Montana,NE:Nebraska,NV:Nevada,NH:New Hampshire,NJ:New Jersey,NM:New Mexico,NY:New York,NC:North Carolina,ND:North Dakota,OH:Ohio,PA:Pennsylvania,RI:Rhode Island,SC:South Carolina,SD:South Dakota,TN:Tennessee,TX:Texas,UT:Utah,VT:Vermont,VA:Virginia,WA:Washington,WV:West Virginia,WI:Wisconsin,WY:Wyoming,DC:District of Columbia'.split(',').map(p => p.split(':') as [string, string]))
+
+/** Of the given area names, those the caption names in its own words: outside every flagged name ("University of Mississippi
+ * Field Station" does not name Mississippi), as a whole word, or for a US state its postal code (", NC"). Searched inside the
+ * public square, an area name finds what is named after the area there ("Georgia's Living Wetlands" at a nature centre), so
+ * the rewrite adds back only the area names the photographer wrote. */
+function ownAreaNames(text: string, flags: Flag[], names: string[]): string[] {
+  let t = text
+  for (const f of flags) t = t.slice(0, f.start) + ' '.repeat(Math.max(0, f.end - f.start)) + t.slice(f.end)
+  const codes = new Set([...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${US_STATES}|DC)(?![\\p{L}])`, 'gu'))].map(m => STATE_OF_CODE.get(m[0])))
+  const named = statesNamed(t, names)
+  return names.filter(n => named.includes(n) || codes.has(n))
+}
+
 const STATE_CODE_AFTER = new RegExp(`^,[ \\t]*(?:${US_STATES})\\b\\.?(?=[ \\t]*(?:[.,;!?)\\n]|$))`)
 
 /** Of the given states, those the text names as a whole word ("West Virginia" does not name Virginia). */
@@ -902,7 +916,7 @@ function monthYear(when?: string): string {
 
 /** Remove each flagged name with the rest of its clause (what follows a place name in the same clause is about the place:
  * "the Boiling Spring Lakes fire tower", "the Arden Valley Road lot"), and the little words before it ("just past the"),
- * then add the coarse area once. */
+ * then add the coarse area once, if the caption named it. */
 export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: string, when?: string): string {
   if (!flags.length) return text
   let out = ''
@@ -939,27 +953,29 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
   out = out.replace(/,\s*(?:(?:just|about|only|maybe|roughly)\s+)?(?:a\s+(?:short|quick|steep|long|little|easy)\s+(?:walk|climb|hike|drive|way|scramble|paddle|stroll)|(?:a\s+few|a\s+couple(?:\s+of)?|two|three|four)\s+(?:more\s+)?(?:steps|minutes|yards|feet|metres|meters|switchbacks|bends|turns|curves|hundred\s+(?:yards|feet|metres|meters))|(?:\S+\s+)?minutes?(?:'?\s*walk)?)\s*(?=[.!?]?\s*$)/i, '')
   if (/^[\s\p{P}]*$/u.test(out)) out = ''
   if (/^\p{Lu}/u.test(text.trimStart()) && /^\p{Ll}/u.test(out)) out = out[0].toUpperCase() + out.slice(1)
-  // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.
-  let broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Landkreis|Okres|Municipality)\b/i.test(n))
+  // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added,
+  // and only an area name the caption itself had: an added one is a new search word ("New Hampshire" inside the square found
+  // the spot in the search-box attack, eval/search).
+  const own = ownAreaNames(text, flags, [...admin.names, ...(cellId ? US_MIXED.get(cellId) ?? [] : [])])
+  let broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Landkreis|Okres|Municipality)\b/i.test(n) && own.includes(n))
   // A cell that two or more states share: the state at its centre may not be the photo's, so the rewrite names the states that
   // cover it ("Delaware or Pennsylvania"), or the one of them the caption itself names.
   // (only with a US admin: the states come from the cell id, everything else from the admin this call is given)
   const states = cellId && admin.names.includes('United States') ? US_MIXED.get(cellId) : undefined
   if (states) {
     broad = broad.filter(n => !US_BIG.has(n) && !states.includes(n))
-    const named = statesNamed(text, states)
-    const st = named.length ? named : states
+    const st = states.filter(s => own.includes(s))
     if (st.length) broad = [st.length === 1 ? st[0] : st.slice(0, -1).join(', ') + ' or ' + st[st.length - 1], ...broad]
   }
-  // The area is added the way a person would write it, as its own short line at the end: "Calypso orchids. Washington, June 2026."
+  // The area the caption named is added back the way a person would write it, as its own short line at the end: "Calypso orchids. Washington, June 2026."
   // "United States" alone says nothing a reader needs.
   if (broad.length > 1) broad = broad.filter(n => n !== 'United States')
   if (broad.length === 1 && broad[0] === 'United States') broad = []
   const area = broad.slice(0, 2).join(', ')
   const bare = !out
-  if (area && ![...admin.names, ...(states ?? [])].some(n => norm(out).includes(norm(n)))) {
-    const month = monthYear(when)
-    const line = area + (month ? ', ' + month : '')
+  const month = monthYear(when)
+  if ((area && ![...admin.names, ...(states ?? [])].some(n => norm(out).includes(norm(n)))) || (!area && month)) {
+    const line = [area, month].filter(Boolean).join(', ')
     out = !out ? line : `${/[.!?]["'”’)]*$/.test(out) ? out : out + '.'} ${line}.`
   }
   // the caption ended a sentence, so the rewrite does too (a flag can take the last full stop with it: "Goring.")

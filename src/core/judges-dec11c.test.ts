@@ -17,7 +17,7 @@ describe('Cades Cove captions', () => {
     const { flags } = scan(text)
     expect(flags.map(f => f.text)).toEqual(['Rich Mountain Loop Trail', 'Cades Cove', 'John Oliver Cabin'])
     expect(new Set(flags.map(f => f.why)).size).toBe(3)
-    expect(rewrite(text, flags, g.admin, cellOf(at[0], at[1]).id)).toBe("Pink lady's slippers. Tennessee.")
+    expect(rewrite(text, flags, g.admin, cellOf(at[0], at[1]).id)).toBe("Pink lady's slippers.")
   })
   it('flags a named cabin the maps do not have', () => {
     const { flags } = scan("Pink lady's slippers, just past the John Oliver Cabin")
@@ -27,7 +27,7 @@ describe('Cades Cove captions', () => {
     const text = 'Pink lady slippers along the Rich Mountain Loop Trail near Cades Cove, about twenty plants in flower.'
     const { flags } = scan(text)
     expect(flags).toHaveLength(2)
-    expect(rewrite(text, flags, g.admin, cellOf(at[0], at[1]).id)).toBe('Pink lady slippers, about twenty plants in flower. Tennessee.')
+    expect(rewrite(text, flags, g.admin, cellOf(at[0], at[1]).id)).toBe('Pink lady slippers, about twenty plants in flower.')
   })
 })
 

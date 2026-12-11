@@ -32,10 +32,10 @@ describe('"<Name> campground" is one site, not the creek it is named after', () 
     expect(f.map(x => x.text)).toEqual(['Nason Creek'])
     expect(f[0].km).toBeLessThan(1)
   })
-  it('the rewrite ends with the state and the month, the way a person writes it', () => {
+  it('the rewrite ends with the month; with the state only when the caption named it (eval/search)', () => {
     const f = scanCaption({ text: t, ...at, places: nason, admin: wa })
-    expect(rewrite(t, f, wa, '239:-604', '2026-06-14')).toBe('Calypso orchids under the firs. Washington, June 2026.')
-    expect(rewrite(t, f, wa, '239:-604')).toBe('Calypso orchids under the firs. Washington.')
+    expect(rewrite(t, f, wa, '239:-604', '2026-06-14')).toBe('Calypso orchids under the firs. June 2026.')
+    expect(rewrite(t, f, wa, '239:-604')).toBe('Calypso orchids under the firs.')
     expect(rewrite(t, f, { names: ['United States'] }, '239:-604')).toBe('Calypso orchids under the firs.')
   })
 })
@@ -54,7 +54,7 @@ describe('"Boiling Spring Lakes Preserve" is a preserve, not the town', () => {
     expect(f.map(x => x.text)).toEqual(['Boiling Spring Lakes Preserve'])
     expect(f[0].kind).toBe('preserve')
     expect(f[0].why).not.toMatch(/city|town/)
-    expect(rewrite(t, f, nc, '170:-391', '2026-05-02')).toBe('Venus flytraps. North Carolina, May 2026.')
+    expect(rewrite(t, f, nc, '170:-391', '2026-05-02')).toBe('Venus flytraps. May 2026.')
   })
   it('the town on its own is still the town', () => {
     const f = scanCaption({ text: 'Venus flytraps outside Boiling Spring Lakes.', lat: 34.02, lon: -78.08, places, admin: nc })

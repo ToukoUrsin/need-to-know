@@ -72,9 +72,11 @@ for (const [i, c] of cases.entries()) {
   const box = cellOf(c.lat, c.lon)
   const title = String(c.title).replace(/^File:/, '').replace(/\.[a-z0-9]{3,4}$/i, '').replace(/_/g, ' ')
   const row: any = { id: c.id, url: c.url, coordDecimals: Math.min(c.latDecimals, c.lonDecimals), states: {} }
-  for (const [state, text, ttl] of [['strip', o.text, title], ['rewrite', o.rewrite, o.rewrite === o.text ? title : '']] as const) {
+  // after the rewrite: what the share page publishes by default (flagged names and names no map has cut), else the flags-only rewrite
+  const after: string = o.published ?? o.rewrite
+  for (const [state, text, ttl] of [['strip', o.text, title], ['rewrite', after, after === o.text ? title : '']] as const) {
     const qs = candidates(text, ttl)
-    const st: any = { queries: qs, rewritten: state === 'rewrite' ? o.rewrite !== o.text : undefined }
+    const st: any = { queries: qs, rewritten: state === 'rewrite' ? after !== o.text : undefined }
     await Promise.all(MODES.flatMap(mode => SERVICES.map(async sv => {
       const jobs = await Promise.all(qs.map(q => search(sv, q, mode === 'square' ? box : null).then(h => ({ q, h }))))
       let best = Infinity, bestQ = '', pins = 0

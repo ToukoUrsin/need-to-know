@@ -12,13 +12,13 @@
     14.1,
     27.5
    ],
-   "rewrite": 11,
-   "rewritePct": 8.1,
+   "rewrite": 5,
+   "rewritePct": 3.7,
    "rewriteCi95": [
-    4.6,
-    14
+    1.6,
+    8.4
    ],
-   "stoppedByRewrite": 16,
+   "stoppedByRewrite": 22,
    "newAfterRewrite": 0
   },
   "square:nominatim:1km": {
@@ -28,13 +28,13 @@
     19.9,
     34.7
    ],
-   "rewrite": 12,
-   "rewritePct": 8.9,
+   "rewrite": 6,
+   "rewritePct": 4.4,
    "rewriteCi95": [
-    5.2,
-    14.9
+    2.1,
+    9.4
    ],
-   "stoppedByRewrite": 24,
+   "stoppedByRewrite": 30,
    "newAfterRewrite": 0
   },
   "square:nominatim:2km": {
@@ -44,13 +44,13 @@
     23.2,
     38.6
    ],
-   "rewrite": 17,
-   "rewritePct": 12.6,
+   "rewrite": 11,
+   "rewritePct": 8.1,
    "rewriteCi95": [
-    8,
-    19.2
+    4.6,
+    14
    ],
-   "stoppedByRewrite": 24,
+   "stoppedByRewrite": 30,
    "newAfterRewrite": 0
   },
   "square:photon:0.5km": {
@@ -60,14 +60,14 @@
     18.6,
     33.1
    ],
-   "rewrite": 11,
-   "rewritePct": 8.1,
+   "rewrite": 8,
+   "rewritePct": 5.9,
    "rewriteCi95": [
-    4.6,
-    14
+    3,
+    11.3
    ],
-   "stoppedByRewrite": 24,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 26,
+   "newAfterRewrite": 0
   },
   "square:photon:1km": {
    "strip": 44,
@@ -76,14 +76,14 @@
     25.3,
     40.9
    ],
-   "rewrite": 15,
-   "rewritePct": 11.1,
+   "rewrite": 11,
+   "rewritePct": 8.1,
    "rewriteCi95": [
-    6.8,
-    17.5
+    4.6,
+    14
    ],
-   "stoppedByRewrite": 30,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
   },
   "square:photon:2km": {
    "strip": 51,
@@ -92,14 +92,14 @@
     30,
     46.2
    ],
-   "rewrite": 22,
-   "rewritePct": 16.3,
+   "rewrite": 17,
+   "rewritePct": 12.6,
    "rewriteCi95": [
-    11,
-    23.4
+    8,
+    19.2
    ],
-   "stoppedByRewrite": 30,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 34,
+   "newAfterRewrite": 0
   },
   "square:either:0.5km": {
    "strip": 34,
@@ -108,14 +108,14 @@
     18.6,
     33.1
    ],
-   "rewrite": 13,
-   "rewritePct": 9.6,
+   "rewrite": 8,
+   "rewritePct": 5.9,
    "rewriteCi95": [
-    5.7,
-    15.8
+    3,
+    11.3
    ],
-   "stoppedByRewrite": 22,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 26,
+   "newAfterRewrite": 0
   },
   "square:either:1km": {
    "strip": 44,
@@ -124,14 +124,14 @@
     25.3,
     40.9
    ],
-   "rewrite": 17,
-   "rewritePct": 12.6,
+   "rewrite": 11,
+   "rewritePct": 8.1,
    "rewriteCi95": [
-    8,
-    19.2
+    4.6,
+    14
    ],
-   "stoppedByRewrite": 28,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
   },
   "square:either:2km": {
    "strip": 51,
@@ -140,16 +140,160 @@
     30,
     46.2
    ],
-   "rewrite": 24,
-   "rewritePct": 17.8,
+   "rewrite": 18,
+   "rewritePct": 13.3,
    "rewriteCi95": [
-    12.2,
-    25.1
+    8.6,
+    20.1
    ],
-   "stoppedByRewrite": 28,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
   },
   "open:nominatim:0.5km": {
+   "strip": 20,
+   "stripPct": 14.8,
+   "stripCi95": [
+    9.8,
+    21.8
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 18,
+   "newAfterRewrite": 0
+  },
+  "open:nominatim:1km": {
+   "strip": 28,
+   "stripPct": 20.7,
+   "stripCi95": [
+    14.8,
+    28.3
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 26,
+   "newAfterRewrite": 0
+  },
+  "open:nominatim:2km": {
+   "strip": 30,
+   "stripPct": 22.2,
+   "stripCi95": [
+    16,
+    29.9
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 28,
+   "newAfterRewrite": 0
+  },
+  "open:photon:0.5km": {
+   "strip": 28,
+   "stripPct": 20.7,
+   "stripCi95": [
+    14.8,
+    28.3
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 26,
+   "newAfterRewrite": 0
+  },
+  "open:photon:1km": {
+   "strip": 35,
+   "stripPct": 25.9,
+   "stripCi95": [
+    19.3,
+    33.9
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
+  },
+  "open:photon:2km": {
+   "strip": 36,
+   "stripPct": 26.7,
+   "stripCi95": [
+    19.9,
+    34.7
+   ],
+   "rewrite": 3,
+   "rewritePct": 2.2,
+   "rewriteCi95": [
+    0.8,
+    6.3
+   ],
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
+  },
+  "open:either:0.5km": {
+   "strip": 29,
+   "stripPct": 21.5,
+   "stripCi95": [
+    15.4,
+    29.1
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 27,
+   "newAfterRewrite": 0
+  },
+  "open:either:1km": {
+   "strip": 35,
+   "stripPct": 25.9,
+   "stripCi95": [
+    19.3,
+    33.9
+   ],
+   "rewrite": 2,
+   "rewritePct": 1.5,
+   "rewriteCi95": [
+    0.4,
+    5.2
+   ],
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
+  },
+  "open:either:2km": {
+   "strip": 36,
+   "stripPct": 26.7,
+   "stripCi95": [
+    19.9,
+    34.7
+   ],
+   "rewrite": 3,
+   "rewritePct": 2.2,
+   "rewriteCi95": [
+    0.8,
+    6.3
+   ],
+   "stoppedByRewrite": 33,
+   "newAfterRewrite": 0
+  },
+  "oneGuess:square:nominatim:0.5km": {
    "strip": 20,
    "stripPct": 14.8,
    "stripCi95": [
@@ -165,39 +309,7 @@
    "stoppedByRewrite": 17,
    "newAfterRewrite": 0
   },
-  "open:nominatim:1km": {
-   "strip": 28,
-   "stripPct": 20.7,
-   "stripCi95": [
-    14.8,
-    28.3
-   ],
-   "rewrite": 3,
-   "rewritePct": 2.2,
-   "rewriteCi95": [
-    0.8,
-    6.3
-   ],
-   "stoppedByRewrite": 25,
-   "newAfterRewrite": 0
-  },
-  "open:nominatim:2km": {
-   "strip": 30,
-   "stripPct": 22.2,
-   "stripCi95": [
-    16,
-    29.9
-   ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
-   "rewriteCi95": [
-    1.6,
-    8.4
-   ],
-   "stoppedByRewrite": 27,
-   "newAfterRewrite": 2
-  },
-  "open:photon:0.5km": {
+  "oneGuess:square:nominatim:1km": {
    "strip": 28,
    "stripPct": 20.7,
    "stripCi95": [
@@ -210,120 +322,8 @@
     1.2,
     7.4
    ],
-   "stoppedByRewrite": 24,
-   "newAfterRewrite": 0
-  },
-  "open:photon:1km": {
-   "strip": 35,
-   "stripPct": 25.9,
-   "stripCi95": [
-    19.3,
-    33.9
-   ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
-   "rewriteCi95": [
-    1.6,
-    8.4
-   ],
-   "stoppedByRewrite": 30,
-   "newAfterRewrite": 0
-  },
-  "open:photon:2km": {
-   "strip": 36,
-   "stripPct": 26.7,
-   "stripCi95": [
-    19.9,
-    34.7
-   ],
-   "rewrite": 6,
-   "rewritePct": 4.4,
-   "rewriteCi95": [
-    2.1,
-    9.4
-   ],
-   "stoppedByRewrite": 30,
-   "newAfterRewrite": 0
-  },
-  "open:either:0.5km": {
-   "strip": 29,
-   "stripPct": 21.5,
-   "stripCi95": [
-    15.4,
-    29.1
-   ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
-   "rewriteCi95": [
-    1.6,
-    8.4
-   ],
-   "stoppedByRewrite": 24,
-   "newAfterRewrite": 0
-  },
-  "open:either:1km": {
-   "strip": 35,
-   "stripPct": 25.9,
-   "stripCi95": [
-    19.3,
-    33.9
-   ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
-   "rewriteCi95": [
-    1.6,
-    8.4
-   ],
-   "stoppedByRewrite": 30,
-   "newAfterRewrite": 0
-  },
-  "open:either:2km": {
-   "strip": 36,
-   "stripPct": 26.7,
-   "stripCi95": [
-    19.9,
-    34.7
-   ],
-   "rewrite": 6,
-   "rewritePct": 4.4,
-   "rewriteCi95": [
-    2.1,
-    9.4
-   ],
-   "stoppedByRewrite": 30,
-   "newAfterRewrite": 0
-  },
-  "oneGuess:square:nominatim:0.5km": {
-   "strip": 20,
-   "stripPct": 14.8,
-   "stripCi95": [
-    9.8,
-    21.8
-   ],
-   "rewrite": 6,
-   "rewritePct": 4.4,
-   "rewriteCi95": [
-    2.1,
-    9.4
-   ],
-   "stoppedByRewrite": 14,
-   "newAfterRewrite": 0
-  },
-  "oneGuess:square:nominatim:1km": {
-   "strip": 28,
-   "stripPct": 20.7,
-   "stripCi95": [
-    14.8,
-    28.3
-   ],
-   "rewrite": 6,
-   "rewritePct": 4.4,
-   "rewriteCi95": [
-    2.1,
-    9.4
-   ],
-   "stoppedByRewrite": 22,
-   "newAfterRewrite": 0
+   "stoppedByRewrite": 25,
+   "newAfterRewrite": 1
   },
   "oneGuess:square:nominatim:2km": {
    "strip": 30,
@@ -332,14 +332,14 @@
     16,
     29.9
    ],
-   "rewrite": 7,
-   "rewritePct": 5.2,
+   "rewrite": 5,
+   "rewritePct": 3.7,
    "rewriteCi95": [
-    2.5,
-    10.3
+    1.6,
+    8.4
    ],
-   "stoppedByRewrite": 23,
-   "newAfterRewrite": 0
+   "stoppedByRewrite": 26,
+   "newAfterRewrite": 1
   },
   "oneGuess:square:photon:0.5km": {
    "strip": 19,
@@ -348,14 +348,14 @@
     9.2,
     20.9
    ],
-   "rewrite": 6,
-   "rewritePct": 4.4,
+   "rewrite": 3,
+   "rewritePct": 2.2,
    "rewriteCi95": [
-    2.1,
-    9.4
+    0.8,
+    6.3
    ],
    "stoppedByRewrite": 16,
-   "newAfterRewrite": 3
+   "newAfterRewrite": 0
   },
   "oneGuess:square:photon:1km": {
    "strip": 30,
@@ -364,14 +364,14 @@
     16,
     29.9
    ],
-   "rewrite": 9,
-   "rewritePct": 6.7,
+   "rewrite": 5,
+   "rewritePct": 3.7,
    "rewriteCi95": [
-    3.5,
-    12.2
+    1.6,
+    8.4
    ],
-   "stoppedByRewrite": 24,
-   "newAfterRewrite": 3
+   "stoppedByRewrite": 25,
+   "newAfterRewrite": 0
   },
   "oneGuess:square:photon:2km": {
    "strip": 39,
@@ -380,14 +380,14 @@
     21.9,
     37
    ],
-   "rewrite": 13,
-   "rewritePct": 9.6,
+   "rewrite": 8,
+   "rewritePct": 5.9,
    "rewriteCi95": [
-    5.7,
-    15.8
+    3,
+    11.3
    ],
-   "stoppedByRewrite": 29,
-   "newAfterRewrite": 3
+   "stoppedByRewrite": 31,
+   "newAfterRewrite": 0
   },
   "oneGuess:open:nominatim:0.5km": {
    "strip": 13,
@@ -396,13 +396,13 @@
     5.7,
     15.8
    ],
-   "rewrite": 2,
-   "rewritePct": 1.5,
+   "rewrite": 1,
+   "rewritePct": 0.7,
    "rewriteCi95": [
-    0.4,
-    5.2
+    0.1,
+    4.1
    ],
-   "stoppedByRewrite": 11,
+   "stoppedByRewrite": 12,
    "newAfterRewrite": 0
   },
   "oneGuess:open:nominatim:1km": {
@@ -412,13 +412,13 @@
     8.6,
     20.1
    ],
-   "rewrite": 2,
-   "rewritePct": 1.5,
+   "rewrite": 1,
+   "rewritePct": 0.7,
    "rewriteCi95": [
-    0.4,
-    5.2
+    0.1,
+    4.1
    ],
-   "stoppedByRewrite": 16,
+   "stoppedByRewrite": 17,
    "newAfterRewrite": 0
   },
   "oneGuess:open:nominatim:2km": {
@@ -428,13 +428,13 @@
     9.2,
     20.9
    ],
-   "rewrite": 2,
-   "rewritePct": 1.5,
+   "rewrite": 1,
+   "rewritePct": 0.7,
    "rewriteCi95": [
-    0.4,
-    5.2
+    0.1,
+    4.1
    ],
-   "stoppedByRewrite": 17,
+   "stoppedByRewrite": 18,
    "newAfterRewrite": 0
   },
   "oneGuess:open:photon:0.5km": {
@@ -444,14 +444,14 @@
     4.6,
     14
    ],
-   "rewrite": 2,
-   "rewritePct": 1.5,
+   "rewrite": 0,
+   "rewritePct": 0,
    "rewriteCi95": [
-    0.4,
-    5.2
+    0,
+    2.8
    ],
    "stoppedByRewrite": 11,
-   "newAfterRewrite": 2
+   "newAfterRewrite": 0
   },
   "oneGuess:open:photon:1km": {
    "strip": 17,
@@ -460,14 +460,14 @@
     8,
     19.2
    ],
-   "rewrite": 3,
-   "rewritePct": 2.2,
+   "rewrite": 0,
+   "rewritePct": 0,
    "rewriteCi95": [
-    0.8,
-    6.3
+    0,
+    2.8
    ],
-   "stoppedByRewrite": 16,
-   "newAfterRewrite": 2
+   "stoppedByRewrite": 17,
+   "newAfterRewrite": 0
   },
   "oneGuess:open:photon:2km": {
    "strip": 18,
@@ -476,19 +476,19 @@
     8.6,
     20.1
    ],
-   "rewrite": 3,
-   "rewritePct": 2.2,
+   "rewrite": 0,
+   "rewritePct": 0,
    "rewriteCi95": [
-    0.8,
-    6.3
+    0,
+    2.8
    ],
-   "stoppedByRewrite": 17,
-   "newAfterRewrite": 2
+   "stoppedByRewrite": 18,
+   "newAfterRewrite": 0
   },
   "chance1km:square:either:strip": 7.5,
-  "chance1km:square:either:rewrite": 7.3,
+  "chance1km:square:either:rewrite": 4.6,
   "pinsPerCaptionInSquare": {
-   "median": 4,
+   "median": 2,
    "max": 49
   },
   "vsAiRater": {
@@ -502,7 +502,7 @@
    "n": 121,
    "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
    "strip": 42,
-   "rewrite": 17
+   "rewrite": 11
   }
  },
  "per": [
@@ -620,37 +620,36 @@
     },
     "rewrite": {
      "queries": [
-      "Oconee Bell (Shortia galacifolia var. galacifolia) blossom — Oconee Bell (Shortia galacifolia var. galacifolia) blossom ~2cm in diameter. Photographed at the Highlands Biological Station in Macon Coun",
-      "Oconee Bell (Shortia galacifolia var. galacifolia) blossom",
-      "Oconee Bell",
+      "(Shortia galacifolia var. galacifolia) blossom (Shortia galacifolia var. galacifolia) blossom ~2cm in diameter. Photographed at the Highlands Biological Station in Macon County, North Carolina.",
       "Shortia",
       "Highlands Biological Station",
       "Macon County",
       "North Carolina"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "0.5-1",
       "by": "North Carolina",
-      "pins": 3,
-      "chance1km": 0.0223,
-      "oneGuess": ">2"
+      "pins": 2,
+      "chance1km": 0.0149,
+      "oneGuess": "0.5-1",
+      "oneGuessBy": "North Carolina"
      },
      "square:photon": {
       "nearest": "<=0.5",
       "by": "North Carolina",
-      "pins": 10,
-      "chance1km": 0.0725,
+      "pins": 8,
+      "chance1km": 0.0584,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 13,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 21,
+      "pins": 16,
       "oneGuess": ">2"
      }
     }
@@ -695,34 +694,32 @@
     },
     "rewrite": {
      "queries": [
-      "(35417318922) — Oblong-leaved Sundew - Drosera intermedia. North Rhine-Westphalia, Germany.",
+      "(35417318922) — Oblong-leaved Sundew - Drosera intermedia",
       "Oblong",
       "Sundew",
-      "Drosera",
-      "North Rhine Westphalia",
-      "Germany"
+      "Drosera"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 1,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 4,
-      "chance1km": 0.0355,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 14,
+      "pins": 12,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 25,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -767,34 +764,32 @@
     },
     "rewrite": {
      "queries": [
-      "(35587750955) — Oblong-leaved Sundew - Drosera intermedia. North Rhine-Westphalia, Germany.",
+      "(35587750955) — Oblong-leaved Sundew - Drosera intermedia",
       "Oblong",
       "Sundew",
-      "Drosera",
-      "North Rhine Westphalia",
-      "Germany"
+      "Drosera"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 1,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 4,
-      "chance1km": 0.0355,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 14,
+      "pins": 12,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 25,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -839,34 +834,32 @@
     },
     "rewrite": {
      "queries": [
-      "(34746569974) — Oblong-leaved Sundew - Drosera intermedia. North Rhine-Westphalia, Germany.",
+      "(34746569974) — Oblong-leaved Sundew - Drosera intermedia",
       "Oblong",
       "Sundew",
-      "Drosera",
-      "North Rhine Westphalia",
-      "Germany"
+      "Drosera"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 1,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 4,
-      "chance1km": 0.0355,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 14,
+      "pins": 12,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 25,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -914,37 +907,32 @@
     },
     "rewrite": {
      "queries": [
-      "Drosera intermedia— What I believe is a Drosera intermedia, near the Broadstone visitor centre. Several prey are visible. East Sussex, England.",
+      "Drosera intermedia— What I believe is a Drosera intermedia. Several prey are visible.",
       "Drosera",
       "What I",
-      "Broadstone",
-      "Several",
-      "East Sussex",
-      "England"
+      "Several"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "1-2",
-      "by": "Broadstone",
-      "pins": 11,
-      "chance1km": 0.117,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": "0.5-1",
-      "by": "Broadstone",
-      "pins": 16,
-      "chance1km": 0.1656,
+      "nearest": ">2",
+      "pins": 1,
+      "chance1km": 0.0112,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 22,
+      "pins": 13,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 30,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -987,12 +975,10 @@
     },
     "rewrite": {
      "queries": [
-      "Mittlerer Sonnentau (Drosera intermedia) — Mittlerer Sonnentau (Drosera intermedia)",
-      "Mittlerer Sonnentau (Drosera intermedia)",
-      "Mittlerer Sonnentau",
+      "(Drosera intermedia) (Drosera intermedia)",
       "Drosera"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -1012,7 +998,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -1058,34 +1044,33 @@
     },
     "rewrite": {
      "queries": [
-      "Drosera intermedia in situ — Drosera intermedia aus Deutschland. August 2017. Elbe-Elster, Brandenburg.",
+      "Drosera intermedia in situ — Drosera intermedia aus Deutschland. August 2017. Brandenburg.",
       "Drosera",
       "Deutschland",
       "August 2017",
-      "Elbe Elster",
       "Brandenburg"
      ],
      "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0956,
+      "pins": 5,
+      "chance1km": 0.049,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": ">2",
-      "pins": 8,
-      "chance1km": 0.0773,
+      "pins": 3,
+      "chance1km": 0.0297,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 14,
+      "pins": 13,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 25,
+      "pins": 20,
       "oneGuess": ">2"
      }
     }
@@ -1127,35 +1112,29 @@
      }
     },
     "rewrite": {
-     "queries": [
-      "— Drosera intermedia in den Langen Filzen. Bavaria, Germany.",
-      "Drosera",
-      "Langen Filzen",
-      "Bavaria",
-      "Germany"
-     ],
+     "queries": [],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0239,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0239,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 7,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 16,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -1197,12 +1176,10 @@
     },
     "rewrite": {
      "queries": [
-      "Isotria medeoloides 39329138 — Small Whorled Pogonia (Isotria medeoloides)",
-      "Isotria medeoloides 39329138",
-      "Isotria",
-      "Small Whorled Pogonia"
+      "Isotria medeoloides 39329138 (Isotria medeoloides)",
+      "Isotria"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -1222,7 +1199,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -1268,15 +1245,13 @@
     },
     "rewrite": {
      "queries": [
-      "Gila monster in the Las Cienegas National Conservation Area (54437211575) — A gila monster crosses a dirt road in the Las Cienegas National Conservation Area in Arizona. Photo by Christina Perez/Burea",
-      "Gila monster in the Las Cienegas National Conservation Area (54437211575)",
+      "Gila monster in the Las Cienegas National Conservation Area (54437211575) — A gila monster crosses a dirt road in the Las Cienegas National Conservation Area in Arizona. Photo by Christina Perez/.",
       "Gila",
       "Las Cienegas National Conservation Area",
       "Arizona",
-      "Christina Perez",
-      "Bureau of Land Management Arizona"
+      "Christina Perez"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -1291,12 +1266,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 16,
+      "pins": 13,
       "oneGuess": ">2"
      }
     }
@@ -1426,16 +1401,14 @@
     },
     "rewrite": {
      "queries": [
-      "Gopher Tortoise (1). Florida.",
-      "Gopher Tortoise",
-      "Florida"
+      "(1)"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0406,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
       "nearest": ">2",
@@ -1445,12 +1418,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 5,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -1495,14 +1468,10 @@
     },
     "rewrite": {
      "queries": [
-      "Male Gopher Tortoises 'Duke It Out' - Flickr - Andrea Westmoreland — These fellows battled for quite a while. I observed them for about 20 minutes until they took the fight under the boardwalk. There",
-      "Male Gopher Tortoises 'Duke It Out' - Flickr - Andrea Westmoreland",
-      "Male Gopher Tortoises",
-      "Out'",
-      "Flickr",
-      "Andrea Westmoreland"
+      "Male— These fellows battled for quite a while. I observed them for about 20 minutes until they took the fight under the boardwalk. There were three 'flip-overs', shell banging and audible heavy breath",
+      "Male"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -1510,19 +1479,19 @@
       "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.014,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 8,
+      "pins": 3,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 17,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -1653,9 +1622,8 @@
     },
     "rewrite": {
      "queries": [
-      "Gopherus polyphemus walking through brush— A Gopher Tortoise, Gopherus polyphemus, walking through some brush, Florida.",
+      "Gopherus polyphemus walking through brush, Gopherus polyphemus, walking through some brush, Florida.",
       "Gopherus",
-      "Gopher Tortoise",
       "Florida"
      ],
      "rewritten": true,
@@ -1673,12 +1641,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 4,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -1803,9 +1771,8 @@
     },
     "rewrite": {
      "queries": [
-      "Gopherus polyphemus crossing path— A Gopher Tortoise, Gopherus polyphemus, crossing a walking path, Florida.",
+      "Gopherus polyphemus crossing path, Gopherus polyphemus, crossing a walking path, Florida.",
       "Gopherus",
-      "Gopher Tortoise",
       "Florida"
      ],
      "rewritten": true,
@@ -1823,12 +1790,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 4,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -1880,35 +1847,29 @@
      }
     },
     "rewrite": {
-     "queries": [
-      "Grand Old Gal - Flickr - Andrea Westmoreland. Florida.",
-      "Grand Old Gal",
-      "Flickr",
-      "Andrea Westmoreland",
-      "Florida"
-     ],
+     "queries": [],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0333,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0333,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 7,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 17,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -1950,31 +1911,30 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya stolonifera 203602448 (Dudleya stolonifera). California.",
-      "Dudleya",
-      "California"
+      "Dudleya stolonifera 203602448 (Dudleya stolonifera)",
+      "Dudleya"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0149,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0369,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 3,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -2017,31 +1977,30 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya stolonifera 203602382 (Dudleya stolonifera). California.",
-      "Dudleya",
-      "California"
+      "Dudleya stolonifera 203602382 (Dudleya stolonifera)",
+      "Dudleya"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0149,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0369,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 3,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -2084,31 +2043,30 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya stolonifera 203602340 (Dudleya stolonifera). California.",
-      "Dudleya",
-      "California"
+      "Dudleya stolonifera 203602340 (Dudleya stolonifera)",
+      "Dudleya"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0149,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0369,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 3,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -2235,15 +2193,14 @@
     },
     "rewrite": {
      "queries": [
-      "Florida Box Turtle Digon3 — Photo of a Florida Box Turtle (Terrapene carolina bauri). Taken in Jacksonville, Florida, USA.",
-      "Florida Box Turtle Digon3",
+      "— Photo of a Florida Box Turtle (Terrapene carolina bauri). Taken in Jacksonville, Florida, USA.",
       "Florida Box Turtle",
       "Terrapene",
       "Jacksonville",
       "Florida",
       "USA"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
       "pins": 8,
@@ -2264,7 +2221,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 29,
+      "pins": 24,
       "oneGuess": ">2"
      }
     }
@@ -2316,34 +2273,31 @@
     },
     "rewrite": {
      "queries": [
-      "Terrapene carolina UMFS 2014 1 — A box turtle (Terrapene carolina). Mississippi.",
+      "Terrapene carolina UMFS 2014 1 — A box turtle (Terrapene carolina).",
       "Terrapene",
-      "UMFS 2014 1",
-      "Mississippi"
+      "UMFS 2014 1"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "Mississippi",
-      "pins": 3,
-      "chance1km": 0.012,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": "<=0.5",
-      "by": "Mississippi",
-      "pins": 3,
-      "chance1km": 0.012,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 1,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -2622,17 +2576,18 @@
     },
     "rewrite": {
      "queries": [
-      "Female Eastern Box Turtle — A Female Eastern Box Turtle (Terrapene carolina carolina), New York City, NY, USA",
+      "Female Eastern Box Turtle — A Female Eastern Box Turtle (Terrapene carolina carolina), USA. New York.",
       "Female Eastern Box Turtle",
       "Terrapene",
-      "New York City",
-      "USA"
+      "USA",
+      "New York"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0355,
+      "nearest": "1-2",
+      "by": "New York",
+      "pins": 5,
+      "chance1km": 0.0296,
       "oneGuess": ">2"
      },
      "square:photon": {
@@ -2643,7 +2598,7 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 3,
+      "pins": 4,
       "oneGuess": ">2"
      },
      "open:photon": {
@@ -2911,43 +2866,33 @@
     },
     "rewrite": {
      "queries": [
-      "小瓶子草 Sarracenia minor -倫敦植物園 Kew Gardens, London- (9222651400) — Hooded pitcher plant",
-      "小瓶子草 Sarracenia minor -倫敦植物園 Kew Gardens, London- (9222651400)",
+      "小瓶子草 Sarracenia minor -倫敦植物園, London- (9222651400) — Hooded pitcher plant",
       "Sarracenia",
-      "Kew Gardens",
       "London",
       "Hooded"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "Kew Gardens",
-      "pins": 7,
-      "chance1km": 0.0761,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "Kew Gardens"
+      "nearest": ">2",
+      "pins": 5,
+      "chance1km": 0.055,
+      "oneGuess": ">2"
      },
      "square:photon": {
-      "nearest": "<=0.5",
-      "by": "Kew Gardens",
-      "pins": 13,
-      "chance1km": 0.1368,
-      "oneGuess": "0.5-1",
-      "oneGuessBy": "Kew Gardens"
+      "nearest": ">2",
+      "pins": 8,
+      "chance1km": 0.0865,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
-      "nearest": "<=0.5",
-      "by": "Kew Gardens",
-      "pins": 15,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "Kew Gardens"
+      "nearest": ">2",
+      "pins": 10,
+      "oneGuess": ">2"
      },
      "open:photon": {
-      "nearest": "0.5-1",
-      "by": "Kew Gardens",
-      "pins": 20,
-      "oneGuess": "0.5-1",
-      "oneGuessBy": "Kew Gardens"
+      "nearest": ">2",
+      "pins": 15,
+      "oneGuess": ">2"
      }
     }
    }
@@ -2997,9 +2942,8 @@
     },
     "rewrite": {
      "queries": [
-      "Photo of the Week - Swamp Pink (NJ) (4560502629) — Photo of the Week - 04/28/2010 This photo of swamp pink was taken in Cape May County, New Jersey. Credit: Gene Nieminen/. It occurs in headwater stre",
+      "Photo of the Week (NJ) (4560502629) — Photo of the Week - 04/28/2010 This photo of swamp pink was taken in Cape May County, New Jersey. Credit: Gene Nieminen/. It occurs in headwater streams and mount",
       "of the Week",
-      "Swamp Pink",
       "Cape May County",
       "New Jersey",
       "Credit",
@@ -3028,7 +2972,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 44,
+      "pins": 39,
       "oneGuess": ">2"
      }
     }
@@ -3572,8 +3516,6 @@
       "Florida",
       "Diet",
       "Feeds",
-      "Status",
-      "Species of Concern",
       "Protected",
       "New Hampshire",
       "Considered",
@@ -3587,24 +3529,24 @@
      "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
-      "pins": 18,
-      "chance1km": 0.1188,
+      "pins": 17,
+      "chance1km": 0.1126,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": ">2",
-      "pins": 28,
-      "chance1km": 0.1786,
+      "pins": 27,
+      "chance1km": 0.1728,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 75,
+      "pins": 70,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 120,
+      "pins": 110,
       "oneGuess": ">2"
      }
     }
@@ -3769,31 +3711,30 @@
     },
     "rewrite": {
      "queries": [
-      "(3562649149). California.",
-      "California"
+      "(3562649149)"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0357,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0357,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 1,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -3834,31 +3775,30 @@
     },
     "rewrite": {
      "queries": [
-      "(3562647839). California.",
-      "California"
+      "(3562647839)"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0321,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0321,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 1,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -3902,32 +3842,31 @@
     },
     "rewrite": {
      "queries": [
-      "(calochortus tiburonensis) May 2026 (Calochortus tiburonensis). California.",
+      "(calochortus tiburonensis) May 2026 (Calochortus tiburonensis)",
       "May 2026",
-      "Calochortus",
-      "California"
+      "Calochortus"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0309,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0309,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 6,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 6,
       "oneGuess": ">2"
      }
     }
@@ -3979,32 +3918,31 @@
     },
     "rewrite": {
      "queries": [
-      "Calochortus tiburonensis (3560215936) — Calochortus tiburonensis, a rare and endangered species. More info here. California.",
+      "Calochortus tiburonensis (3560215936) — Calochortus tiburonensis, a rare and endangered species. More info here.",
       "Calochortus",
-      "More",
-      "California"
+      "More"
      ],
      "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
-      "pins": 7,
-      "chance1km": 0.0446,
+      "pins": 2,
+      "chance1km": 0.013,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0384,
+      "pins": 1,
+      "chance1km": 0.0065,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 6,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 6,
       "oneGuess": ">2"
      }
     }
@@ -4300,33 +4238,31 @@
     },
     "rewrite": {
      "queries": [
-      "Liparis loeselii 101 — Sumpf-Glanzkraut (Liparis loeselii), 30.05.2020. Baden-Württemberg, Germany.",
+      "Liparis loeselii 101 — Sumpf-Glanzkraut (Liparis loeselii), 30.05.2020",
       "Liparis",
-      "Sumpf Glanzkraut",
-      "Baden Württemberg",
-      "Germany"
+      "Sumpf Glanzkraut"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0628,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0628,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 2,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -4372,35 +4308,30 @@
     },
     "rewrite": {
      "queries": [
-      "Liparis loeselii - Liparis de Loesel— Liparis loeselii - Liparis de Loesel. Metropolitan France, France.",
-      "Liparis",
-      "Liparis de Loesel",
-      "Metropolitan France",
-      "France"
+      "Liparis loeselii",
+      "Liparis"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0184,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": "1-2",
-      "by": "Liparis de Loesel",
-      "pins": 3,
-      "chance1km": 0.0275,
-      "oneGuess": "1-2",
-      "oneGuessBy": "Liparis de Loesel"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 2,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 20,
+      "pins": 6,
       "oneGuess": ">2"
      }
     }
@@ -4449,33 +4380,31 @@
     },
     "rewrite": {
      "queries": [
-      "Liparis loeselii 103 — Sumpf-Glanzkraut (Liparis loeselii), 30.05.2020. Baden-Württemberg, Germany.",
+      "Liparis loeselii 103 — Sumpf-Glanzkraut (Liparis loeselii), 30.05.2020",
       "Liparis",
-      "Sumpf Glanzkraut",
-      "Baden Württemberg",
-      "Germany"
+      "Sumpf Glanzkraut"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0628,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0628,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 2,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -4524,33 +4453,31 @@
     },
     "rewrite": {
      "queries": [
-      "Liparis loeselii 102 — Sumpf-Glanzkraut (Liparis loeselii), 30.05.2020. Baden-Württemberg, Germany.",
+      "Liparis loeselii 102 — Sumpf-Glanzkraut (Liparis loeselii), 30.05.2020",
       "Liparis",
-      "Sumpf Glanzkraut",
-      "Baden Württemberg",
-      "Germany"
+      "Sumpf Glanzkraut"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0628,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0628,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 2,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -4670,9 +4597,8 @@
     },
     "rewrite": {
      "queries": [
-      "Cypripedium fasciculatum 2018. Washington.",
-      "Cypripedium",
-      "Washington"
+      "Cypripedium fasciculatum 2018",
+      "Cypripedium"
      ],
      "rewritten": true,
      "square:nominatim": {
@@ -4688,14 +4614,14 @@
       "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -6384,31 +6310,30 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya abramsii setchellii 18104818 (Dudleya abramsii setchellii). California.",
-      "Dudleya",
-      "California"
+      "Dudleya abramsii setchellii 18104818 (Dudleya abramsii setchellii)",
+      "Dudleya"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0272,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 4,
-      "chance1km": 0.0218,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 3,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -6468,9 +6393,7 @@
       "Whipple Railroad Survey",
       "Originally",
       "Echinocactus",
-      "Death Valley NP",
-      "California",
-      "Nevada"
+      "Death Valley NP"
      ],
      "rewritten": true,
      "square:nominatim": {
@@ -6487,12 +6410,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 21,
+      "pins": 16,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 40,
+      "pins": 30,
       "oneGuess": ">2"
      }
     }
@@ -6671,36 +6594,32 @@
     },
     "rewrite": {
      "queries": [
-      "Ariocarpus fissuratus - chautle livingrock - Flickr - Matt Lavin — A distinctive cactus common in the Big Bend area of Brewster County, Texas.",
-      "Ariocarpus fissuratus - chautle livingrock - Flickr - Matt Lavin",
+      "Ariocarpus fissuratus - chautle livingrock - Flickr— A distinctive cactus common, Texas.",
       "Ariocarpus",
       "Flickr",
-      "Matt Lavin",
-      "Big Bend",
-      "Brewster County",
       "Texas"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 5,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 27,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -6747,36 +6666,32 @@
     },
     "rewrite": {
      "queries": [
-      "Ariocarpus fissuratus - chautle livingrock - Flickr - Matt Lavin (1) — A distinctive cactus common in the Big Bend area of Brewster County, Texas.",
-      "Ariocarpus fissuratus - chautle livingrock - Flickr - Matt Lavin (1)",
+      "Ariocarpus fissuratus - chautle livingrock - Flickr (1) — A distinctive cactus common, Texas.",
       "Ariocarpus",
       "Flickr",
-      "Matt Lavin",
-      "Big Bend",
-      "Brewster County",
       "Texas"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.009,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 5,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 27,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -6829,34 +6744,32 @@
     },
     "rewrite": {
      "queries": [
-      "Sarracenia leucophylla cross section — Partially digested meal of Sarracenia leucophylla. Small hairs on the inside of the plant prevent insects from crawling back out. Georgia.",
+      "Sarracenia leucophylla cross section — Partially digested meal of Sarracenia leucophylla. Small hairs on the inside of the plant prevent insects from crawling back out.",
       "Sarracenia",
       "Partially",
-      "Small",
-      "Georgia"
+      "Small"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "Georgia",
-      "pins": 5,
-      "chance1km": 0.026,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.026,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 14,
+      "pins": 12,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 20,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -6908,33 +6821,31 @@
     },
     "rewrite": {
      "queries": [
-      "Sarracenia leucophylla, detail under leaf — Sarracenia leucophylla, aka the whitetopped pitcherplant. Small hairs on the bottom of the overhanging leaf prevent insects from crawling back out. Georgia.",
+      "Sarracenia leucophylla, detail under leaf — Sarracenia leucophylla, aka the whitetopped pitcherplant. Small hairs on the bottom of the overhanging leaf prevent insects from crawling back out.",
       "Sarracenia",
-      "Small",
-      "Georgia"
+      "Small"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "Georgia",
-      "pins": 5,
-      "chance1km": 0.026,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.026,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 9,
+      "pins": 7,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -6981,36 +6892,35 @@
     },
     "rewrite": {
      "queries": [
-      "Blanding's Turtle (5863210308) — Blanding's turtle release, Assabet River, MA. Credit: Keith Shannon/USFWS",
-      "Blanding's Turtle (5863210308)",
+      "Blanding's Turtle (5863210308) — Blanding's turtle release. Credit: Keith Shannon/USFWS. Massachusetts.",
       "Blanding's Turtle",
       "Blanding's",
-      "Assabet River",
       "Credit",
       "Keith Shannon",
-      "USFWS"
+      "USFWS",
+      "Massachusetts"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0144,
+      "pins": 3,
+      "chance1km": 0.0216,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": ">2",
-      "pins": 4,
-      "chance1km": 0.0287,
+      "pins": 5,
+      "chance1km": 0.0357,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 18,
+      "pins": 16,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 31,
+      "pins": 27,
       "oneGuess": ">2"
      }
     }
@@ -7058,17 +6968,14 @@
     },
     "rewrite": {
      "queries": [
-      "Kids Getting Ready to Release Turtles (5862660051) — Bristol County Agricultural School sophomores partnered with species experts to raise Blanding's turtles and released them in late spring into wetl",
-      "Kids Getting Ready to Release Turtles (5862660051)",
-      "Kids Getting Ready",
-      "Release Turtles",
+      "(5862660051) — Bristol County Agricultural School sophomores partnered with species experts to raise Blanding's turtles and released them in late spring into wetland habitat. Credit: Keith Shannon/USF",
       "Bristol County Agricultural School",
       "Blanding's",
       "Credit",
       "Keith Shannon",
       "USFWS"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
       "pins": 2,
@@ -7088,7 +6995,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 26,
+      "pins": 19,
       "oneGuess": ">2"
      }
     }
@@ -7133,35 +7040,32 @@
     },
     "rewrite": {
      "queries": [
-      "Blanding's turtle (5860904823) — Credit: USFWS. New Hampshire.",
+      "Blanding's turtle (5860904823) — Credit: USFWS",
       "Blanding's",
       "Credit",
-      "USFWS",
-      "New Hampshire"
+      "USFWS"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0211,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": "<=0.5",
-      "by": "New Hampshire",
-      "pins": 3,
-      "chance1km": 0.0127,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "New Hampshire"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 14,
+      "pins": 13,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 20,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -7287,17 +7191,15 @@
     },
     "rewrite": {
      "queries": [
-      "Blanding's turtle (2432830452) — blandings turtle - second marsh, oshawa, ontario Cool Facts: - The Blanding's turtle is a threatened species in Ontario, endangered in a number of states, and fully pr",
-      "Blanding's turtle (2432830452)",
+      "Blanding's turtle (2432830452) — blandings turtle - second marsh, oshawa, endangered in a number of states, and fully protected in Michigan. - The Blanding's turtle may live to be 70 years old. - Blan",
       "Blanding's",
-      "Cool Facts",
-      "Ontario",
       "Michigan",
       "Source",
       "Blanding's Turtle",
-      "Wikipedia"
+      "Wikipedia",
+      "Ontario"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
       "pins": 6,
@@ -7312,12 +7214,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 21,
+      "pins": 20,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 38,
+      "pins": 29,
       "oneGuess": ">2"
      }
     }
@@ -7428,12 +7330,10 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya saxosa saxosa 62151412 — Panamint Liveforever (Dudleya saxosa saxosa)",
-      "Dudleya saxosa saxosa 62151412",
-      "Dudleya",
-      "Panamint Liveforever"
+      "Dudleya saxosa saxosa 62151412 (Dudleya saxosa saxosa)",
+      "Dudleya"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -7496,12 +7396,10 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya saxosa saxosa 63835354 — Panamint Liveforever (Dudleya saxosa saxosa)",
-      "Dudleya saxosa saxosa 63835354",
-      "Dudleya",
-      "Panamint Liveforever"
+      "Dudleya saxosa saxosa 63835354 (Dudleya saxosa saxosa)",
+      "Dudleya"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -7632,12 +7530,10 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya saxosa saxosa 92979010 — Panamint Liveforever (Dudleya saxosa saxosa)",
-      "Dudleya saxosa saxosa 92979010",
-      "Dudleya",
-      "Panamint Liveforever"
+      "Dudleya saxosa saxosa 92979010 (Dudleya saxosa saxosa)",
+      "Dudleya"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -8406,12 +8302,10 @@
     },
     "rewrite": {
      "queries": [
-      "Resident Wildlife (1) (14702489395) — Timber rattlesnake (Crotalus horridus). Used a zoom lens to photograph the snake from a safe, respectful distance. The colors of the snake closely matched those o",
-      "Resident Wildlife",
+      "(1) (14702489395) — Timber rattlesnake (Crotalus horridus). Used a zoom lens to photograph the snake from a safe, respectful distance. The colors of the snake closely matched those of the rock outcrop",
       "Timber",
       "Crotalus",
-      "Used",
-      "Pennsylvania"
+      "Used"
      ],
      "rewritten": true,
      "square:nominatim": {
@@ -8428,12 +8322,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 10,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 22,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -8481,12 +8375,10 @@
     },
     "rewrite": {
      "queries": [
-      "My Body My Choice (3913573056) — Family event",
-      "My Body My Choice (3913573056)",
-      "Body My Choice",
+      "My (3913573056) — Family event",
       "Family"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "1-2",
       "by": "Family",
@@ -8505,13 +8397,13 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 3,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": "1-2",
       "by": "Family",
-      "pins": 11,
+      "pins": 5,
       "oneGuess": ">2"
      }
     }
@@ -8638,12 +8530,10 @@
     },
     "rewrite": {
      "queries": [
-      "Crotalus horridus 134270466 — Timber Rattlesnake (Crotalus horridus)",
-      "Crotalus horridus 134270466",
-      "Crotalus",
-      "Timber Rattlesnake"
+      "Crotalus horridus 134270466 (Crotalus horridus)",
+      "Crotalus"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -8663,7 +8553,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 7,
       "oneGuess": ">2"
      }
     }
@@ -8718,46 +8608,35 @@
     },
     "rewrite": {
      "queries": [
-      "61.HealthCareReformProtests.SupremeCourt.WDC.27March2012 (7023000583) — Health Care Reform Law Protests at the US Supreme Court, 27 March 2012. Virginia, District of Columbia or Maryland.",
+      "61.HealthCareReformProtests.SupremeCourt.WDC.27March2012 (7023000583), 27 March 2012",
       "HealthCareReformProtests",
       "SupremeCourt",
       "WDC",
-      "Health Care Reform Law Protests",
-      "US Supreme Court",
-      "March 2012",
-      "Virginia",
-      "District of Columbia",
-      "Maryland"
+      "March 2012"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "US Supreme Court",
-      "pins": 17,
-      "chance1km": 0.1088,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "US Supreme Court"
+      "nearest": ">2",
+      "pins": 4,
+      "chance1km": 0.0267,
+      "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": "<=0.5",
       "by": "SupremeCourt",
-      "pins": 27,
-      "chance1km": 0.1671,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "US Supreme Court"
+      "pins": 7,
+      "chance1km": 0.0463,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
-      "nearest": "1-2",
-      "by": "District of Columbia",
-      "pins": 20,
+      "nearest": ">2",
+      "pins": 10,
       "oneGuess": ">2"
      },
      "open:photon": {
-      "nearest": "<=0.5",
-      "by": "US Supreme Court",
-      "pins": 35,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "US Supreme Court"
+      "nearest": ">2",
+      "pins": 15,
+      "oneGuess": ">2"
      }
     }
    }
@@ -8806,37 +8685,34 @@
     },
     "rewrite": {
      "queries": [
-      "Tea Party tax day protest 2010 (4525419563), Minnesota April 15, 2010 There was another Tea Party protest at the Minnesota capitol on April 15, tax day. Protesters call for smaller government and the",
-      "Tea Party",
-      "Minnesota April 15",
-      "Minnesota",
-      "April 15",
+      "(4525419563), 2010 There was another, tax day. Protesters call for smaller government and the repeal of the health care law enacted in March, 2010. Minnesota.",
       "Protesters",
-      "March"
+      "March",
+      "Minnesota"
      ],
      "rewritten": true,
      "square:nominatim": {
       "nearest": "<=0.5",
       "by": "Minnesota",
-      "pins": 7,
-      "chance1km": 0.0679,
+      "pins": 5,
+      "chance1km": 0.049,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": "<=0.5",
       "by": "Minnesota",
-      "pins": 11,
-      "chance1km": 0.1047,
+      "pins": 6,
+      "chance1km": 0.0585,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 23,
+      "pins": 10,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 28,
+      "pins": 13,
       "oneGuess": ">2"
      }
     }
@@ -8891,46 +8767,35 @@
     },
     "rewrite": {
      "queries": [
-      "60a.HealthCareReformProtests.SupremeCourt.WDC.27March2012 (6876898068) — Health Care Reform Law Protests at the US Supreme Court, 27 March 2012. Virginia, District of Columbia or Maryland.",
+      "60a.HealthCareReformProtests.SupremeCourt.WDC.27March2012 (6876898068), 27 March 2012",
       "HealthCareReformProtests",
       "SupremeCourt",
       "WDC",
-      "Health Care Reform Law Protests",
-      "US Supreme Court",
-      "March 2012",
-      "Virginia",
-      "District of Columbia",
-      "Maryland"
+      "March 2012"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "US Supreme Court",
-      "pins": 17,
-      "chance1km": 0.1088,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "US Supreme Court"
+      "nearest": ">2",
+      "pins": 4,
+      "chance1km": 0.0267,
+      "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": "<=0.5",
       "by": "SupremeCourt",
-      "pins": 27,
-      "chance1km": 0.1671,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "US Supreme Court"
+      "pins": 7,
+      "chance1km": 0.0463,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
-      "nearest": "1-2",
-      "by": "District of Columbia",
-      "pins": 20,
+      "nearest": ">2",
+      "pins": 10,
       "oneGuess": ">2"
      },
      "open:photon": {
-      "nearest": "<=0.5",
-      "by": "US Supreme Court",
-      "pins": 35,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "US Supreme Court"
+      "nearest": ">2",
+      "pins": 15,
+      "oneGuess": ">2"
      }
     }
    }
@@ -9319,13 +9184,11 @@
     },
     "rewrite": {
      "queries": [
-      "Desert Tortoise Awareness Day 2018 (49352270937) — Photo by Joanna Gilkeson/USFWS",
-      "Desert Tortoise Awareness Day 2018 (49352270937)",
-      "Desert Tortoise Awareness Day 2018",
+      "(49352270937) — Photo by Joanna Gilkeson/USFWS",
       "Joanna Gilkeson",
       "USFWS"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -9400,34 +9263,32 @@
     },
     "rewrite": {
      "queries": [
-      "Desert Tortoise (Gopherus agassizii)2 — Desert Tortoise (Gopherus agassizii) eating his favorite food Desert Willow (Chilopsis linearis) flowers. Nevada.",
-      "Desert Tortoise",
+      "(Gopherus agassizii)2 (Gopherus agassizii) eating his favorite food Desert Willow (Chilopsis linearis) flowers",
       "Gopherus",
       "Desert Willow",
-      "Chilopsis",
-      "Nevada"
+      "Chilopsis"
      ],
      "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
-      "pins": 6,
-      "chance1km": 0.0282,
+      "pins": 1,
+      "chance1km": 0.0048,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0465,
+      "pins": 5,
+      "chance1km": 0.0235,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 13,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 25,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -9471,32 +9332,31 @@
     },
     "rewrite": {
      "queries": [
-      "Calochortus weedii var. intermedius (Calochortus weedii var. intermedius). Variety of plant. California.",
+      "Calochortus weedii var. intermedius (Calochortus weedii var. intermedius). Variety of plant.",
       "Calochortus",
-      "Variety",
-      "California"
+      "Variety"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0357,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0357,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 6,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 11,
+      "pins": 6,
       "oneGuess": ">2"
      }
     }
@@ -9550,31 +9410,30 @@
     },
     "rewrite": {
      "queries": [
-      "(6762042961). New Jersey.",
-      "New Jersey"
+      "(6762042961)"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0678,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0678,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 4,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 10,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -9628,32 +9487,31 @@
     },
     "rewrite": {
      "queries": [
-      "Very old adult Wood turtle (6762039909) — Very old adult Wood turtle. New Jersey.",
+      "Very old adult Wood turtle (6762039909) — Very old adult Wood turtle",
       "Very",
-      "Wood",
-      "New Jersey"
+      "Wood"
      ],
      "rewritten": true,
      "square:nominatim": {
       "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0678,
+      "pins": 5,
+      "chance1km": 0.0345,
       "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": ">2",
-      "pins": 11,
-      "chance1km": 0.0744,
+      "pins": 6,
+      "chance1km": 0.0413,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 6,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -9777,31 +9635,30 @@
     },
     "rewrite": {
      "queries": [
-      "(6762041173). New Jersey.",
-      "New Jersey"
+      "(6762041173)"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0678,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 10,
-      "chance1km": 0.0678,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
-      "nearest": ">2",
-      "pins": 4,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      },
      "open:photon": {
-      "nearest": ">2",
-      "pins": 10,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "oneGuess": "no results"
      }
     }
    }
@@ -9918,13 +9775,12 @@
     },
     "rewrite": {
      "queries": [
-      "Yellow Sego Lillies May2019— There were thick and expansive blooms (super blooms) of this yellow form of Sego Lily observed. The observation was made on May 18, Boise, Idaho. Utah.",
-      "Yellow Sego Lillies May2019",
+      "Yellow— There were thick and expansive blooms (super blooms) of this yellow form of Sego Lily observed. The observation was made on May 18, Boise, Idaho.",
+      "Yellow",
       "Sego Lily",
       "May 18",
       "Boise",
-      "Idaho",
-      "Utah"
+      "Idaho"
      ],
      "rewritten": true,
      "square:nominatim": {
@@ -9941,7 +9797,7 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 8,
+      "pins": 10,
       "oneGuess": ">2"
      },
      "open:photon": {
@@ -10330,13 +10186,12 @@
     },
     "rewrite": {
      "queries": [
-      "White-flowered Cypripedium arietinum (cropped) — Historically, plants with white and green flowers were called Cypripedium arietinum f. albiflorum, but modern treatments do not recognize these plants",
-      "White-flowered Cypripedium arietinum (cropped)",
-      "White",
+      "(cropped) — Historically, plants with white and green flowers were called Cypripedium arietinum f. Albiflorum, but modern treatments do not recognize these plants as taxonomically distinct.",
+      "Historically",
       "Cypripedium",
-      "Historically"
+      "Albiflorum"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -10344,19 +10199,19 @@
       "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0159,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 2,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 9,
+      "pins": 6,
       "oneGuess": ">2"
      }
     }
@@ -10400,13 +10255,12 @@
     },
     "rewrite": {
      "queries": [
-      "White-flowered Cypripedium arietinum — Historically, plants with white and green flowers were called Cypripedium arietinum f. albiflorum, but modern treatments do not recognize these plants as taxonom",
-      "White-flowered Cypripedium arietinum",
-      "White",
+      "— Historically, plants with white and green flowers were called Cypripedium arietinum f. Albiflorum, but modern treatments do not recognize these plants as taxonomically distinct.",
+      "Historically",
       "Cypripedium",
-      "Historically"
+      "Albiflorum"
      ],
-     "rewritten": false,
+     "rewritten": true,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -10414,19 +10268,19 @@
       "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 2,
-      "chance1km": 0.0159,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 2,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 9,
+      "pins": 6,
       "oneGuess": ">2"
      }
     }

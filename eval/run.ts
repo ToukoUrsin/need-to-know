@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { cellOf } from '../src/core/geo'
 import { gazetteerFor } from '../src/core/gazetteer'
-import { scanCaption, rewrite } from '../src/core/caption'
+import { scanCaptionFull, rewrite, type Flag } from '../src/core/caption'
 
 const [inPath, outPath, snapPath] = process.argv.slice(2)
 const cases: any[] = JSON.parse(readFileSync(inPath, 'utf8'))
@@ -43,8 +43,11 @@ for (const [i, c] of cases.entries()) {
   if (!gz.has(cell.id)) gz.set(cell.id, await gazetteerFor(cell, f as any))
   const g = gz.get(cell.id)
   const text = caseText(c)
-  const flags = scanCaption({ text, lat: c.lat, lon: c.lon, places: g.places, admin: g.admin, species: [c.species, ...(c.commonNames ?? [])].filter(Boolean) })
-  out.push({ id: c.id ?? c.title, text, cell: cell.id, admin: g.admin.names, gazetteerErrors: g.errors, nPlaces: g.places.length, flags, rewrite: rewrite(text, flags, g.admin, cell.id) })
+  const { flags, hints } = scanCaptionFull({ text, lat: c.lat, lon: c.lon, places: g.places, admin: g.admin, species: [c.species, ...(c.commonNames ?? [])].filter(Boolean) })
+  // published: what the share page makes public by default, where names no map has are cut too (src/pages/Share.tsx)
+  const cut = [...flags, ...hints.map((h): Flag => ({ ...h, reason: 'near-place', severity: 'medium', why: 'not on our maps: check this yourself' }))]
+  out.push({ id: c.id ?? c.title, text, cell: cell.id, admin: g.admin.names, gazetteerErrors: g.errors, nPlaces: g.places.length, flags, hints: hints.map(h => h.text),
+    rewrite: rewrite(text, flags, g.admin, cell.id), published: cut.length ? rewrite(text, cut, g.admin, cell.id) : text })
   if (i % 10 === 0) console.error(i, '/', cases.length, c.title)
 }
 writeFileSync(outPath, JSON.stringify(out, null, 1))
