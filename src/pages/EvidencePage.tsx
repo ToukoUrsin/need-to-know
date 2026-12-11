@@ -3,7 +3,7 @@ import { Evidence } from '../ui/Evidence'
 
 export function EvidencePage() {
   const h = (N as any).heldout, d = (N as any).dev, w = (N as any).wild, fw = (N as any).filmWall, lc = (N as any).liveChecks
-  const sr = w?.secondRater, hr = h?.secondRater
+  const sr = w?.secondRater, hr = h?.secondRater, sa = (N as any).searchAttack, ts = (N as any).inatScale
   return (
     <>
       {w && (
@@ -37,6 +37,18 @@ export function EvidencePage() {
           <Evidence link={false} />
         </div>
       </section>
+      {sa && ts && (
+        <section class="wrap sect" id="search-attack">
+          <div class="cols">
+            <div>
+              <h2>A digger with a search box</h2>
+              <p>No AI in this test: each caption's capitalised phrases go into OpenStreetMap's Nominatim and Photon, searched inside the public square, and <b>a top-5 result lands within 1 km of the plant for {sa.within1km.strip} of the {sa.n} photos once the GPS is removed ({sa.within1km.stripCi95[0].toFixed(1)}–{sa.within1km.stripCi95[1].toFixed(1)}%) and {sa.within1km.rewrite} after Need to Know's rewrite ({sa.within1km.rewriteCi95[0].toFixed(1)}–{sa.within1km.rewriteCi95[1].toFixed(1)}%)</b>, against about {Math.round(sa.chanceLevel1km.rewrite)} by luck; {sa.residual.viaStateOrCountryName} of those {sa.within1km.rewrite} come through a state name the rewrite keeps, which finds places named after the state, like the University of Mississippi Field Station.</p>
+              <p>On {ts.date.slice(0, 10)} iNaturalist showed {ts.taxonHidden.toLocaleString('en-US')} observations hidden because of the species ({ts.taxonHiddenPlants.toLocaleString('en-US')} plants), and in a random sample {ts.withNote.allTaxonHidden.sharePct}% of them carry a note: about {(Math.round(ts.withNote.allTaxonHidden.estimate / 1000) * 1000).toLocaleString('en-US')} notes for a digger to read.</p>
+              <p class="fine">Method, the script and the per-photo results (no coordinates): eval/search and eval/scale in the source.</p>
+            </div>
+          </div>
+        </section>
+      )}
       <section class="wrap sect">
         <div class="cols">
           <div>
