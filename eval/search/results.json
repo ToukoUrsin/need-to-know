@@ -12,13 +12,13 @@
     14.1,
     27.5
    ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
+   "rewrite": 4,
+   "rewritePct": 3,
    "rewriteCi95": [
-    1.6,
-    8.4
+    1.2,
+    7.4
    ],
-   "stoppedByRewrite": 22,
+   "stoppedByRewrite": 23,
    "newAfterRewrite": 0
   },
   "square:nominatim:1km": {
@@ -28,13 +28,13 @@
     19.9,
     34.7
    ],
-   "rewrite": 6,
-   "rewritePct": 4.4,
+   "rewrite": 5,
+   "rewritePct": 3.7,
    "rewriteCi95": [
-    2.1,
-    9.4
+    1.6,
+    8.4
    ],
-   "stoppedByRewrite": 30,
+   "stoppedByRewrite": 31,
    "newAfterRewrite": 0
   },
   "square:nominatim:2km": {
@@ -44,13 +44,13 @@
     23.2,
     38.6
    ],
-   "rewrite": 11,
-   "rewritePct": 8.1,
+   "rewrite": 10,
+   "rewritePct": 7.4,
    "rewriteCi95": [
-    4.6,
-    14
+    4.1,
+    13.1
    ],
-   "stoppedByRewrite": 30,
+   "stoppedByRewrite": 31,
    "newAfterRewrite": 0
   },
   "square:photon:0.5km": {
@@ -60,13 +60,13 @@
     18.6,
     33.1
    ],
-   "rewrite": 8,
-   "rewritePct": 5.9,
+   "rewrite": 7,
+   "rewritePct": 5.2,
    "rewriteCi95": [
-    3,
-    11.3
+    2.5,
+    10.3
    ],
-   "stoppedByRewrite": 26,
+   "stoppedByRewrite": 27,
    "newAfterRewrite": 0
   },
   "square:photon:1km": {
@@ -76,13 +76,13 @@
     25.3,
     40.9
    ],
-   "rewrite": 11,
-   "rewritePct": 8.1,
+   "rewrite": 10,
+   "rewritePct": 7.4,
    "rewriteCi95": [
-    4.6,
-    14
+    4.1,
+    13.1
    ],
-   "stoppedByRewrite": 33,
+   "stoppedByRewrite": 34,
    "newAfterRewrite": 0
   },
   "square:photon:2km": {
@@ -108,13 +108,13 @@
     18.6,
     33.1
    ],
-   "rewrite": 8,
-   "rewritePct": 5.9,
+   "rewrite": 7,
+   "rewritePct": 5.2,
    "rewriteCi95": [
-    3,
-    11.3
+    2.5,
+    10.3
    ],
-   "stoppedByRewrite": 26,
+   "stoppedByRewrite": 27,
    "newAfterRewrite": 0
   },
   "square:either:1km": {
@@ -124,13 +124,13 @@
     25.3,
     40.9
    ],
-   "rewrite": 11,
-   "rewritePct": 8.1,
+   "rewrite": 10,
+   "rewritePct": 7.4,
    "rewriteCi95": [
-    4.6,
-    14
+    4.1,
+    13.1
    ],
-   "stoppedByRewrite": 33,
+   "stoppedByRewrite": 34,
    "newAfterRewrite": 0
   },
   "square:either:2km": {
@@ -300,13 +300,13 @@
     9.8,
     21.8
    ],
-   "rewrite": 3,
-   "rewritePct": 2.2,
+   "rewrite": 2,
+   "rewritePct": 1.5,
    "rewriteCi95": [
-    0.8,
-    6.3
+    0.4,
+    5.2
    ],
-   "stoppedByRewrite": 17,
+   "stoppedByRewrite": 18,
    "newAfterRewrite": 0
   },
   "oneGuess:square:nominatim:1km": {
@@ -316,14 +316,14 @@
     14.8,
     28.3
    ],
-   "rewrite": 4,
-   "rewritePct": 3,
+   "rewrite": 2,
+   "rewritePct": 1.5,
    "rewriteCi95": [
-    1.2,
-    7.4
+    0.4,
+    5.2
    ],
-   "stoppedByRewrite": 25,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 26,
+   "newAfterRewrite": 0
   },
   "oneGuess:square:nominatim:2km": {
    "strip": 30,
@@ -332,14 +332,14 @@
     16,
     29.9
    ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
+   "rewrite": 3,
+   "rewritePct": 2.2,
    "rewriteCi95": [
-    1.6,
-    8.4
+    0.8,
+    6.3
    ],
-   "stoppedByRewrite": 26,
-   "newAfterRewrite": 1
+   "stoppedByRewrite": 27,
+   "newAfterRewrite": 0
   },
   "oneGuess:square:photon:0.5km": {
    "strip": 19,
@@ -348,13 +348,13 @@
     9.2,
     20.9
    ],
-   "rewrite": 3,
-   "rewritePct": 2.2,
+   "rewrite": 2,
+   "rewritePct": 1.5,
    "rewriteCi95": [
-    0.8,
-    6.3
+    0.4,
+    5.2
    ],
-   "stoppedByRewrite": 16,
+   "stoppedByRewrite": 17,
    "newAfterRewrite": 0
   },
   "oneGuess:square:photon:1km": {
@@ -364,13 +364,13 @@
     16,
     29.9
    ],
-   "rewrite": 5,
-   "rewritePct": 3.7,
+   "rewrite": 4,
+   "rewritePct": 3,
    "rewriteCi95": [
-    1.6,
-    8.4
+    1.2,
+    7.4
    ],
-   "stoppedByRewrite": 25,
+   "stoppedByRewrite": 26,
    "newAfterRewrite": 0
   },
   "oneGuess:square:photon:2km": {
@@ -380,13 +380,13 @@
     21.9,
     37
    ],
-   "rewrite": 8,
-   "rewritePct": 5.9,
+   "rewrite": 7,
+   "rewritePct": 5.2,
    "rewriteCi95": [
-    3,
-    11.3
+    2.5,
+    10.3
    ],
-   "stoppedByRewrite": 31,
+   "stoppedByRewrite": 32,
    "newAfterRewrite": 0
   },
   "oneGuess:open:nominatim:0.5km": {
@@ -486,7 +486,7 @@
    "newAfterRewrite": 0
   },
   "chance1km:square:either:strip": 7.5,
-  "chance1km:square:either:rewrite": 4.6,
+  "chance1km:square:either:rewrite": 4.7,
   "pinsPerCaptionInSquare": {
    "median": 2,
    "max": 49
@@ -502,7 +502,7 @@
    "n": 121,
    "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
    "strip": 42,
-   "rewrite": 11
+   "rewrite": 10
   }
  },
  "per": [
@@ -620,36 +620,37 @@
     },
     "rewrite": {
      "queries": [
-      "(Shortia galacifolia var. galacifolia) blossom (Shortia galacifolia var. galacifolia) blossom ~2cm in diameter. Photographed at the Highlands Biological Station in Macon County, North Carolina.",
+      "Oconee Bell (Shortia galacifolia var. galacifolia) blossom — Oconee Bell (Shortia galacifolia var. galacifolia) blossom ~2cm in diameter. Photographed at the Highlands Biological Station in Macon Coun",
+      "Oconee Bell (Shortia galacifolia var. galacifolia) blossom",
+      "Oconee Bell",
       "Shortia",
       "Highlands Biological Station",
       "Macon County",
       "North Carolina"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "0.5-1",
       "by": "North Carolina",
-      "pins": 2,
-      "chance1km": 0.0149,
-      "oneGuess": "0.5-1",
-      "oneGuessBy": "North Carolina"
+      "pins": 3,
+      "chance1km": 0.0223,
+      "oneGuess": ">2"
      },
      "square:photon": {
       "nearest": "<=0.5",
       "by": "North Carolina",
-      "pins": 8,
-      "chance1km": 0.0584,
+      "pins": 10,
+      "chance1km": 0.0725,
       "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 8,
+      "pins": 13,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 16,
+      "pins": 21,
       "oneGuess": ">2"
      }
     }
@@ -1176,10 +1177,12 @@
     },
     "rewrite": {
      "queries": [
-      "Isotria medeoloides 39329138 (Isotria medeoloides)",
-      "Isotria"
+      "Isotria medeoloides 39329138 — Small Whorled Pogonia (Isotria medeoloides)",
+      "Isotria medeoloides 39329138",
+      "Isotria",
+      "Small Whorled Pogonia"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -1199,7 +1202,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 7,
       "oneGuess": ">2"
      }
     }
@@ -1401,7 +1404,8 @@
     },
     "rewrite": {
      "queries": [
-      "(1)"
+      "Gopher Tortoise (1)",
+      "Gopher Tortoise"
      ],
      "rewritten": true,
      "square:nominatim": {
@@ -1411,19 +1415,19 @@
       "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": ">2",
-      "pins": 5,
-      "chance1km": 0.0406,
-      "oneGuess": ">2"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 4,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -1468,8 +1472,10 @@
     },
     "rewrite": {
      "queries": [
-      "Male— These fellows battled for quite a while. I observed them for about 20 minutes until they took the fight under the boardwalk. There were three 'flip-overs', shell banging and audible heavy breath",
-      "Male"
+      "Male Gopher Tortoises 'Duke It Out' - Flickr— These fellows battled for quite a while. I observed them for about 20 minutes until they took the fight under the boardwalk. There were three 'flip-overs'",
+      "Male Gopher Tortoises",
+      "Out'",
+      "Flickr"
      ],
      "rewritten": true,
      "square:nominatim": {
@@ -1479,19 +1485,19 @@
       "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 2,
+      "chance1km": 0.014,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 3,
+      "pins": 6,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -1622,8 +1628,9 @@
     },
     "rewrite": {
      "queries": [
-      "Gopherus polyphemus walking through brush, Gopherus polyphemus, walking through some brush, Florida.",
+      "Gopherus polyphemus walking through brush— A Gopher Tortoise, Gopherus polyphemus, walking through some brush, Florida.",
       "Gopherus",
+      "Gopher Tortoise",
       "Florida"
      ],
      "rewritten": true,
@@ -1641,12 +1648,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 7,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -1771,8 +1778,9 @@
     },
     "rewrite": {
      "queries": [
-      "Gopherus polyphemus crossing path, Gopherus polyphemus, crossing a walking path, Florida.",
+      "Gopherus polyphemus crossing path— A Gopher Tortoise, Gopherus polyphemus, crossing a walking path, Florida.",
       "Gopherus",
+      "Gopher Tortoise",
       "Florida"
      ],
      "rewritten": true,
@@ -1790,12 +1798,12 @@
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 4,
+      "pins": 7,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 10,
+      "pins": 15,
       "oneGuess": ">2"
      }
     }
@@ -1911,30 +1919,32 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya stolonifera 203602448 (Dudleya stolonifera)",
-      "Dudleya"
+      "Dudleya stolonifera 203602448 — Laguna Beach liveforever (Dudleya stolonifera)",
+      "Dudleya stolonifera 203602448",
+      "Dudleya",
+      "Laguna Beach"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 1,
+      "chance1km": 0.0075,
+      "oneGuess": ">2"
      },
      "square:photon": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 5,
+      "chance1km": 0.0369,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 3,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -1977,30 +1987,32 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya stolonifera 203602382 (Dudleya stolonifera)",
-      "Dudleya"
+      "Dudleya stolonifera 203602382 — Laguna Beach liveforever (Dudleya stolonifera)",
+      "Dudleya stolonifera 203602382",
+      "Dudleya",
+      "Laguna Beach"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 1,
+      "chance1km": 0.0075,
+      "oneGuess": ">2"
      },
      "square:photon": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 5,
+      "chance1km": 0.0369,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 3,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -2043,30 +2055,32 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya stolonifera 203602340 (Dudleya stolonifera)",
-      "Dudleya"
+      "Dudleya stolonifera 203602340 — Laguna Beach liveforever (Dudleya stolonifera)",
+      "Dudleya stolonifera 203602340",
+      "Dudleya",
+      "Laguna Beach"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 1,
+      "chance1km": 0.0075,
+      "oneGuess": ">2"
      },
      "square:photon": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 5,
+      "chance1km": 0.0369,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 3,
+      "pins": 8,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 5,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -2942,8 +2956,9 @@
     },
     "rewrite": {
      "queries": [
-      "Photo of the Week (NJ) (4560502629) — Photo of the Week - 04/28/2010 This photo of swamp pink was taken in Cape May County, New Jersey. Credit: Gene Nieminen/. It occurs in headwater streams and mount",
+      "Photo of the Week - Swamp Pink (NJ) (4560502629) — Photo of the Week - 04/28/2010 This photo of swamp pink was taken in Cape May County, New Jersey. Credit: Gene Nieminen/. It occurs in headwater stre",
       "of the Week",
+      "Swamp Pink",
       "Cape May County",
       "New Jersey",
       "Credit",
@@ -2972,7 +2987,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 39,
+      "pins": 44,
       "oneGuess": ">2"
      }
     }
@@ -3711,9 +3726,11 @@
     },
     "rewrite": {
      "queries": [
-      "(3562649149)"
+      "Tiburon Mariposa Lily BW (3562649149) — Tiburon Mariposa Lily BW",
+      "Tiburon Mariposa Lily BW (3562649149)",
+      "Tiburon Mariposa Lily BW"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -3775,9 +3792,11 @@
     },
     "rewrite": {
      "queries": [
-      "(3562647839)"
+      "Tiburon Mariposa Lily 06 (3562647839) — Tiburon Mariposa Lily 06",
+      "Tiburon Mariposa Lily 06 (3562647839)",
+      "Tiburon Mariposa Lily 06"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -3842,31 +3861,34 @@
     },
     "rewrite": {
      "queries": [
-      "(calochortus tiburonensis) May 2026 (Calochortus tiburonensis)",
+      "Tiburon mariposa lily (calochortus tiburonensis) May 2026 — Tiburon mariposa lily (Calochortus tiburonensis)",
+      "Tiburon mariposa lily (calochortus tiburonensis) May 2026",
+      "Tiburon",
       "May 2026",
       "Calochortus"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": ">2",
+      "pins": 1,
+      "chance1km": 0.0062,
+      "oneGuess": ">2"
      },
      "square:photon": {
-      "nearest": "no results",
-      "pins": 0,
-      "chance1km": 0,
-      "oneGuess": "no results"
+      "nearest": "1-2",
+      "by": "Tiburon",
+      "pins": 5,
+      "chance1km": 0.0309,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 6,
+      "pins": 9,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 6,
+      "pins": 11,
       "oneGuess": ">2"
      }
     }
@@ -5318,36 +5340,31 @@
     },
     "rewrite": {
      "queries": [
-      "Pitcher Plant (4488550154) — Pitcher Plant (Sarracenia alata). Texas.",
-      "Pitcher Plant",
+      "(4488550154) (Sarracenia alata). Texas.",
       "Sarracenia",
       "Texas"
      ],
      "rewritten": true,
      "square:nominatim": {
-      "nearest": "<=0.5",
-      "by": "Pitcher Plant",
-      "pins": 2,
-      "chance1km": 0.0154,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "Pitcher Plant"
+      "nearest": "no results",
+      "pins": 0,
+      "chance1km": 0,
+      "oneGuess": "no results"
      },
      "square:photon": {
-      "nearest": "<=0.5",
-      "by": "Pitcher Plant",
-      "pins": 3,
-      "chance1km": 0.0231,
-      "oneGuess": "<=0.5",
-      "oneGuessBy": "Pitcher Plant"
+      "nearest": ">2",
+      "pins": 1,
+      "chance1km": 0.0078,
+      "oneGuess": ">2"
      },
      "open:nominatim": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 5,
       "oneGuess": ">2"
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -5970,8 +5987,9 @@
     },
     "rewrite": {
      "queries": [
-      "2025-07-16 11 52 37 Distant view, Monroe County, Pennsylvania, Monroe County, Pennsylvania",
+      "2025-07-16 11 52 37 Distant view of a White Fringed Bog Orchid blooming, Monroe County, Pennsylvania — Distant view of a White Fringed Bog Orchid blooming, Monroe County, Pennsylvania",
       "Distant",
+      "White Fringed Bog Orchid",
       "Monroe County",
       "Pennsylvania"
      ],
@@ -5995,7 +6013,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 15,
+      "pins": 16,
       "oneGuess": ">2"
      }
     }
@@ -7330,10 +7348,12 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya saxosa saxosa 62151412 (Dudleya saxosa saxosa)",
-      "Dudleya"
+      "Dudleya saxosa saxosa 62151412 — Panamint Liveforever (Dudleya saxosa saxosa)",
+      "Dudleya saxosa saxosa 62151412",
+      "Dudleya",
+      "Panamint Liveforever"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -7396,10 +7416,12 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya saxosa saxosa 63835354 (Dudleya saxosa saxosa)",
-      "Dudleya"
+      "Dudleya saxosa saxosa 63835354 — Panamint Liveforever (Dudleya saxosa saxosa)",
+      "Dudleya saxosa saxosa 63835354",
+      "Dudleya",
+      "Panamint Liveforever"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -7530,10 +7552,12 @@
     },
     "rewrite": {
      "queries": [
-      "Dudleya saxosa saxosa 92979010 (Dudleya saxosa saxosa)",
-      "Dudleya"
+      "Dudleya saxosa saxosa 92979010 — Panamint Liveforever (Dudleya saxosa saxosa)",
+      "Dudleya saxosa saxosa 92979010",
+      "Dudleya",
+      "Panamint Liveforever"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -8530,10 +8554,12 @@
     },
     "rewrite": {
      "queries": [
-      "Crotalus horridus 134270466 (Crotalus horridus)",
-      "Crotalus"
+      "Crotalus horridus 134270466 — Timber Rattlesnake (Crotalus horridus)",
+      "Crotalus horridus 134270466",
+      "Crotalus",
+      "Timber Rattlesnake"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -8553,7 +8579,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 7,
+      "pins": 11,
       "oneGuess": ">2"
      }
     }
@@ -9332,11 +9358,13 @@
     },
     "rewrite": {
      "queries": [
-      "Calochortus weedii var. intermedius (Calochortus weedii var. intermedius). Variety of plant.",
+      "Calochortus weedii var. intermedius — Intermediate Mariposa Lily (Calochortus weedii var. intermedius). Variety of plant.",
+      "Calochortus weedii var. intermedius",
       "Calochortus",
+      "Intermediate Mariposa Lily",
       "Variety"
      ],
-     "rewritten": true,
+     "rewritten": false,
      "square:nominatim": {
       "nearest": "no results",
       "pins": 0,
@@ -9356,7 +9384,7 @@
      },
      "open:photon": {
       "nearest": ">2",
-      "pins": 6,
+      "pins": 11,
       "oneGuess": ">2"
      }
     }

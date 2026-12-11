@@ -131,20 +131,20 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "ac29479223",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged. f1d2893 (captionSha1 2488147acc): a town right after a site is its own chip and the two go in one cut (the Cherwell and Oxford are now two flags, one of them a name the rater did not mark), building words (Cabin, Mill, Church, Lodge) after a name, names no map has are a soft warning that is not counted: 21 photos still lead to the spot, recall 73.6%, precision 57.0%, 15 of 77.",
+    "captionSha1": "94ddc76696",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged. f1d2893 (captionSha1 2488147acc): a town right after a site is its own chip and the two go in one cut (the Cherwell and Oxford are now two flags, one of them a name the rater did not mark), building words (Cabin, Mill, Church, Lodge) after a name, names no map has are a soft warning that is not counted: 21 photos still lead to the spot, recall 73.6%, precision 57.0%, 15 of 77. ca87dc3 (captionSha1 94ddc76696): names of plants and animals from iNaturalist (public/species-names.json.gz) are not places, and a place name inside one (\"Laguna Beach liveforever\", \"Tiburon mariposa lily\") is not flagged unless the caption names the place on its own too; a plant or animal name that a mapped place within 2 km carries (\"Pitcher Plant\", the Pitcher Plant Trail 220 m away) is flagged: 21 photos still lead to the spot, recall 73.6%, precision 64.2% (was 57.0%), 7 of 77 (was 15).",
     "leakAfterNtk": 21,
     "recall": 73.6,
     "recallCI": [
       64.3,
       82.2
     ],
-    "precision": 57,
+    "precision": 64.2,
     "precisionCI": [
-      48,
-      66.7
+      55.8,
+      72.9
     ],
-    "harmlessFlagged": "15/77"
+    "harmlessFlagged": "7/77"
   },
   "wild": {
     "what": "Notes on public iNaturalist observations of plant species iNaturalist hides, United States, research grade; random sample",
@@ -164,8 +164,8 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "721e13f",
-      "captionSha1": "ac29479223",
+      "commit": "ca87dc3",
+      "captionSha1": "94ddc76696",
       "caught": 139,
       "missed": 18,
       "falseFlags": 19,
@@ -189,7 +189,7 @@
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77); f1d2893 (captionSha1 2488147acc): a town after a site is its own chip, building words after a name, names no map has are a soft warning: same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77; 721e13f (captionSha1 ac29479223): the rewrite adds back only area names the caption named (the search-box attack found added states): same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77); f1d2893 (captionSha1 2488147acc): a town after a site is its own chip, building words after a name, names no map has are a soft warning: same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77; 721e13f (captionSha1 ac29479223): the rewrite adds back only area names the caption named (the search-box attack found added states): same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77; ca87dc3 (captionSha1 94ddc76696): names of plants and animals are not places, the map wins within 2 km: same 139 caught and 19 false flags; held-out 21, 73.6%, 64.2%, 7 of 77"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -232,15 +232,15 @@
     "kindsCaught": [
       [
         "named-place",
-        125
+        126
       ],
       [
         "named-feature",
-        51
+        57
       ],
       [
         "near-place",
-        8
+        7
       ],
       [
         "coordinates",
@@ -285,21 +285,22 @@
     },
     "unmapped": {
       "what": "Names the checker does not flag but a reader might still use: runs of capitalised words, and names after past, near, by, at, behind, below, above, beyond or beside, that no map or rule knows. The share page lists them as \"Not on our maps: check this yourself\" and leaves them out of the rewrite until the user says \"Not a place\"; they are not flags and are not counted in recall or precision.",
-      "commit": "f1d2893",
-      "captionSha1": "2488147acc",
+      "commit": "ca87dc3",
+      "captionSha1": "94ddc76696",
       "script": "eval/private/hint-rate.ts (on the private wild labels)",
       "cleanNotes": 424,
-      "cleanNotesWithWarning": 9,
-      "cleanNotesWithWarningPct": 2.1,
+      "cleanNotesWithWarning": 8,
+      "cleanNotesWithWarningPct": 1.9,
       "missedLeaks": 18,
       "missedLeaksWithWarning": 8,
       "ifCountedAsFlags": {
         "caught": 147,
-        "falseFlags": 28,
+        "falseFlags": 27,
         "recallPct": 93.6,
-        "precisionPct": 84
+        "precisionPct": 84.5
       },
-      "why": "Counted as flags they would lift recall from 88.5% to 93.6% and drop precision from 88.0% to 84.0%, more than the 2-point budget, so they stay a soft warning."
+      "why": "Counted as flags they would lift recall from 88.5% to 93.6% and drop precision from 88.0% to 84.5%, more than the 2-point budget, so they stay a soft warning.",
+      "history": "f1d2893 (captionSha1 2488147acc): 9 of 424 clean notes (2.1%) with a warning; 28 false flags if counted. ca87dc3: plant and animal names are no longer warnings (one clean note fewer, \"Sidalcea\")."
     }
   },
   "filmCell": {
@@ -1027,10 +1028,10 @@
     "script": "eval/search/attack.ts",
     "results": "eval/search/results.json (per photo, no coordinates)",
     "date": "2026-12-11",
-    "commit": "721e13f",
-    "rulesCommit": "721e13f",
-    "captionSha1": "ac29479223",
-    "rewriteState": "what the share page publishes by default (eval/run.ts field \"published\"): flagged names cut, names no map has cut too, area names only when the caption named them",
+    "commit": "ca87dc3",
+    "rulesCommit": "ca87dc3",
+    "captionSha1": "94ddc76696",
+    "rewriteState": "what the share page publishes by default (eval/run.ts field \"published\"): flagged names cut, names no map has cut too, area names only when the caption named them; names of plants and animals kept (public/species-names.json.gz) unless a mapped place within 2 km of the photo carries them",
     "geocoders": [
       "https://nominatim.openstreetmap.org/search (limit 5, viewbox + bounded=1)",
       "https://photon.komoot.io/api (limit 5, bbox)"
@@ -1045,13 +1046,13 @@
         25.3,
         40.9
       ],
-      "rewrite": 11,
-      "rewritePct": 8.1,
+      "rewrite": 10,
+      "rewritePct": 7.4,
       "rewriteCi95": [
-        4.6,
-        14
+        4.1,
+        13.1
       ],
-      "stoppedByRewrite": 33,
+      "stoppedByRewrite": 34,
       "newAfterRewrite": 0
     },
     "within500m": {
@@ -1061,13 +1062,13 @@
         18.6,
         33.1
       ],
-      "rewrite": 8,
-      "rewritePct": 5.9,
+      "rewrite": 7,
+      "rewritePct": 5.2,
       "rewriteCi95": [
-        3,
-        11.3
+        2.5,
+        10.3
       ],
-      "stoppedByRewrite": 26,
+      "stoppedByRewrite": 27,
       "newAfterRewrite": 0
     },
     "within2km": {
@@ -1093,13 +1094,13 @@
         19.9,
         34.7
       ],
-      "rewrite": 6,
-      "rewritePct": 4.4,
+      "rewrite": 5,
+      "rewritePct": 3.7,
       "rewriteCi95": [
-        2.1,
-        9.4
+        1.6,
+        8.4
       ],
-      "stoppedByRewrite": 30,
+      "stoppedByRewrite": 31,
       "newAfterRewrite": 0
     },
     "photonOnly1km": {
@@ -1109,13 +1110,13 @@
         25.3,
         40.9
       ],
-      "rewrite": 11,
-      "rewritePct": 8.1,
+      "rewrite": 10,
+      "rewritePct": 7.4,
       "rewriteCi95": [
-        4.6,
-        14
+        4.1,
+        13.1
       ],
-      "stoppedByRewrite": 33,
+      "stoppedByRewrite": 34,
       "newAfterRewrite": 0
     },
     "oneGuessNominatim1km": {
@@ -1125,14 +1126,14 @@
         14.8,
         28.3
       ],
-      "rewrite": 4,
-      "rewritePct": 3,
+      "rewrite": 2,
+      "rewritePct": 1.5,
       "rewriteCi95": [
-        1.2,
-        7.4
+        0.4,
+        5.2
       ],
-      "stoppedByRewrite": 25,
-      "newAfterRewrite": 1
+      "stoppedByRewrite": 26,
+      "newAfterRewrite": 0
     },
     "withoutSquare1km": {
       "strip": 35,
@@ -1152,7 +1153,7 @@
     },
     "chanceLevel1km": {
       "strip": 7.5,
-      "rewrite": 4.6,
+      "rewrite": 4.7,
       "note": "expected captions hit by the same number of pins dropped at random in the square"
     },
     "pinsPerCaption": {
@@ -1163,13 +1164,13 @@
       "n": 121,
       "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
       "strip": 42,
-      "rewrite": 11
+      "rewrite": 10
     },
     "residual": {
-      "total": 11,
+      "total": 10,
       "viaStateOrCountryName": 6,
-      "other": 5,
-      "note": "state or country names the photographer wrote and the rewrite keeps: North Carolina, Florida, Texas (Texas Freshwater Fisheries Center 0.3 km), United States x2, Minnesota (Minnesota State Capitol); 3 of the 6 are Photon hits at 0.5-1 km, about chance. The other 5: the common name \"Pitcher Plant\" (also a trail 110 m away), Smithsonian, Raleigh / \"State Capitol Protest\" (a city about the size of the square, kept on purpose), and \"SupremeCourt\" inside a file-name title (x2)"
+      "other": 4,
+      "note": "state or country names the photographer wrote and the rewrite keeps: North Carolina, Florida, Texas (Texas Freshwater Fisheries Center 0.3 km), United States x2, Minnesota (Minnesota State Capitol); 3 of the 6 are Photon hits at 0.5-1 km, about chance. The other 4: Smithsonian, Raleigh / \"State Capitol Protest\" (a city about the size of the square, kept on purpose), and \"SupremeCourt\" inside a file-name title (x2). \"Pitcher Plant\" (h082) is now cut: the Pitcher Plant Trail is 220 m from the photo, so the map wins over the plant name."
     },
     "vsAiRater": {
       "note": "GPS removed, square known, either geocoder, 1 km, against the first AI rater (eval/heldout/labels.json)",
@@ -1179,6 +1180,78 @@
       "raterCleanNoHit": 71
     },
     "history": {
+      "721e13f": {
+        "captionSha1": "ac29479223",
+        "rewriteState": "what the share page publishes by default (eval/run.ts field \"published\"): flagged names cut, names no map has cut too, area names only when the caption named them",
+        "within500m": {
+          "strip": 34,
+          "stripPct": 25.2,
+          "stripCi95": [
+            18.6,
+            33.1
+          ],
+          "rewrite": 8,
+          "rewritePct": 5.9,
+          "rewriteCi95": [
+            3,
+            11.3
+          ],
+          "stoppedByRewrite": 26,
+          "newAfterRewrite": 0
+        },
+        "within1km": {
+          "strip": 44,
+          "stripPct": 32.6,
+          "stripCi95": [
+            25.3,
+            40.9
+          ],
+          "rewrite": 11,
+          "rewritePct": 8.1,
+          "rewriteCi95": [
+            4.6,
+            14
+          ],
+          "stoppedByRewrite": 33,
+          "newAfterRewrite": 0
+        },
+        "within2km": {
+          "strip": 51,
+          "stripPct": 37.8,
+          "stripCi95": [
+            30,
+            46.2
+          ],
+          "rewrite": 18,
+          "rewritePct": 13.3,
+          "rewriteCi95": [
+            8.6,
+            20.1
+          ],
+          "stoppedByRewrite": 33,
+          "newAfterRewrite": 0
+        },
+        "nominatimOnly1km": {
+          "rewrite": 6
+        },
+        "photonOnly1km": {
+          "rewrite": 11
+        },
+        "oneGuessNominatim1km": {
+          "rewrite": 4
+        },
+        "withoutSquare1km": {
+          "rewrite": 2
+        },
+        "chanceLevel1km": 4.6,
+        "preciseRewrite": 11,
+        "residual": {
+          "total": 11,
+          "viaStateOrCountryName": 6,
+          "other": 5,
+          "note": "state or country names the photographer wrote and the rewrite keeps: North Carolina, Florida, Texas (Texas Freshwater Fisheries Center 0.3 km), United States x2, Minnesota (Minnesota State Capitol); 3 of the 6 are Photon hits at 0.5-1 km, about chance. The other 5: the common name \"Pitcher Plant\" (also a trail 110 m away), Smithsonian, Raleigh / \"State Capitol Protest\" (a city about the size of the square, kept on purpose), and \"SupremeCourt\" inside a file-name title (x2)"
+        }
+      },
       "c5134a1": {
         "captionSha1": "2488147acc",
         "rewriteState": "as the share page publishes it (unmapped names cut, split chips); the rewrite still added the state",
@@ -1760,5 +1833,30 @@
       ]
     },
     "unnamedButtons": "the find page held a closed \"Invited? Sign in\" box whose hidden form buttons read as nameless; the form now renders only when the box is opened"
+  },
+  "speciesNames": {
+    "what": "Names of living things the caption check reads before calling a capitalised name a place: iNaturalist English preferred common names and genera",
+    "file": "public/species-names.json.gz",
+    "script": "scripts/species-names.ts",
+    "doc": "scripts/species-names.md",
+    "built": "2026-12-11",
+    "taxa": 69189,
+    "commonNames": 47737,
+    "genera": 15929,
+    "gzipBytes": 296760,
+    "jsonBytes": 801911,
+    "sets": {
+      "hidden by iNaturalist": 47276,
+      "plants": 15000,
+      "birds": 6000,
+      "reptiles": 3000,
+      "amphibians": 2000,
+      "mammals": 800,
+      "insects": 500,
+      "genera": 3000,
+      "families": 1000
+    },
+    "mapWinsKm": 2,
+    "commit": "ca87dc3"
   }
 }

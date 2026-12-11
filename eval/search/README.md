@@ -14,21 +14,21 @@ An attack on the 135 held-out photos with no AI anywhere in the loop. The true p
 
 ## Result (2026-12-11, current rules)
 
-Rules: commit 2026-12-11 "rewrite adds no area name the caption did not have" (see `src/numbers.json` `searchAttack.captionSha1`).
+Rules: commit ca87dc3, 2026-12-11, "a plant's or an animal's name is not a place, unless the map has it near the photo" (see `src/numbers.json` `searchAttack.captionSha1`).
 
 | Square known, Nominatim or Photon, top 5 | GPS removed | After Need to Know |
 |---|---|---|
-| within 500 m | 34 (18.6–33.1%) | 8 (3.0–11.3%) |
-| **within 1 km** | **44 (32.6%, 25.3–40.9%)** | **11 (8.1%, 4.6–14.0%)** |
+| within 500 m | 34 (18.6–33.1%) | 7 (2.5–10.3%) |
+| **within 1 km** | **44 (32.6%, 25.3–40.9%)** | **10 (7.4%, 4.1–13.1%)** |
 | within 2 km | 51 (30.0–46.2%) | 18 (8.6–20.1%) |
-| random pins, same count (1 km, expected) | 7.5 | 4.6 |
+| random pins, same count (1 km, expected) | 7.5 | 4.7 |
 
-Within 1 km, other attackers: Nominatim only 36 → 6; Photon only 44 → 11; one guess (Nominatim, square known) 28 → 4; without the square (either geocoder) 35 → 2. On the 121 photos whose page coordinates carry 3 or more decimals: 42 → 11. The rewrite stopped 33 of the 44 leaks and made none.
+Within 1 km, other attackers: Nominatim only 36 → 5; Photon only 44 → 10; one guess (Nominatim, square known) 28 → 2; without the square (either geocoder) 35 → 2. On the 121 photos whose page coordinates carry 3 or more decimals: 42 → 10. The rewrite stopped 34 of the 44 leaks and made none.
 
-The 11 still found:
+The 10 still found:
 
 - 6 through a state or country name the photographer wrote and the rewrite keeps: "North Carolina" (h002), "Florida" (h032), "Texas" (h081, the Texas Freshwater Fisheries Center 0.3 km), "United States" (h086, h088), "Minnesota" (h136, the Minnesota State Capitol). Three of them (h032, h086, h088) are hits at 0.5–1 km by Photon only, about what random pins give.
-- 5 through names the rules do not cut: "Pitcher Plant" (h082, the plant's common name, also a trail 110 m away), "Smithsonian" (h128), "Raleigh" / "State Capitol Protest" (h133; Raleigh is a city about the size of the square, which the rules keep on purpose), and "SupremeCourt" inside a file-name title (h135, h137; "US Supreme Court" in the description is cut).
+- 4 through names the rules do not cut: "Smithsonian" (h128), "Raleigh" / "State Capitol Protest" (h133; Raleigh is a city about the size of the square, which the rules keep on purpose), and "SupremeCourt" inside a file-name title (h135, h137; "US Supreme Court" in the description is cut).
 
 ### Earlier runs
 
@@ -36,9 +36,12 @@ The 11 still found:
 |---|---|---|---|---|---|
 | 5f07dc8 (flags-only rewrite) | 13 | 17 | 24 | 7.3 | 1 (h112 "New Hampshire") |
 | c5134a1 (as the share page publishes: unmapped names cut, split chips) | 13 | 16 | 24 | 7.6 | 2 (h112 "New Hampshire", h132 "Virginia, District of Columbia or Maryland") |
-| current: no area name the caption did not have | 8 | 11 | 18 | 4.6 | 0 |
+| 721e13f: no area name the caption did not have | 8 | 11 | 18 | 4.6 | 0 |
+| current: plant and animal names kept unless a mapped place within 2 km carries them | 7 | 10 | 18 | 4.7 | 0 |
 
 At c5134a1, 5 of the 16 were found only through a state name the rewrite added: "Mississippi" (h033; the caption had it only inside the cut "University of Mississippi Field Station"), "Georgia" (h103, h104; it finds "Georgia's Living Wetlands" at the nature centre the caption named), "New Hampshire" (h112) and "Virginia, District of Columbia or Maryland" (h132, a protest photo; "Maryland" and "District of Columbia" find points near the Capitol). The rewrite now adds back only the area names the caption names in its own words (or by postal code); the month line stays.
+
+At 721e13f, "Pitcher Plant" (h082) was one of the 11: the plant's common name is also the Pitcher Plant Trail, 220 m from the photo (110 m from the nearest piece of the trail by the attack's geocoders). The rules now keep plant and animal names (`public/species-names.json.gz`) but flag one that a mapped place within 2 km of the photo carries, so it is cut.
 
 Against the AI rater's labels (`eval/heldout/labels.json`), with the GPS removed: the attack finds 38 of the 58 photos the rater marked as leaking and 6 of the 77 it marked as harmless.
 
