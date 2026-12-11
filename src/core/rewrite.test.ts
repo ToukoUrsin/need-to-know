@@ -220,7 +220,8 @@ describe('judges 11.12: "by the Cherwell, Oxford"', () => {
   })
   it('"the Cherwell" is the River Cherwell, and leaves no fragment behind', () => {
     const r = run(t, pieces)
-    expect(r.flags).toEqual(['the Cherwell, Oxford'])
+    // two chips (the river, and the town that says which stretch), one cut in the rewrite
+    expect(r.flags).toEqual(['the Cherwell', 'Oxford'])
     expect(r.clean).toBe("Snake's head fritillaries in the meadow. Oxfordshire, England.")
     expect(run('Fritillaries along the Cherwell.', pieces).flags).toEqual(['the Cherwell'])
   })

@@ -2,8 +2,7 @@
 import { useState } from 'preact/hooks'
 import { cellOf } from '../core/geo'
 import { go } from '../router'
-import { cellKm, startWithFile, startWithSample } from './Share'
-import { TileMap } from '../ui/TileMap'
+import { TileMap, cellKm } from '../ui/TileMap'
 import { Evidence } from '../ui/Evidence'
 import * as I from '../ui/icons'
 import S from '../samples/sample-find.json'
@@ -22,6 +21,8 @@ export function Home() {
   async function begin(file?: File, sample = false) {
     if (!file && !sample) return
     setBusy(true); setErr('')
+    // the share flow (photo reader, checker) is loaded only when a photo is given
+    const { startWithFile, startWithSample } = await import('./Share')
     const e = sample ? await startWithSample() : await startWithFile(file!)
     setBusy(false)
     if (e) setErr(e); else go('/share')
@@ -41,16 +42,17 @@ export function Home() {
           <p class="hint">JPEG. The GPS is removed in your browser; the picture is left byte for byte as it was.</p>
         </div>
         <div class="audiences hero-aud" aria-label="The sample find, as its two audiences see it">
+          <p class="sample-note"><span class="sample-badge">Sample</span>A made-up find in a public botanical garden (Garden in the Woods, Framingham). The exact point below is the garden's, shown on purpose.</p>
           <article class="aud">
             <h2 class="aud-h">Everyone sees</h2>
-            <img class="shot" src="/samples/pitcher-gps.jpg" width="640" height="480" alt="Purple pitcher plants in flower" />
+            <img class="shot" src="/samples/pitcher-hero.jpg" width="640" height="480" fetchpriority="high" alt="Purple pitcher plants in flower" />
             <p class="aud-cap">{S.clean}</p>
             <div class="aud-foot"><TileMap cell={cell} small label="Map: the public square only" /><span class="hint">The 0.2° square, about {cellKm(cell)}. Photo: {S.credit}.</span></div>
           </article>
           <article class="aud private">
             <h2 class="aud-h"><I.Lock />Your people see</h2>
             <TileMap cell={cell} point={{ lat: S.point[0], lon: S.point[1] }} aspect={4 / 3} label="Map: the exact point inside the square" />
-            <p class="stamp num">{S.point[0].toFixed(4)}, {S.point[1].toFixed(4)}</p>
+            <p class="stamp num">{S.point[0].toFixed(4)}, {S.point[1].toFixed(4)} <span class="sample-tag">sample: a public botanical garden</span></p>
             <p class="aud-cap"><Marked text={S.original} flags={S.flags} /></p>
           </article>
         </div>

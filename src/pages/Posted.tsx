@@ -259,7 +259,7 @@ export function Posted() {
           )}
         </div>
 
-        <aside class="rail" aria-label="Prove the account is yours">
+        <section class="rail" aria-label="Prove the account is yours">
           {phase === 'done' && !verified && who && leaking.length > 0 && (
             <div class="verdict hot">
               <b>Is {who.login} you?</b>
@@ -288,7 +288,7 @@ export function Posted() {
             : <div class="verdict"><b>Nothing found</b>None of these notes names a place smaller than the public square.</div>)}
           {phase === 'done' && (failedCells || cut > 0) && <button type="button" class="btn ghost" onClick={() => check(q)}>Check again</button>}
           <div class="fine">The notes and the public point come from iNaturalist's public API. The place lookups carry only the 0.2° square, the same one the public map already shows.</div>
-        </aside>
+        </section>
       </section>
 
       {phase === 'done' && verified && leaking.length > 0 && (

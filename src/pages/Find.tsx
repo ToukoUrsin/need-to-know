@@ -3,20 +3,21 @@
 import { useEffect, useState } from 'preact/hooks'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { backend, BACKEND_URL } from '../backend'
-import { useSession } from '../session'
+import { useSession, isSandboxEmail, signOut } from '../session'
+import { DemoStart } from '../ui/DemoStart'
 import { SignIn } from '../ui/SignIn'
 import { TileMap } from '../ui/TileMap'
 import { go } from '../router'
 import { DEMO } from '../demo'
-import { LinkRow } from './Share'
+import { LinkRow } from '../ui/LinkRow'
 import { downloadCard } from '../shareCard'
 import * as I from '../ui/icons'
 
 interface Find { id: string; created_at: string; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
-  caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean }
+  caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean; expires_at?: string | null }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
 
-const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo'
+const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const KEY = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
@@ -52,6 +53,7 @@ export function FindPage(p: { id: string }) {
           <h1>{title}</h1>
           <p class="sci">{find.species}</p>
           <p class="post-cap">{find.caption || <span class="quiet">No caption.</span>}</p>
+          {find.expires_at && <p class="hint demo-note">Demo find: it, its exact point and its invite links are deleted at {new Date(find.expires_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p>}
           <TileMap cell={cell} point={secret ? { lat: secret.lat, lon: secret.lon } : null} />
           {secret ? (
             <div class="secret">
@@ -62,7 +64,7 @@ export function FindPage(p: { id: string }) {
           ) : (
             <div class="secret locked-note">
               <p class="hint"><I.Lock />Everyone sees this square. The exact point and the original caption are only for the owner and the people they invited{user ? '; the database returned nothing for your account.' : ', after signing in.'}</p>
-              {!user && ready && <details class="signin-more"><summary>Invited? Sign in</summary><SignIn why="Sign in with the account you used to open the invite." /></details>}
+              {!user && ready && <SignInMore />}
             </div>
           )}
           {mine && <Owner find={find} cell={cell} img={img} />}
@@ -187,6 +189,7 @@ export function InvitePage(p: { token: string }) {
     if (!ready || !user) return
     backend.rpc('accept_invite', { invite: p.token }).then(({ data, error }: any) => {
       if (error) setErr(error.message.includes('expired') ? 'This invite has expired or was already used. Ask the owner for a new link.'
+        : error.message.includes('demo guest') ? 'A demo guest can open only invites to demo finds. This invite is to a real find: sign out and sign in with your own account.'
         : error.message.includes('demo account') ? 'You are signed in as a shared demo account, which cannot accept invites. Sign out and use your own account.'
         : 'Could not open this invite: ' + error.message)
       else go('/p/' + data)
@@ -194,9 +197,19 @@ export function InvitePage(p: { token: string }) {
   }, [ready, user?.id])
   return (
     <section class="wrap sect" style={{ maxWidth: '40rem' }}>
-      <h2>{valid ? 'You were invited to see where a plant grows' : 'Not an invite link'}</h2>
+      <h1 class="h2">{valid ? 'You were invited to see where a plant grows' : 'Not an invite link'}</h1>
       {valid && <p>The person who shared this trusts you with the exact spot. Sign in or create an account to open it; the link then belongs to your account and cannot be used again.</p>}
-      {err ? <p class="err" role="alert">{err}</p> : ready && !user ? <SignIn /> : <p class="fine">Opening the invite…</p>}
+      {err ? <><p class="err" role="alert">{err}</p>{user && isSandboxEmail(user.email) && <button class="btn ghost" onClick={() => { setErr(''); signOut() }}>Sign out of the demo</button>}</>
+        : ready && !user ? <>
+          <DemoStart title="Open as a demo guest" button="Open as a demo guest" why="For invites made with &quot;Try sharing as a demo&quot;: no e-mail, a throwaway account, deleted after 24 hours. A real invite needs your own account below." />
+          <SignIn />
+        </> : <p class="fine">Opening the invite…</p>}
     </section>
   )
+}
+
+// The sign-in form renders only once opened, so a closed box holds no hidden, nameless buttons.
+function SignInMore() {
+  const [open, setOpen] = useState(false)
+  return <details class="signin-more" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}><summary>Invited? Sign in</summary>{open && <SignIn why="Sign in with the account you used to open the invite." />}</details>
 }

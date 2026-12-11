@@ -1,28 +1,60 @@
 import { render } from 'preact'
-import { useEffect } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import './styles.css'
+import type { ComponentType } from 'preact'
 import { Home } from './pages/Home'
-import { FindPage, InvitePage } from './pages/Find'
-import { EvidencePage } from './pages/EvidencePage'
-import { Posted } from './pages/Posted'
-import { Share } from './pages/Share'
 import { interceptLinks, usePath } from './router'
-import { refreshSession, signOut, useSession } from './session'
-import { SignIn } from './ui/SignIn'
-import { backend } from './backend'
+import { refreshSession, signOut, useSession, whoLabel } from './session'
 import { go } from './router'
+
+// Every page but the home page is its own file, loaded when it is first opened (the checker, the photo reader and the
+// database client are most of the code, and the home page needs none of them to draw)
+function lazy<P>(load: () => Promise<ComponentType<P>>): ComponentType<P> & { preload: () => Promise<unknown> } {
+  let C: ComponentType<P> | null = null, p: Promise<unknown> | null = null
+  const preload = () => (p ??= load().then(c => { C = c }))
+  const L = (props: P) => {
+    const [, tick] = useState(0)
+    useEffect(() => { if (!C) void preload().then(() => tick(x => x + 1)) }, [])
+    return C ? <C {...(props as any)} /> : <section class="wrap sect" aria-busy="true"><p class="hint" role="status">Loading…</p></section>
+  }
+  return Object.assign(L, { preload })
+}
+const Share = lazy(() => import('./pages/Share').then(m => m.Share))
+const Posted = lazy(() => import('./pages/Posted').then(m => m.Posted))
+const FindPage = lazy<{ id: string }>(() => import('./pages/Find').then(m => m.FindPage))
+const InvitePage = lazy<{ token: string }>(() => import('./pages/Find').then(m => m.InvitePage))
+const EvidencePage = lazy(() => import('./pages/EvidencePage').then(m => m.EvidencePage))
+const SignIn = lazy<{ onDone?: () => void; h1?: boolean }>(() => import('./ui/SignIn').then(m => m.SignIn as any))
 import * as I from './ui/icons'
 
 function Top({ path }: { path: string }) {
   const { user } = useSession()
+  // on a narrow screen the links that do not fit go into a menu, so every page stays one tap away
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [path])
+  useEffect(() => {
+    if (!open) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+  }, [open])
+  const cur = (p: string) => path.startsWith(p) ? 'page' as const : undefined
   return (
     <header class="wrap top">
       <a class="mark" href="/" aria-label="Need to Know, home"><I.Mark />Need to Know</a>
+      <button type="button" class="menu-btn" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(o => !o)}>{open ? 'Close' : 'Menu'}</button>
+      {open && (
+        <nav class="menu-panel" id="site-menu" aria-label="Menu">
+          <a href="/share" aria-current={cur('/share')}>Share a find</a>
+          <a href="/posted" aria-current={cur('/posted')}>Already posted?</a>
+          <a href="/evidence" aria-current={cur('/evidence')}>Evidence</a>
+          {user ? <><span class="who">{whoLabel(user)}</span><a href="/" onClick={e => { e.preventDefault(); setOpen(false); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={cur('/signin')}>Sign in</a>}
+        </nav>
+      )}
       <nav class="nav" aria-label="Main">
         <a href="/share" aria-current={path.startsWith('/share') ? 'page' : undefined}>Share a find</a>
         <a href="/posted" class="opt" aria-current={path.startsWith('/posted') ? 'page' : undefined}>Already posted?</a>
         <a href="/evidence" class="opt" aria-current={path.startsWith('/evidence') ? 'page' : undefined}>Evidence</a>
-        {user ? <><span class="who">{user.email}</span><a href="/" onClick={e => { e.preventDefault(); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={path.startsWith('/signin') ? 'page' : undefined}>Sign in</a>}
+        {user ? <><span class="who">{whoLabel(user)}</span><a href="/" onClick={e => { e.preventDefault(); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={path.startsWith('/signin') ? 'page' : undefined}>Sign in</a>}
       </nav>
     </header>
   )
@@ -35,7 +67,7 @@ function App() {
     refreshSession()
     // the database writes at most one beat per 10 minutes anyway; this browser asks at most that often too
     try { if (Date.now() - Number(localStorage.getItem('ntk:beat') ?? 0) < 600000) return; localStorage.setItem('ntk:beat', String(Date.now())) } catch {}
-    backend.rpc('beat').then(() => {}, () => {})
+    import('./backend').then(m => m.backend.rpc('beat')).then(() => {}, () => {})
   }, [])
   const [pn] = path.split('?')
   let page
@@ -44,9 +76,9 @@ function App() {
   else if (pn === '/evidence') page = <EvidencePage />
   else if (pn === '/posted') page = <Posted />
   else if (pn === '/share') page = <Share />
-  else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn onDone={() => go('/')} /></section>
+  else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn h1 onDone={() => go('/')} /></section>
   else if (pn === '/' || pn === '/index.html') page = <Home />
-  else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h2>Nothing here</h2><p>This address is not a page of Need to Know. <a href="/share">Share a find</a> or read <a href="/evidence">the evidence</a>.</p></section>
+  else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h1 class="h2">Nothing here</h1><p>This address is not a page of Need to Know. <a href="/share">Share a find</a> or read <a href="/evidence">the evidence</a>.</p></section>
   return (
     <>
       <Top path={pn} />

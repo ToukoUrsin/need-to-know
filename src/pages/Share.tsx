@@ -2,14 +2,15 @@
 // The flow's state lives in this module, so Back and Forward between steps keep it. A reload keeps the draft too: the photo's
 // bytes in IndexedDB, everything else in sessionStorage (this tab only), and the step in the URL is restored with them.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { captionCoverage, rewrite, scanCaption, type Flag } from '../core/caption'
+import { captionCoverage, norm, rewrite, scanCaptionFull, type Flag, type Hint } from '../core/caption'
 import { cellOf, type Cell } from '../core/geo'
 import type { Gazetteer } from '../core/gazetteer'
 import { checkSensitivity, type Taxon, type Verdict } from '../core/sensitivity'
 import { CHECK_LIMIT_MS, download, lookupCell, parseCoords, readPhoto, shareCopy, type Photo, type Step, type StepState } from '../check'
 import { lookupFetch } from '../net'
 import { backend } from '../backend'
-import { useSession } from '../session'
+import { useSession, isSandboxEmail } from '../session'
+import { DemoStart } from '../ui/DemoStart'
 import { go } from '../router'
 import { SAMPLES } from '../samples'
 import { DEMO } from '../demo'
@@ -29,9 +30,13 @@ const SOURCE: Record<Step, string> = { areas: 'County and state names', osm: 'Op
 interface Flow {
   photo: Photo | null; sample: boolean; caption: string; original: string | null; point: { lat: number; lon: number } | null; taxon: Taxon | null
   gaz: Gazetteer | null; steps: Partial<Record<Step, [StepState, number?]>>; verdict: Verdict | null; run: number
-  created: { id: string; token: string | null } | null
+  created: { id: string; token: string | null; expiresAt?: string | null } | null
+  /** names the maps do not have that the photographer says are not places ("keep it") */
+  keep: string[]
+  /** when the square's check must be over (Date.now() ms), whatever the servers or a busy page do */
+  deadline: number
 }
-const blank = (): Flow => ({ photo: null, sample: false, caption: '', original: null, point: null, taxon: null, gaz: null, steps: {}, verdict: null, run: 0, created: null })
+const blank = (): Flow => ({ photo: null, sample: false, caption: '', original: null, point: null, taxon: null, gaz: null, steps: {}, verdict: null, run: 0, created: null, keep: [], deadline: 0 })
 let flow: Flow = blank()
 const subs = new Set<() => void>()
 function set(patch: Partial<Flow>) { flow = { ...flow, ...patch }; saveDraft(); subs.forEach(f => f()) }
@@ -41,8 +46,8 @@ const DRAFT = 'ntk:draft'
 function saveDraft() {
   try {
     if (!flow.photo) { sessionStorage.removeItem(DRAFT); return }
-    const { sample, caption, original, point, taxon, verdict, created } = flow
-    sessionStorage.setItem(DRAFT, JSON.stringify({ v: 1, sample, caption, original, point, taxon, verdict, created }))
+    const { sample, caption, original, point, taxon, verdict, created, keep } = flow
+    sessionStorage.setItem(DRAFT, JSON.stringify({ v: 1, sample, caption, original, point, taxon, verdict, created, keep }))
   } catch {}
 }
 function idb(): Promise<IDBDatabase> {
@@ -74,7 +79,7 @@ export function restoreDraft(): Promise<void> {
     if (!rec?.bytes || flow.photo) return
     let ph: Photo
     try { ph = await readPhoto(new File([rec.bytes as BlobPart], rec.name, { type: rec.type })) } catch { return }
-    flow = { ...blank(), run: flow.run + 1, photo: ph, sample: !!d.sample, caption: d.caption ?? '', original: d.original ?? null, taxon: d.taxon ?? null, created: d.created ?? null }
+    flow = { ...blank(), run: flow.run + 1, photo: ph, sample: !!d.sample, caption: d.caption ?? '', original: d.original ?? null, taxon: d.taxon ?? null, created: d.created ?? null, keep: Array.isArray(d.keep) ? d.keep : [] }
     subs.forEach(s => s())
     if (d.point) { void locate(d.point.lat, d.point.lon); void checkTaxon() }
   })().finally(() => { restoring = null })
@@ -89,7 +94,7 @@ function useFlow(): Flow {
  *  so the rewrite never uses the region of an earlier square. */
 async function locate(lat: number, lon: number) {
   const run = flow.run + 1
-  set({ point: { lat, lon }, gaz: null, steps: {}, run, verdict: null })
+  set({ point: { lat, lon }, gaz: null, steps: {}, run, verdict: null, deadline: Date.now() + CHECK_LIMIT_MS })
   const live = () => flow.run === run
   const g = await lookupCell(cellOf(lat, lon), (s, st, n) => { if (live()) set({ steps: { ...flow.steps, [s]: [st, n] } }) }, part => { if (live()) set({ gaz: part }) })
   if (live()) set({ gaz: g })
@@ -98,16 +103,21 @@ async function locate(lat: number, lon: number) {
 async function checkTaxon() {
   const { taxon, point, run } = flow
   if (!taxon || !point) return
-  const v = await checkSensitivity(taxon, cellOf(point.lat, point.lon), lookupFetch)
+  // the same 10 s wall as the place names: an iNaturalist that does not answer counts as "hidden here", the safe side
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const v = await Promise.race([checkSensitivity(taxon, cellOf(point.lat, point.lon), lookupFetch),
+    new Promise<Verdict>(res => { timer = setTimeout(() => res({ sensitive: true, basis: 'lookup-failed', reasons: ['iNaturalist did not answer within ' + CHECK_LIMIT_MS / 1000 + ' s'], checkedPlaces: [] }), CHECK_LIMIT_MS) })])
+  clearTimeout(timer)
   if (flow.run === run && flow.taxon?.id === taxon.id) set({ verdict: v })
 }
 
 /** Start from a file. Only a JPEG is read; its GPS position is removed in the browser and the picture data is left as it was. */
 export async function startWithFile(f: File, sample = false): Promise<string> {
   const magic = new Uint8Array(await f.slice(0, 3).arrayBuffer())
-  if (magic[0] !== 0xff || magic[1] !== 0xd8 || magic[2] !== 0xff) return `${f.name} is not a JPEG photo, so nothing was read. Save it as a JPEG and try again.`
+  // a file that cannot be read starts the flow over: nothing of an earlier photo (or the sample's caption) stays behind
+  if (magic[0] !== 0xff || magic[1] !== 0xd8 || magic[2] !== 0xff) { clearDraft(); return `${f.name} is not a JPEG photo, so nothing was read. Save it as a JPEG and try again.` }
   let ph: Photo
-  try { ph = await readPhoto(f) } catch { return 'This file could not be read as a photo.' }
+  try { ph = await readPhoto(f) } catch { clearDraft(); return 'This file could not be read as a photo.' }
   const caption = ph.description && !/^(OLYMPUS|SONY|NIKON|CANON|DIGITAL CAMERA)/i.test(ph.description) ? ph.description : ''
   flow = { ...blank(), run: flow.run + 1, photo: ph, sample, caption, taxon: sample ? SAMPLES[0].taxon : null }
   saveDraft(); void keepPhotoBytes({ bytes: ph.bytes, name: ph.name, type: ph.type })
@@ -121,13 +131,23 @@ export async function startWithSample(): Promise<string> {
 }
 
 // ---------- derived values ----------
+const HINT_WHY = 'not on our maps: check this yourself'
 function useCheck(f: Flow) {
-  const flags: Flag[] = useMemo(() => !f.gaz || !f.point ? [] : scanCaption({ text: f.caption, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin,
+  const scan = useMemo(() => !f.gaz || !f.point ? { flags: [] as Flag[], hints: [] as Hint[] } : scanCaptionFull({ text: f.caption, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin,
     species: [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[] }), [f.caption, f.gaz, f.point, f.taxon])
-  const clean = useMemo(() => f.gaz ? rewrite(f.caption, flags, f.gaz.admin, f.point ? cellOf(f.point.lat, f.point.lon).id : undefined, f.photo?.takenAt) : f.caption, [f.caption, flags, f.gaz, f.point, f.photo])
-  const busy = !!f.point && (!f.gaz || Object.values(f.steps).some(s => s?.[0] === 'run'))
+  const flags = scan.flags
+  // a name no map has is still a place until the photographer says it is not: the public caption leaves it out
+  const allHints = scan.hints
+  const hints = useMemo(() => allHints.filter(h => !f.keep.includes(norm(h.text))), [allHints, f.keep])
+  const clean = useMemo(() => f.gaz ? rewrite(f.caption, [...flags, ...hints.map((h): Flag => ({ ...h, reason: 'near-place', severity: 'medium', why: HINT_WHY }))], f.gaz.admin, f.point ? cellOf(f.point.lat, f.point.lon).id : undefined, f.photo?.takenAt) : f.caption, [f.caption, flags, hints, f.gaz, f.point, f.photo])
+  const open = !!f.point && (!f.gaz || Object.values(f.steps).some(s => s?.[0] === 'run'))
+  // a hard wall clock: past the deadline a check still open counts as late, even if the page was too busy to hear its timer
+  const overdue = open && f.deadline > 0 && Date.now() >= f.deadline
+  const busy = open && !overdue
+  const [, tick] = useState(0)
+  useEffect(() => { if (!busy || !f.deadline) return; const t = setTimeout(() => tick(x => x + 1), Math.max(0, f.deadline - Date.now()) + 50); return () => clearTimeout(t) }, [busy, f.deadline])
   const empty = !f.caption.trim()
-  const lookupLate = Object.values(f.steps).some(s => s?.[0] === 'fail' || s?.[0] === 'late')
+  const lookupLate = overdue || Object.values(f.steps).some(s => s?.[0] === 'fail' || s?.[0] === 'late')
   // a caption the word rules cannot read (another script, another language): only the map's names were checked in it
   const coverage = useMemo(() => captionCoverage(f.caption, [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[]), [f.caption, f.taxon])
   const unread = !empty && !coverage.covered
@@ -135,8 +155,8 @@ function useCheck(f: Flow) {
   const partly = !empty && (lookupLate || unread)
   // an unfinished check never publishes words: the caption then lives only with the exact point. That includes a check still
   // running (after a reload the draft comes back before its place names do)
-  const publicCaption = partly || busy ? '' : flags.length ? clean : f.caption.trim()
-  return { flags, clean, busy, partly, lookupLate, unread, publicCaption }
+  const publicCaption = partly || busy ? '' : flags.length || hints.length ? clean : f.caption.trim()
+  return { flags, hints, allHints, clean, busy, partly, lookupLate, unread, publicCaption }
 }
 
 export function Share() {
@@ -248,7 +268,8 @@ function PhotoStep(p: { f: Flow; next: (() => void) | null }) {
 
 // ---------- 2. caption ----------
 function Status(p: { f: Flow }) {
-  const s = p.f.steps
+  const over = p.f.deadline > 0 && Date.now() >= p.f.deadline
+  const s = Object.fromEntries(Object.entries(p.f.steps).map(([k, v]) => [k, over && v?.[0] === 'run' ? ['late'] : v])) as Flow['steps']
   if (!Object.keys(s).length) return null
   return (
     <div class="status" aria-live="polite">
@@ -266,19 +287,21 @@ function Status(p: { f: Flow }) {
 
 function CaptionStep(p: { f: Flow }) {
   const { f } = p
-  const { flags, clean, busy, partly, lookupLate, unread } = useCheck(f)
+  const { flags, hints, allHints, clean, busy, partly, lookupLate, unread } = useCheck(f)
+  const cut = flags.length + hints.length > 0
   const [picked, setPicked] = useState<number | null>(null)
   const wrapKey = useRef(1)
   useEffect(() => { if (picked !== null && picked >= flags.length) setPicked(null) }, [flags.length])
   return (
     <div class="flow-body">
-      <h1 class="flow-h">{busy ? 'Reading the caption…' : !f.caption.trim() ? 'Add a caption' : partly ? 'Partly checked' : flags.length ? (flags.length === 1 ? 'One word gives the spot away' : flags.length + ' words give the spot away') : f.caption.trim() ? 'Nothing in it names the spot' : 'Add a caption'}</h1>
+      <h1 class="flow-h">{busy ? 'Reading the caption…' : !f.caption.trim() ? 'Add a caption' : partly ? 'Partly checked' : flags.length ? (flags.length === 1 ? 'One name gives the spot away' : flags.length + ' names give the spot away') : hints.length ? (hints.length === 1 ? 'Check one name' : 'Check ' + hints.length + ' names') : f.caption.trim() ? 'Nothing in it names the spot' : 'Add a caption'}</h1>
       <div class="cap-grid">
         <div>
           <div class="stage-head"><span class="label">Your caption</span><span class="meta">{f.sample ? 'from the sample photo' : f.photo?.description ? 'from the photo' : ''}</span></div>
           <Editor value={f.caption} onInput={v => set({ caption: v, original: null })} flags={flags} picked={picked} wrapKey={wrapKey.current} label="Caption" />
           {!f.caption.trim() && <p class="hint">Write the caption you would post. Or leave it empty and share the photo without one.</p>}
           {flags.length > 0 && <Tags flags={flags} picked={picked} onPick={setPicked} />}
+          {!busy && allHints.length > 0 && <Unmapped hints={allHints} keep={f.keep} />}
         </div>
         <aside class="rewrite">
           <div class="stage-head"><span class="label">{partly ? 'Not fully checked' : 'Post this instead'}</span></div>
@@ -286,14 +309,40 @@ function CaptionStep(p: { f: Flow }) {
             ? <p class="clean warn">A place lookup did not answer in time, so this caption may still name the spot.{unread ? ' The word rules are also for English only, and this caption is mostly in another language or script.' : ''} If you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
             : partly && unread
             ? <p class="clean warn">Partly checked: the word rules are for English; names from the map were checked{flags.length ? ' (the marked ones)' : ', and none is in it'}. Other words may still name the spot, so if you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
-            : <p class="clean">{busy ? '…' : flags.length ? clean : f.caption.trim() || 'No caption.'}</p>}
-          {!partly && !busy && flags.length > 0 && <button class="btn plain" onClick={() => { set({ original: f.original ?? f.caption, caption: clean }); wrapKey.current++ }}><I.Check />Use this caption</button>}
+            : <p class="clean">{busy ? '…' : cut ? clean || <span class="quiet">No caption: every part of it named the spot.</span> : f.caption.trim() || 'No caption.'}</p>}
+          {!partly && !busy && hints.length > 0 && <p class="hint">{hints.length === 1 ? 'One name is' : hints.length + ' names are'} left out because no map we read has {hints.length === 1 ? 'it' : 'them'}. If {hints.length === 1 ? 'it is' : 'one is'} not a place, press "Not a place" next to it.</p>}
+          {!partly && !busy && cut && <button class="btn plain" onClick={() => { set({ original: f.original ?? f.caption, caption: clean }); wrapKey.current++ }}><I.Check />Use this caption</button>}
           {f.original && <p class="hint">Your original caption is kept for your people. <a href="#" onClick={e => { e.preventDefault(); set({ caption: f.original!, original: null }) }}>Undo</a></p>}
           <Status f={f} />
           {lookupLate && !busy && f.point && <button class="btn ghost" onClick={() => locate(f.point!.lat, f.point!.lon)}>Check again</button>}
         </aside>
       </div>
       <Nav back="photo" next={busy ? null : () => go('/share?step=people')} label="Next: who sees what" why={busy ? 'Waiting for the place names.' : ''} />
+    </div>
+  )
+}
+
+/** Names no rule flagged and no map has: left out of the public caption unless the photographer says they are not places. */
+function Unmapped(p: { hints: Hint[]; keep: string[] }) {
+  const seen = new Set<string>()
+  const list = p.hints.filter(h => { const k = norm(h.text); if (seen.has(k)) return false; seen.add(k); return true })
+  return (
+    <div class="unmapped" role="group" aria-labelledby="unmapped-h">
+      <p class="label" id="unmapped-h">Not on our maps: check this yourself</p>
+      <ul>
+        {list.map(h => {
+          const k = norm(h.text), kept = p.keep.includes(k)
+          return (
+            <li key={k} class={kept ? 'kept' : ''}>
+              <span class="name">{h.text}</span>
+              <span class="what">{kept ? 'kept in the public caption' : 'left out of the public caption'}</span>
+              <button type="button" class="btn plain small" aria-pressed={kept} aria-label={(kept ? 'Leave out ' : 'Keep ') + h.text + (kept ? '' : ': it is not a place')}
+                onClick={() => set({ keep: kept ? flow.keep.filter(x => x !== k) : [...flow.keep, k] })}>{kept ? 'Leave it out' : 'Not a place'}</button>
+            </li>
+          )
+        })}
+      </ul>
+      <p class="hint">A name we could not find may be a cabin, a farm or a trail too small for the maps. Anyone who knows the area can find it.</p>
     </div>
   )
 }
@@ -331,10 +380,8 @@ function PeopleStep(p: { f: Flow }) {
   )
 }
 
-export function cellKm(c: Cell): string {
-  const ns = 0.2 * 111.2, ew = 0.2 * 111.32 * Math.cos(c.centerLat * Math.PI / 180)
-  return Math.round(ns) + ' × ' + Math.round(ew) + ' km'
-}
+export { cellKm } from '../ui/TileMap'
+import { cellKm } from '../ui/TileMap'
 
 // ---------- 4. share ----------
 function ShareStep(p: { f: Flow }) {
@@ -344,6 +391,7 @@ function ShareStep(p: { f: Flow }) {
   const [err, setErr] = useState(''); const [saving, setSaving] = useState(false)
   const inFlight = useRef(false)
   const isDemo = !!user?.email && [DEMO.stranger.email, DEMO.friend.email].includes(user.email.toLowerCase())
+  const sandbox = isSandboxEmail(user?.email)
   async function create() {
     // one find per press, however often it is pressed
     if (inFlight.current || busy || flow.created || !f.photo || !f.point || !f.taxon) return
@@ -365,13 +413,16 @@ function ShareStep(p: { f: Flow }) {
       const s = await backend.from('find_secrets').insert({ find_id: id, lat: f.point.lat, lon: f.point.lon, original_caption: f.original ?? f.caption, taken_at: f.photo.takenAt ?? null })
       if (s.error) { await backend.from('finds').delete().eq('id', id); throw new Error(s.error.message) }
       const inv = await backend.from('find_invites').insert({ find_id: id, label: 'first link' }).select('token').single()
-      set({ created: { id, token: inv.error ? null : (inv.data as any).token } })
+      let expiresAt: string | null = null
+      if (sandbox) { const e = await backend.from('finds').select('expires_at').eq('id', id).maybeSingle(); expiresAt = (e.data as any)?.expires_at ?? null }
+      set({ created: { id, token: inv.error ? null : (inv.data as any).token, expiresAt } })
     } catch (e) {
       const m = (e as Error).message
       setErr(m.includes('demo_account_read_only') ? 'This is a shared demo account: it can look, not save. Sign out and create your own account to share a find.'
         : m.includes('text_has_no_coordinates') ? 'Not saved: the public caption or credit still has coordinates in it, and the database refuses those.'
         : m.includes('image_has_no_metadata') ? 'Not saved: the public photo still carried a metadata block, and the database refuses those. Try again.'
-        : m.includes('too_many_rows') ? 'Not saved: this account has shared 30 finds today, the daily limit.'
+        : m.includes('sandbox_expired') ? 'Not saved: this demo account is more than 24 hours old. Sign out and start a new demo.'
+        : m.includes('too_many_rows') ? (sandbox ? 'Not saved: a demo account saves at most 3 finds, and at most 300 demo finds live at once. Create your own account to share more.' : 'Not saved: this account has shared 30 finds today, the daily limit.')
         : 'Could not save: ' + m)
     } finally { inFlight.current = false; setSaving(false) }
   }
@@ -383,10 +434,14 @@ function ShareStep(p: { f: Flow }) {
   return (
     <div class="flow-body narrow">
       <h1 class="flow-h">{created ? 'Shared' : 'Share it'}</h1>
-      {!created && ready && !user && <SignIn why="Your account keeps the exact point. Only you and the people you invite can read it." />}
+      {!created && ready && !user && <>
+        <DemoStart title="Try sharing as a demo" button="Try sharing as a demo" why="No e-mail and no password: a throwaway account. The find, its exact point and its invite links are deleted after 24 hours, and nothing is sent to anyone." />
+        <SignIn why="Or use your own account: it keeps the exact point. Only you and the people you invite can read it." />
+      </>}
       {!created && user && (
         <div class="share-go">
           <p>{partly ? 'The public page shows the photo, the species and the square, with no caption (the check did not finish).' : 'The public page shows the photo, the species, the clean caption and the square.'} The point and your original caption stay in a separate record only you and invited people can read.</p>
+          {sandbox && <p class="hint"><I.Lock />Demo account: this find, its point and its invite links are deleted 24 hours after you create it.</p>}
           {isDemo && <p class="err">You are signed in as a shared demo account. It can look, not save: sign out and create your own account.</p>}
           <button class="btn primary" disabled={saving || isDemo || busy} onClick={create}><I.Lock />{saving ? 'Creating the find…' : busy ? 'Checking the caption…' : 'Create the find'}</button>
           {err && <p class="err" role="alert">{err}</p>}
@@ -397,6 +452,7 @@ function ShareStep(p: { f: Flow }) {
           <LinkRow label="Public link" hint="For anyone: photo, clean caption, square." url={pub} title={f.taxon.commonName ?? f.taxon.name} />
           {inv ? <LinkRow label="Invite link, works once" hint="For one person you trust: they sign in and see the exact point. Make more on the find's page." url={inv} title="Where it grows" />
             : <p class="err">The invite link could not be made. Make one on the find's page.</p>}
+          {sandbox && <p class="hint">Demo: open the invite link in a private window or another browser and press "Open as a demo guest" to see what your friend sees.{created.expiresAt ? ' Everything here is deleted at ' + new Date(created.expiresAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>}
           <div class="row-btns">
             <button class="btn ghost" onClick={() => downloadCard({ image: f.photo!.url, species: f.taxon!.name, common: f.taxon!.commonName, caption: publicCaption, credit: [f.photo!.artist, f.photo!.copyright].filter(Boolean).join(' · '), cell }, 'need-to-know-find.png')}><I.Down />Download the share card</button>
             <a class="btn plain" href={'/p/' + created.id}>Open the find</a>
@@ -409,17 +465,5 @@ function ShareStep(p: { f: Flow }) {
   )
 }
 
-export function LinkRow(p: { label: string; hint: string; url: string; title: string }) {
-  const [copied, setCopied] = useState(false)
-  const canShare = typeof navigator !== 'undefined' && 'share' in navigator
-  return (
-    <div class="linkrow">
-      <span class="label">{p.label}</span>
-      <div class="linkbox"><input readOnly value={p.url} aria-label={p.label} onFocus={e => (e.target as HTMLInputElement).select()} />
-        <button class="btn plain" onClick={async () => { try { await navigator.clipboard.writeText(p.url); setCopied(true); setTimeout(() => setCopied(false), 1600) } catch {} }}>{copied ? <><I.Check />Copied</> : 'Copy'}</button>
-        {canShare && <button class="btn ghost" onClick={() => navigator.share({ title: p.title, url: p.url }).catch(() => {})}>Share…</button>}
-      </div>
-      <span class="hint">{p.hint}</span>
-    </div>
-  )
-}
+export { LinkRow } from '../ui/LinkRow'
+import { LinkRow } from '../ui/LinkRow'

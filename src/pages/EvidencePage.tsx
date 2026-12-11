@@ -6,6 +6,7 @@ export function EvidencePage() {
   const sr = w?.secondRater, hr = h?.secondRater, sa = (N as any).searchAttack, ts = (N as any).inatScale
   return (
     <>
+      <h1 class="sr-only">The evidence</h1>
       {w && (
         <section class="wrap sect" id="wild" style={{ borderTop: 0 }}>
           <div class="cols">

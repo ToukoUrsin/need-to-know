@@ -3,6 +3,12 @@
 // For the owner and invited friends a pin marks the exact point, drawn over the same tiles.
 import type { Cell } from '../core/geo'
 
+/** The 0.2° square's size on the ground, "22 × 17 km". */
+export function cellKm(c: Cell): string {
+  const ns = 0.2 * 111.2, ew = 0.2 * 111.32 * Math.cos(c.centerLat * Math.PI / 180)
+  return Math.round(ns) + ' × ' + Math.round(ew) + ' km'
+}
+
 const Z = 11, T = 256, M = 36   // zoom, tile size, margin in pixels around the square
 const px = (lon: number) => (lon + 180) / 360 * (1 << Z) * T
 const py = (lat: number) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * (1 << Z) * T }
@@ -21,7 +27,8 @@ export function TileMap(p: { cell: Cell; point?: { lat: number; lon: number } | 
   const fmt = (v: number, pos: string, neg: string) => Math.abs(v).toFixed(1) + '°' + (v >= 0 ? pos : neg)
   const aria = p.label ?? (pin ? 'Map: the exact point, inside its public square' : `Map: the public square from ${fmt(c.south, 'N', 'S')} to ${fmt(c.north, 'N', 'S')}, ${fmt(c.west, 'E', 'W')} to ${fmt(c.east, 'E', 'W')}`)
   return (
-    <figure class={'tilemap' + (p.small ? ' small' : '')} style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={aria}>
+    <figure class={'tilemap' + (p.small ? ' small' : '')} style={{ aspectRatio: `${W} / ${H}` }}>
+      <span class="tm-label" role="img" aria-label={aria} />
       <div class="tiles" aria-hidden="true">
         {tiles.map(t => <img key={t.x + '/' + t.y} alt="" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin"
           src={`https://tile.openstreetmap.org/${Z}/${t.x}/${t.y}.png`}
