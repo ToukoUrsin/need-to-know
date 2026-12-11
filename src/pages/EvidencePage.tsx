@@ -2,7 +2,7 @@ import N from '../numbers.json'
 import { Evidence } from '../ui/Evidence'
 
 export function EvidencePage() {
-  const h = (N as any).heldout, d = (N as any).dev, s = (N as any).sponsorFeature, w = (N as any).wild, fw = (N as any).filmWall
+  const h = (N as any).heldout, d = (N as any).dev, w = (N as any).wild, fw = (N as any).filmWall, lc = (N as any).liveChecks
   return (
     <>
       {w && (
@@ -40,13 +40,14 @@ export function EvidencePage() {
         <div class="cols">
           <div>
             <h2>Who can read the exact spot</h2>
-            <p>The exact point lives in its own table, and row level security in the Amplify database decides who reads it. We signed up an owner, an invited viewer and a stranger, saved a find, and tried {s.attempts} ways to get the point or an invite without being invited.</p>
-            <p>With the policies on, {s.withRls.leaked} of {s.attempts} attempts got anything. The owner and the viewer read the point. The same tables and grants with row level security off leaked {s.withoutRls.leaked} of {s.attempts}.</p>
-            <p class="fine">Run it yourself: scripts/access-probe.ts in the source.</p>
+            <p>The exact point lives in its own table, and row level security in the Amplify database decides who reads it. A script signs up an owner, an invited friend, a stranger and two more accounts, and sends {lc.checks} requests to the cloud preview through the public Data API: as each of them, signed out, and as the two shared demo accounts.</p>
+            <p><b>{lc.refusals} requests should be refused, and {lc.refusals - lc.leaked} were. The {lc.allowed} that should work did.</b> In {lc.races} rounds two accounts accepted one invite link at the same moment, and each time exactly one got in.</p>
+            <p>The same checks with row level security off on the same tables leaked {lc.rlsOffLeaked} of {lc.rlsOffRefusals}. They are listed here. That run used the Amplify local stack, because the AWS account does not allow a second cloud environment, and the stack was deleted afterwards.</p>
+            <p class="fine">Run it yourself: scripts/live-checks.ts in the source. Every answer is in eval/live-checks.json.</p>
           </div>
           <table class="probe">
-            <thead><tr><th>Attempt</th><th>Policies on</th><th>Policies off</th></tr></thead>
-            <tbody>{s.rows.map((r: any) => <tr key={r.attempt}><td>{r.attempt}</td><td class="mono">{r.withRls}</td><td class={'mono' + (r.withoutRls === 'leaked' ? ' bad' : '')}>{r.withoutRls}</td></tr>)}</tbody>
+            <thead><tr><th>Request</th><th>Policies on</th><th>Policies off</th></tr></thead>
+            <tbody>{lc.leakRows.map((r: any) => <tr key={r.attempt}><td>{r.attempt}</td><td class="mono">{r.withRls}</td><td class="mono bad">{r.withoutRls}</td></tr>)}</tbody>
           </table>
         </div>
       </section>

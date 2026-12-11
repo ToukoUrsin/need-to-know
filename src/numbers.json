@@ -118,18 +118,18 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "9054dde0c3",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns",
-    "leakAfterNtk": 22,
-    "recall": 72.1,
+    "captionSha1": "d64a362c70",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%",
+    "leakAfterNtk": 21,
+    "recall": 72.9,
     "recallCI": [
-      62.4,
-      80.6
+      63.1,
+      81.5
     ],
-    "precision": 56,
+    "precision": 57.1,
     "precisionCI": [
-      46.8,
-      65.6
+      46.9,
+      67.9
     ],
     "harmlessFlagged": "15/77"
   },
@@ -151,8 +151,8 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "5a06159",
-      "captionSha1": "c542fcd5fe",
+      "commit": "ba5bdd1",
+      "captionSha1": "d64a362c70",
       "caught": 138,
       "missed": 19,
       "falseFlags": 19,
@@ -176,7 +176,7 @@
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -677,6 +677,83 @@
     "raceRoundsOneWinner": 3,
     "rlsOffWhere": "local stack (a second cloud environment is refused by the account IAM guardrail); deleted after the run",
     "at": "2026-12-11T04:12:30.420Z",
-    "source": "eval/live-checks.json"
+    "source": "eval/live-checks.json",
+    "leakRows": [
+      {
+        "attempt": "signed-in stranger: read the exact point",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: read every point",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: read the original caption",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: list the invite links",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: list who was invited",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: read another account's checks",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: rewrite the public caption",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: make the find private",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: delete the point",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: make an invite link for another's find",
+        "withRls": "409 WRITE_CONFLICT",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: remove the invited friend",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: delete the find",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "invited friend: list the invite links",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "invited friend: make a new invite link",
+        "withRls": "409 WRITE_CONFLICT",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "owner: a secret point outside the public square",
+        "withRls": "409 WRITE_CONFLICT",
+        "withoutRls": "leaked"
+      }
+    ]
   }
 }

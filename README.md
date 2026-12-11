@@ -6,7 +6,7 @@ Live: https://need-to-know.amplify.app · Check an account: https://need-to-know
 
 On those wild notes the checker flags 138 of the 157 (recall 87.9%, precision 87.9%); a plain place-word pattern match gets 72% and 76.9%.
 
-A saved find to try: https://need-to-know.amplify.app/p/19fc722b-5fe6-48da-9b8e-26980e88df37. Press "Ask as a signed-out stranger" and "Ask as a signed-in stranger" to see the database refuse the exact spot. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
+The sample find: https://need-to-know.amplify.app/p/5a3f1d2e-7c4b-4e8a-9f61-2b0c8d4e6a17. Three buttons send the real query for its exact point: as a stranger who is signed out (HTTP 401), as a signed-in stranger (HTTP 200, no rows) and as the invited friend (HTTP 200 with the point). No sign-up needed. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
 
 ## The problem
 
@@ -15,10 +15,15 @@ iNaturalist hides the exact location of species that poachers want, and photo si
 ## What it does
 
 0. **Already posted.** Type an iNaturalist username at /posted. The page reads that account's observations whose location is hidden (public API, nothing is written), and checks each note against the place names in its public square. A stranger sees only the count: no words and no posts, and every note it counts is already public on iNaturalist. The account holder proves the account by putting a one-time code in the iNaturalist profile, then sees each leaking note with the words taped, a rewrite to copy and an "Edit on iNaturalist" link. Signed in, the list can be kept in `inat_checks`, a table whose policy gives each row to its owner only. The code is open source, so the profile check stops a casual look, not a determined coder who could read public notes anyway.
-1. **The file.** Drop a JPEG. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay. That clean file is the one you download. The copy on the share page is a smaller re-encode drawn on a canvas, which carries no metadata at all.
-2. **The caption.** The app takes the 0.2° grid square around the photo, which is the same square the public map shows, about 20 by 15 km. It looks up every named place inside that square in OpenStreetMap and Wikipedia and flags caption words that name something smaller: a bog, a trail, a creek or a hamlet. County and state names stay. Each flag shows what the word is and how far it is from where you stood. One click rewrites the caption without the flagged words.
-3. **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
-4. **The private tag.** Save the find, and the public page shows only the square. The exact point is stored in a separate table that only you and the people you invite can read. Each invite link works once and expires after 14 days.
+Sharing a find takes four steps, one per screen:
+
+1. **The photo.** Drop a JPEG or use the sample. The GPS position, the camera details and any other text blocks are cut out of the file in your browser. The picture data is not re-encoded: the app checks it is unchanged byte for byte. Your name and copyright stay. That clean file is the one you download. The copy on the share page is a smaller re-encode drawn on a canvas, which carries no metadata at all.
+2. **The caption.** The app takes the 0.2° grid square around the photo, which is the same square the public map shows, about 20 by 15 km. It looks up every named place inside that square in OpenStreetMap and Wikipedia and flags caption words that name something smaller: a bog, a trail, a creek or a hamlet. County and state names stay. Each flag shows what the word is and how far it is from where you stood. One click rewrites the caption without the flagged words. A distance or direction to a named place ("about ten minutes from Hillsborough", "2 km north of X") goes with the name, whatever the size of the place. Each square gets at most 10 seconds in all: one timer stops every lookup of that square, and if any source has not answered by then the check says "Partly checked" and lists the source, never "safe". Squares that two or more US states cover keep those state names in the rewrite.
+   **The species.** It asks iNaturalist whether it hides this taxon in this area, and adds a small watchlist of plants that are poached where iNaturalist leaves them open.
+3. **Who sees what.** A live preview of both halves: everyone gets the photo, the clean caption and the 0.2° square; your people get the exact point and the caption as you wrote it.
+4. **Share.** Sign in, and the find is saved. You get the public link and a one-time invite link, each with a copy button (and your phone's share sheet where the browser has one), plus a share card: a PNG drawn on a canvas with the photo, the clean caption, the species and a drawing of the square, which carries no metadata. Each invite link works once and expires after 14 days.
+
+The public page of a find reads like a post: the photo, the clean caption, the species, the credit and the square on an OpenStreetMap map. The map tiles are picked from the square alone, so loading them tells the tile server nothing about the point. Someone who accepted an invite sees the exact point on the same map and the original caption.
 
 The lookups send only the square, never your point. Every name they return is saved per square in Postgres, so the next check of that square starts at once, and a slow or broken lookup server no longer blocks it (see below).
 
@@ -50,13 +55,15 @@ A find has two halves:
 
 An invite link is accepted through one `security definer` function, which adds the caller as a viewer and returns only the find id.
 
-`cell_places` holds the place names found for each square. Squares are public, so it leaks nothing. Rows come in only through `remember_places()`, which only signed-in accounts may call, which drops names that lie far from the square and caps each square at 6000 names; nobody can update or delete a row. So the worst a bad actor can do is add a name, which adds a flag, never remove one. A check shows the saved names at once, gives each live source 6 seconds when saved names exist, and adds whatever the live answer brings when it arrives.
+`cell_places` holds the place names found for each square. Squares are public, so it leaks nothing. Rows come in only through `remember_places()`, which only signed-in accounts may call, which drops names that lie far from the square and caps each square at 6000 names; nobody can update or delete a row. Each account may add names for at most 40 squares and 12,000 names a day, and the shared demo accounts add none. So the worst a bad actor can do is add a name, which adds a flag, never remove one. A check shows the saved names at once, gives each live source 6 seconds when saved names exist, and adds whatever the live answer brings when it arrives.
 
-"Ask as a signed-in stranger" signs in one shared account with no invites (`shared-stranger@example.com`; its password is in `Find.tsx` on purpose). Only if someone has changed that password does it make a throwaway account for your browser.
+Two shared demo accounts make the audiences one click away: `shared-stranger@example.com`, invited to nothing, and `demo-invited-friend@example.com`, invited to the sample find only. Their passwords are in `src/demo.ts` on purpose, and their sessions stay in memory, so yours is untouched. Because anyone can use them, the database makes them read-only (`demo_accounts`, migration `20261211100000`): they cannot save a find, keep an account check, make or accept an invite, or add place names.
 
 The share copy of the photo lives in Postgres as base64, not in object storage. It is at most about 650 KB, there is one per find, and keeping it in the row means the same metadata check and the same delete cover it. Deleting a find removes the photo, the point and the invites in one statement.
 
-Every find page has two buttons that send the real query for the point and show the answer. "Ask as a signed-out stranger" gets HTTP 401, code 42501, because the anonymous role has no grant. "Ask as a signed-in stranger" signs in an account the owner never invited (its session stays in memory, so yours is untouched) and gets HTTP 200 with no rows: that is row level security at work.
+Every find page has buttons that send the real query for the point and show the answer. "As a stranger (signed out)" gets HTTP 401, code 42501, because the anonymous role has no grant. "As a signed-in stranger" gets HTTP 200 with no rows: that is row level security at work. On the sample find, "As the invited friend" gets HTTP 200 with the point.
+
+The account check at /posted shows a stranger one number per account: how many notes name a place smaller than the public square. The notes themselves, the breakdown and "check more" need the profile-code proof that you own the account.
 
 ## Evidence
 
@@ -66,7 +73,9 @@ Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
 **Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`).
 
-**Speed.** Every US square that holds hidden plant posts (19,766 squares, lower 48 and Hawaii) has its area names, OpenStreetMap names and Wikipedia articles stored with the app (`ops/seed`), so a US check never waits on the volunteer map servers: five real accounts from five states took 4.1 to 13.2 s (median 8.3 s) with no failed square. Elsewhere the check asks the volunteer servers and gives each square at most 10 s: six accounts picked by reviewers, with many squares abroad, took 4.2 to 24.9 s (median 20 s); a square that can't be looked up is reported as unchecked, never as safe (`seedStore.speedMixed`).
+**Speed.** On the production database, every US square that holds hidden plant posts (19,766 squares, lower 48 and Hawaii) has its area names, OpenStreetMap names and Wikipedia articles stored with the app (`ops/seed`), so a US check never waits on the volunteer map servers: five real accounts from five states took 4.1 to 13.2 s (median 8.3 s) with no failed square. The page uses the stored list only when it reads back whole (at least 90% of the count stored for that square, every page read); otherwise it asks the live servers. That fixes the Boiling Spring Lakes, NC report: its 334 OpenStreetMap names and 39 articles were stored, but the old page took a failed read of the stored list as an empty list and showed 0. The preview environment stores only the 5 squares the demos use.
+
+Elsewhere the check asks the volunteer servers, and each square stops at 10 s whatever they do: one AbortController cancels every lookup of that square at the limit, what came back is used, and the check says "Partly checked" and names the missing source. Six accounts picked by reviewers, with many squares abroad, took 4.2 to 24.9 s (median 20 s) in one run on commit ad0a0c9, before this hard limit; one earlier run hit 74.9 s on a stalled server (`seedStore.speedMixed`).
 
 **Re-derive it.** `eval/wild/collect.py` draws a fresh random sample from the public iNaturalist API, `eval/wild/rater.md` is the labelling rule, and `eval/wild/score.ts` scores the checker against your labels.
 
@@ -87,20 +96,20 @@ The rules kept improving after the freeze (history in `src/core/caption.ts`); on
 | Rules | Photos still leading to the spot | Words flagged (recall) | Flags that are right (precision) | Harmless captions flagged |
 |---|---|---|---|---|
 | Frozen (table above) | 22 | 69% | 48.3% | 17 of 77 |
-| Current | 22 | 72.1% | 56% | 15 of 77 |
+| Current | 21 | 72.9% | 57.1% | 15 of 77 |
 
 The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
 
 On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
 
-**Access (the Amplify feature, with and without).** `scripts/access-probe.ts` signs up an owner, an invited viewer and a stranger, saves a find, and makes 10 attempts to read the point, list invites or change the find without an invite.
+**Access (the Amplify feature, with and without).** `scripts/live-checks.ts` signs up an owner, an invited friend, a stranger and two more accounts, and sends 70 requests to the cloud preview through the public Data API as each of them, as a signed-out client and as the two shared demo accounts: read the point, list invites and viewers, write to someone else's find, accept one invite from two accounts at the same moment, put coordinates in the public half, and more. Every answer is in `eval/live-checks.json`.
 
-| | Attempts that got something | Owner reads the point | Viewer reads the point |
-|---|---|---|---|
-| Row level security on (Amplify cloud preview and local stack) | 0 of 10 | yes | yes |
-| Same tables and grants, RLS off (Amplify local stack) | 7 of 10 | yes | yes |
+| | Requests | Should be refused | Refused | Should work | Worked |
+|---|---|---|---|---|---|
+| Row level security on (Amplify cloud preview) | 70 | 58 | 58 | 12 | 12 |
+| Same tables, row level security off (Amplify local stack) | 57 | 47 | 32 | 10 | 10 |
 
-The 3 attempts that fail in both runs are the signed-out ones, because the anonymous role has no grant on those tables.
+In 3 rounds two accounts accepted one invite link at the same moment, and each time exactly one got in. With row level security off, a signed-in stranger reads the point and the original caption, lists the invites and viewers, rewrites or deletes someone else's find, and the invited friend can make new invites. The signed-out refusals hold in both runs, because the anonymous role has no grant on those tables. The run with row level security off used the Amplify local stack: a second cloud environment needs a new IAM role, which this AWS account does not allow. The stack was deleted right after the run. The demo-account checks ran on the preview only.
 
 The home page can also load a real JPEG with a GPS position and a caption in its EXIF (a CC0 Commons photo, set to the public garden), so the whole file path can be tried without your own photo.
 
@@ -109,7 +118,7 @@ The home page can also load a real JPEG with a GPS position and a caption in its
 ```
 npm ci
 aws amplifygen3 local run          # local backend (Postgres, auth, Data API) + Vite dev server
-npx tsx scripts/access-probe.ts http://localhost:3001 hpk_v1.local local   # the access test
+npx tsx scripts/live-checks.ts http://localhost:3001 hpk_v1.local local    # the access test
 npx tsx eval/run.ts <cases.json> <out.json>                               # the caption scan over a case file
 npm run eval                       # re-runs the 135-photo held-out test offline and prints the numbers
 npm test                           # unit tests: JPEG cleaning and caption rules
@@ -124,7 +133,8 @@ Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env produc
 - `src/core/caption.ts` holds the flag rules and the rewrite. They are deterministic, with no model in the path.
 - `src/core/sensitivity.ts` runs the iNaturalist geoprivacy lookup and the watchlist.
 - `migrations/` holds the schema and the policies.
-- `scripts/access-probe.ts` is the with/without access test.
+- `scripts/live-checks.ts` is the access test (with and without row level security); `scripts/access-probe.ts` is its first, 10-attempt version.
+- `scripts/demo-setup.ts` makes the shared demo accounts and the sample find on an environment.
 - `eval/run.ts` is the caption benchmark runner, `eval/score.ts` scores it, and `eval/heldout/` holds the cases, the rater's labels and the place-name snapshot.
 - `src/core/*.test.ts` are the unit tests.
 
@@ -134,6 +144,7 @@ Deploy: `aws amplifygen3 deploy` (preview), `aws amplifygen3 deploy --env produc
 - Area names come from Nominatim, and for stored US squares from the US Census county boundaries (public domain). Stored OpenStreetMap names come from the Geofabrik extracts (ODbL).
 - Species status comes from the iNaturalist API.
 - Evaluation photos are Wikimedia Commons files under their own licences. Only their titles, descriptions and page coordinates are kept, in `eval/heldout/cases.json`; the photos are not redistributed.
+- Map tiles © OpenStreetMap contributors, from tile.openstreetmap.org.
 - Fonts: Archivo and Martian Mono (SIL OFL).
 
 ## Limits
