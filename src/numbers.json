@@ -836,6 +836,15 @@
       "pctTakenAtLeast": 99,
       "withinYears": 1,
       "source": "National Geographic, 2017 (\"more than 99 percent of its population was wiped out ... within a year of being described\")"
+    },
+    "knersvlakte": {
+      "place": "Knersvlakte Nature Reserve, Western Cape, South Africa",
+      "year": 2015,
+      "inBackpacks": 49,
+      "inRoomOver": 2000,
+      "claim": "A ranger stopped two visitors with 49 rare succulents in their backpacks and over 2,000 more in their room; the trip was planned online, including photos from the citizen-science site iSpot and hundreds of tabulated GPS waypoints for rare plant locations apparently downloaded from the Internet",
+      "source": "Adam Welz, Unnatural Surveillance: How Online Data Is Putting Species at Risk, Yale Environment 360, 6 Sep 2017",
+      "url": "https://e360.yale.edu/features/unnatural-surveillance-how-online-data-is-putting-species-at-risk"
     }
   },
   "postedSpeed": {
