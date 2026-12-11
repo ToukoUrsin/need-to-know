@@ -418,12 +418,15 @@ export function scanCaption(inp: ScanInput): Flag[] {
   for (const k of cityNames) coarseNames.add(k)
   // A named place's flag: a settlement is named by its kind (its point is only its centre, so the distance to it is to the centre
   // whether or not its outline is known), any other place by its distance from the photo.
+  const sameName = new Map<string, number[]>()
+  for (const x of cands) if (!SETTLEMENT.test(x.p.kind)) { const k = norm(x.name); sameName.set(k, [...(sameName.get(k) ?? []), x.d]) }
   const placeFlag = (c: { p: Place; d: number; rank: number; name: string }, s: number, end: number): Flag => {
     const p = c.p
     const unknownCity = unknownCities.has(norm(c.name))
     const town = c.rank < 2 || SETTLEMENT.test(p.kind) || unknownCity
     const kind = c.rank === 1 || unknownCity ? 'city' : p.kind
-    const d = town ? km(lat, lon, p.lat, p.lon) : c.d
+    // a stream, trail or ridge is mapped as many pieces: the distance is to the nearest piece (or its outline) carrying the name
+    const d = town ? km(lat, lon, p.lat, p.lon) : Math.min(c.d, ...(sameName.get(norm(c.name)) ?? []))
     const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(kind)
     if (unknownCity) return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: 'medium',
       why: 'names a city that may be smaller than the square the public map shows' }
@@ -497,11 +500,19 @@ export function scanCaption(inp: ScanInput): Flag[] {
       // a name that goes on in capitals is part of a longer name ("Sudbury River", "Framingham State University"):
       // take the whole name, and skip it when the whole name is a coarse one
       let end = e
-      const tail = text.slice(e).match(CAPS_TAIL)
+      const tail = text.slice(e).match(CAPS_TAIL) ?? text.slice(e).match(SITE_TAIL)
       if (tail) {
         const whole = text.slice(s, e + tail[0].length)
         if (isCoarseKnown(whole) || /\b(?:County|Parish|Borough|Shire)$/.test(whole.trim())) continue
         end = e + tail[0].length
+      }
+      // "Nason Creek campground", "Boiling Spring Lakes Preserve": the name with a site word after it is that one site, not
+      // the creek or the town it is named after (a place of that whole name, when mapped, was matched before this one)
+      const siteWord = tail ? tailSiteWord(tail[0]) : null
+      if (siteWord && !sameKindWord(c.p.kind, siteWord)) {
+        seen.add(key)
+        flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: c.p.source, kind: siteWord, severity: 'high', why: siteWhy(siteWord) })
+        continue
       }
       // "Washington Co.", "White Mountain National Forest": the name of a county or a big forest
       if (COARSE_NEXT.test(text.slice(end))) continue
@@ -644,6 +655,23 @@ export function scanCaption(inp: ScanInput): Flag[] {
 const TAIL_NOUNS = ['River', 'University', 'College', 'Library', 'Museum', 'Station', 'Center', 'Centre', 'Airport', 'Hospital', 'Campus', ...FEATURE_AFTER.filter(w => !/^(Wood|Woods|Common|Down|Downs|Head|Key|Branch|Fork|Rain|Run|Spring|Moss|Rock|Bald|Down)$/.test(w))]
 const CAPS_TAIL = new RegExp(`^(?:[ \\t]+${WORD}){0,2}?[ \\t]+(?:${TAIL_NOUNS.sort((a, b) => b.length - a.length).map(escapeRe).join('|')})\\b`, 'u')
 
+// A lower-case site word after a mapped name: "the Nason Creek campground", "Bear Lake trailhead", "Hop Brook picnic area"
+const SITE_WORDS = 'campground|campsite|camp ground|trailhead|trail head|picnic area|picnic ground|picnic site|day[- ]use area|parking area|parking lot|car park|boat ramp|boat launch|overlook|lookout|preserve|reserve|sanctuary|refuge|natural area|wildlife area|boardwalk|bridge|dam|falls|cabin|shelter|lodge|visitor cent(?:er|re)'
+const SITE_TAIL = new RegExp(`^[ \\t]+(?:${SITE_WORDS})(?![\\p{L}])`, 'u')
+const SITE_NOUN = new RegExp(`(?:${SITE_WORDS}|${['Campground', 'Trailhead', 'Preserve', 'Nature Preserve', 'Reserve', 'Nature Reserve', 'Sanctuary', 'Refuge', 'Natural Area', 'Wildlife Area', 'Wildlife Management Area', 'Conservation Area', 'State Park', 'Park', 'Overlook', 'Lookout', 'Bog', 'Fen', 'Marsh', 'Swamp', 'Trail', 'Pond', 'Lake', 'Spring', 'Springs', 'Falls', 'Meadow', 'Meadows', 'Barrens', 'Glade', 'Glades', 'Quarry', 'Farm', 'Ranch', 'Station', 'Museum', 'Airport', 'Center', 'Centre', 'University', 'College', 'NNR', 'LNR', 'SSSI', 'NWR', 'WMA', 'SNA'].map(escapeRe).join('|')})$`, 'iu')
+/** The site word a name's tail ends in ("campground", "Preserve"), lower case; null when the tail is not a site word. */
+function tailSiteWord(tail: string): string | null {
+  const m = tail.trim().match(SITE_NOUN)
+  return m ? m[0].toLowerCase().replace(/\s+/g, ' ') : null
+}
+/** The place matched is already that kind of site ("Hop Brook" the stream before "Brook" never happens; a park before "Park"). */
+function sameKindWord(kind: string, word: string): boolean {
+  const k = kind.toLowerCase()
+  return (/camp/.test(word) && /camp/.test(k)) || (/preserve|reserve|sanctuary|refuge|natural area|wildlife|conservation|nnr|lnr|sssi|nwr|wma|sna/.test(word) && /reserve|protected|national_park/.test(k)) ||
+    (/park/.test(word) && /park/.test(k)) || (/trail/.test(word) && /path|footway|track|trail|route|hiking/.test(k)) || (/pond|lake/.test(word) && /water|lake|pond|reservoir/.test(k))
+}
+const siteWhy = (word: string) => `names a ${word}: one site, smaller than the square the public map shows`
+
 // "about ten minutes from", "a short drive from", "2 km north of", "a mile outside", "half an hour from", "15 min drive from"
 const NUM_W = String.raw`(?:\d+(?:[.,]\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|a\s+few|a\s+couple(?:\s+of)?|several|half\s+a|a\s+half|a\s+quarter(?:\s+of\s+a)?|quarter\s+of\s+a|\d+(?:[.,]\d+)?\s*(?:-|to|or)\s*\d+(?:[.,]\d+)?)`
 const UNIT = String.raw`(?:km|kms|kilomet(?:er|re)s?|klicks?|mi|miles?|m|met(?:er|re)s?|yards?|yds?|ft|feet|minutes?|mins?|min\.?)`
@@ -782,10 +810,17 @@ function statesNamed(text: string, states: string[]): string[] {
   return states.filter(s => out.includes(s))
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** "June 2026" from an ISO date or date-time; '' when there is none. */
+function monthYear(when?: string): string {
+  const m = when?.match(/^(\d{4})-(\d{2})/)
+  return m && +m[2] >= 1 && +m[2] <= 12 ? MONTHS[+m[2] - 1] + ' ' + m[1] : ''
+}
+
 /** Remove each flagged name with the rest of its clause (what follows a place name in the same clause is about the place:
  * "the Boiling Spring Lakes fire tower", "the Arden Valley Road lot"), and the little words before it ("just past the"),
  * then add the coarse area once. */
-export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: string): string {
+export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: string, when?: string): string {
   if (!flags.length) return text
   let out = ''
   let last = 0
@@ -826,11 +861,16 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
     const st = named.length ? named : states
     if (st.length) broad = [st.length === 1 ? st[0] : st.slice(0, -1).join(', ') + ' or ' + st[st.length - 1], ...broad]
   }
+  // The area is added the way a person would write it, as its own short line at the end: "Calypso orchids. Washington, June 2026."
+  // "United States" alone says nothing a reader needs.
+  if (broad.length > 1) broad = broad.filter(n => n !== 'United States')
+  if (broad.length === 1 && broad[0] === 'United States') broad = []
   const area = broad.slice(0, 2).join(', ')
   const bare = !out
   if (area && ![...admin.names, ...(states ?? [])].some(n => norm(out).includes(norm(n)))) {
-    const end = out.match(/[.!?]$/)
-    out = !out ? area : end ? `${out.slice(0, -1)} (${area})${end[0]}` : `${out} (${area})`
+    const month = monthYear(when)
+    const line = area + (month ? ', ' + month : '')
+    out = !out ? line : `${/[.!?]["'”’)]*$/.test(out) ? out : out + '.'} ${line}.`
   }
   // the caption ended a sentence, so the rewrite does too (a flag can take the last full stop with it: "Goring.")
   if (out && !bare && /[.!?]["'”’)]*\s*$/.test(text) && !/[.!?]["'”’)]*$/.test(out)) out += '.'

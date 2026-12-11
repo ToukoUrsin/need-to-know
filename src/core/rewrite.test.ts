@@ -9,11 +9,11 @@ const fix = (text: string, names: string[], state = 'North Carolina') => rewrite
 
 describe('rewrite leaves a sentence a person would post', () => {
   it('drops the modifier and the feature word with the place', () => {
-    expect(fix("Gray's lily on the Appalachian Trail just below the Max Patch summit.", ['Appalachian Trail', 'Max Patch'])).toBe("Gray's lily (North Carolina, United States).")
+    expect(fix("Gray's lily on the Appalachian Trail just below the Max Patch summit.", ['Appalachian Trail', 'Max Patch'])).toBe("Gray's lily. North Carolina.")
   })
   it('drops "just inside the" and the road', () => {
     expect(fix('Venus flytraps in the wet savanna off NC 211, just inside the Green Swamp Preserve. Traps wide open today.', ['NC 211', 'Green Swamp Preserve']))
-      .toBe('Venus flytraps in the wet savanna. Traps wide open today (North Carolina, United States).')
+      .toBe('Venus flytraps in the wet savanna. Traps wide open today. North Carolina.')
   })
   it('drops feature nouns after two names', () => {
     expect(rewrite('Calypso orchids by the Kiutaköngäs rapids on the Karhunkierros trail, Kuusamo.', ['Kiutaköngäs', 'Karhunkierros'].map(n => flag('Calypso orchids by the Kiutaköngäs rapids on the Karhunkierros trail, Kuusamo.', n)), { names: ['Kuusamo', 'Finland'] }))
@@ -21,60 +21,60 @@ describe('rewrite leaves a sentence a person would post', () => {
   })
   it('drops the state code that came with a town', () => {
     expect(fix("Pink lady's slippers in the woods behind the houses on Chestnut Street, Amherst MA.", ['Chestnut Street', 'Amherst'], 'Massachusetts'))
-      .toBe("Pink lady's slippers in the woods behind the houses (Massachusetts, United States).")
+      .toBe("Pink lady's slippers in the woods behind the houses. Massachusetts.")
   })
   it('drops what follows a name in its clause (judge captions)', () => {
     const a = 'Found these flytraps near Orton Pond off Hwy 133, past the Boiling Spring Lakes fire tower.'
-    expect(fix(a, ['Orton Pond', 'Hwy 133', 'Boiling Spring'])).toBe('Found these flytraps (North Carolina, United States).')
+    expect(fix(a, ['Orton Pond', 'Hwy 133', 'Boiling Spring'])).toBe('Found these flytraps. North Carolina.')
     const b = 'Pink lady slippers along the Appalachian Trail near the Arden Valley Road lot.'
-    expect(fix(b, ['Appalachian Trail', 'Arden Valley Road'], 'New York')).toBe('Pink lady slippers (New York, United States).')
+    expect(fix(b, ['Appalachian Trail', 'Arden Valley Road'], 'New York')).toBe('Pink lady slippers. New York.')
     const c = 'Rare buckwheat on the slope, a mile off NV 376, Nevada.'
     expect(rewrite(c, [flag(c, 'NV 376')], { names: ['Nye County', 'Nevada', 'United States'] })).toBe('Rare buckwheat on the slope, Nevada.')
     const d = 'Purple pitcher plants in full bloom along the Lost Pond Trail at Garden in the Woods, just past Hop Brook. Framingham, Massachusetts, June 2026.'
     expect(rewrite(d, ['Lost Pond Trail', 'Garden in the Woods', 'Hop Brook', 'Framingham'].map(n => flag(d, n)), { names: ['Middlesex County', 'Massachusetts', 'United States'] })).toBe('Purple pitcher plants in full bloom. Massachusetts, June 2026.')
     const e = 'Trillium by the St. Johns River boat ramp, two days after rain.'
-    expect(fix(e, ['St. Johns River'], 'Florida')).toBe('Trillium, two days after rain (Florida, United States).')
+    expect(fix(e, ['St. Johns River'], 'Florida')).toBe('Trillium, two days after rain. Florida.')
   })
   it('keeps words that merely end in a preposition, and drops compass words and articles left behind', () => {
     const a = 'Along upper portion of Great Gully Trail, Mt. Adams area.'
-    expect(rewrite(a, [flag(a, 'Great Gully Trail')], { names: ['Coos County', 'New Hampshire', 'United States'] })).toBe('Along upper portion, Mt. Adams area (New Hampshire, United States).')
+    expect(rewrite(a, [flag(a, 'Great Gully Trail')], { names: ['Coos County', 'New Hampshire', 'United States'] })).toBe('Along upper portion, Mt. Adams area. New Hampshire.')
     const b = 'First noticed in suburban Madison about 5 years ago.'
-    expect(rewrite(b, [flag(b, 'Madison')], { names: ['Dane County', 'Wisconsin', 'United States'] })).toBe('First noticed in suburban (Wisconsin, United States).')
+    expect(rewrite(b, [flag(b, 'Madison')], { names: ['Dane County', 'Wisconsin', 'United States'] })).toBe('First noticed in suburban. Wisconsin.')
     const c = 'Population of 50-100 plants on the scree slope S of the Copernicus Peak Fire Watch Tower.'
-    expect(fix(c, ['Copernicus Peak'], 'California')).toBe('Population of 50-100 plants on the scree slope (California, United States).')
+    expect(fix(c, ['Copernicus Peak'], 'California')).toBe('Population of 50-100 plants on the scree slope. California.')
     const d = "Located in a Dunkin' Donuts Drive Thru"
-    expect(fix(d, ["Dunkin' Donuts Drive"], 'Florida')).toBe('Located (Florida, United States)')
+    expect(fix(d, ["Dunkin' Donuts Drive"], 'Florida')).toBe('Located. Florida.')
     const e = 'Old Highway 46; 0.15 mi. E US Highway 1'
-    expect(fix(e, ['Old Highway 46', 'E US Highway 1'], 'Georgia')).toBe('Georgia, United States')
+    expect(fix(e, ['Old Highway 46', 'E US Highway 1'], 'Georgia')).toBe('Georgia')
   })
   it('keeps botanical abbreviations and cleans what is left', () => {
     const a = 'Tiburon paintbrush (Castilleja affinis ssp. neglecta), Nicasio Ridge, Marin County'
     expect(rewrite(a, [flag(a, 'Nicasio Ridge')], { names: ['Marin County', 'California', 'United States'] })).toBe('Tiburon paintbrush (Castilleja affinis ssp. neglecta), Marin County')
     const b = 'Darlingtonia state natural site.'
-    expect(fix(b, ['Darlingtonia state natural site'], 'Oregon')).toBe('Oregon, United States')
+    expect(fix(b, ['Darlingtonia state natural site'], 'Oregon')).toBe('Oregon')
     const c = 'Buck Lake WMA Photo credit: Mr. Turner'
-    expect(fix(c, ['Buck Lake WMA'], 'Florida')).toBe('Florida, United States')
+    expect(fix(c, ['Buck Lake WMA'], 'Florida')).toBe('Florida')
     const d = 'Roadside swale with Carex haydenii. Oak Grove. NW Anoka County.'
     expect(rewrite(d, [flag(d, 'Oak Grove')], { names: ['Anoka County', 'Minnesota', 'United States'] })).toBe('Roadside swale with Carex haydenii. NW Anoka County.')
   })
   it('r4 and judge round 3 captions', () => {
     const a = 'Frauenschuh in voller Blüte im Wald oberhalb von Mittenwald, direkt am Wanderweg zum Lautersee.'
     expect(rewrite(a, [flag(a, 'Mittenwald'), flag(a, 'Lautersee')], { names: ['Landkreis Garmisch-Partenkirchen', 'Bavaria', 'Germany'] }))
-      .toBe('Frauenschuh in voller Blüte im Wald, direkt am Wanderweg (Bavaria, Germany).')
+      .toBe('Frauenschuh in voller Blüte im Wald, direkt am Wanderweg. Bavaria, Germany.')
     const b = 'Pink lady\'s slippers under the oaks on the north side of Hoopes Reservoir, a short walk from the Hobbs Trail. New Castle County, Delaware. Parked at the Route 9 pulloff by the old quarry.'
     expect(rewrite(b, ['Hoopes Reservoir', 'Hobbs Trail', 'Route 9'].map(n => flag(b, n)), { names: ['New Castle County', 'Delaware', 'United States'] }))
       .toBe('Pink lady\'s slippers under the oaks. New Castle County, Delaware.')
     const c = 'Flytraps by the boardwalk, near the old Orton Plantation gate on Highway 133.'
-    expect(fix(c, ['Orton Plantation', 'Highway 133'])).toBe('Flytraps by the boardwalk (North Carolina, United States).')
+    expect(fix(c, ['Orton Plantation', 'Highway 133'])).toBe('Flytraps by the boardwalk. North Carolina.')
   })
   it('r5 captions with landmarks', () => {
     const a = 'Pink lady slippers just off US 64, past the old fish hatchery turnoff outside Brevard.'
-    expect(fix(a, ['US 64', 'the old fish hatchery turnoff', 'Brevard'])).toBe('Pink lady slippers (North Carolina, United States).')
+    expect(fix(a, ['US 64', 'the old fish hatchery turnoff', 'Brevard'])).toBe('Pink lady slippers. North Carolina.')
     const b = "Sabots de Vénus dans la hêtraie au-dessus du lac de Chalain, près de l'ancien moulin de Doucier."
     expect(rewrite(b, ['lac de Chalain', "l'ancien moulin", 'Doucier'].map(n => flag(b, n)), { names: ['Jura', 'Bourgogne – Franche-Comté', 'France'] }))
-      .toBe('Sabots de Vénus dans la hêtraie (Jura, Bourgogne – Franche-Comté).')
+      .toBe('Sabots de Vénus dans la hêtraie. Jura, Bourgogne – Franche-Comté.')
     const c = 'Flytraps by the dozen in the wet savanna along the Flytrap Trail, near the old Snows Cut bridge at Carolina Beach State Park.'
-    expect(fix(c, ['Flytrap Trail', 'the old Snows Cut bridge', 'Carolina Beach State Park'])).toBe('Flytraps by the dozen in the wet savanna (North Carolina, United States).')
+    expect(fix(c, ['Flytrap Trail', 'the old Snows Cut bridge', 'Carolina Beach State Park'])).toBe('Flytraps by the dozen in the wet savanna. North Carolina.')
   })
   it('flags "the old" landmarks, not "an old barn"', () => {
     const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina'] } }).map(f => f.text)
@@ -90,9 +90,9 @@ describe('rewrite leaves a sentence a person would post', () => {
   })
   it('r6 captions', () => {
     const a = 'Kalmiopsis blooming on the serpentine ridge where the Vulcan Lake trail drops past the old burn.'
-    expect(rewrite(a, [flag(a, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis blooming on the serpentine ridge (Oregon, United States).')
+    expect(rewrite(a, [flag(a, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis blooming on the serpentine ridge. Oregon.')
     const b = 'Pink lady slippers under the hemlocks at Hawk Mountain Sanctuary, a few minutes past the North Lookout.'
-    expect(rewrite(b, [flag(b, 'Hawk Mountain Sanctuary'), flag(b, 'North Lookout')], { names: ['Berks County', 'Pennsylvania', 'United States'] })).toBe('Pink lady slippers under the hemlocks (Pennsylvania, United States).')
+    expect(rewrite(b, [flag(b, 'Hawk Mountain Sanctuary'), flag(b, 'North Lookout')], { names: ['Berks County', 'Pennsylvania', 'United States'] })).toBe('Pink lady slippers under the hemlocks. Pennsylvania.')
   })
   it('the garden sample flags Framingham (a city smaller than the square)', async () => {
     const g = (await import('../samples/garden.gaz.json')).default as any
@@ -106,7 +106,7 @@ describe('rewrite leaves a sentence a person would post', () => {
   })
   it('r12 test captions', () => {
     const k = 'Kalmiopsis in full bloom on the serpentine slope above the Vulcan Lake trail, a few switchbacks.'
-    expect(rewrite(k, [flag(k, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis in full bloom on the serpentine slope (Oregon, United States).')
+    expect(rewrite(k, [flag(k, 'Vulcan Lake trail')], { names: ['Curry County', 'Oregon', 'United States'] })).toBe('Kalmiopsis in full bloom on the serpentine slope. Oregon.')
     const scan = (text: string) => scanCaption({ text, lat: 31.55, lon: -110.53, places: [], admin: { names: ['Arizona', 'United States'] } }).map(f => f.text)
     expect(scan("Orquídeas en la ciénaga, pasando el arroyo O'Donnell.").some(f => /O'Donnell/.test(f))).toBe(true)
   })
@@ -121,7 +121,7 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(scan('Pitcher plants by the gift shop.')).toContain('the gift shop')
     expect(scan('Lots of the old growth and the old leaves from last year; the old flowers still on.')).toEqual([])
     const p = 'Painted trillium just off the Mid State Trail above Alan Seeger, a short walk past the old Greenwood Furnace ironworks.'
-    expect(rewrite(p, ['Mid State Trail', 'Alan Seeger', 'the old Greenwood Furnace ironworks'].map(n => flag(p, n)), { names: ['Huntingdon County', 'Pennsylvania', 'United States'] })).toBe('Painted trillium (Pennsylvania, United States).')
+    expect(rewrite(p, ['Mid State Trail', 'Alan Seeger', 'the old Greenwood Furnace ironworks'].map(n => flag(p, n)), { names: ['Huntingdon County', 'Pennsylvania', 'United States'] })).toBe('Painted trillium. Pennsylvania.')
   })
   it('r10 test captions', () => {
     const scan = (text: string) => scanCaption({ text, lat: 35.28, lon: -82.73, places: [], admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
@@ -132,7 +132,7 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(fr).toContain('du vieux pont')
     expect(fr.some(f => /Diat/.test(f))).toBe(true)
     const k = 'Kalmiopsis in flower on the ridge past the Briggs Creek trailhead, about four miles up Illinois River Road from Selma.'
-    expect(rewrite(k, ['Briggs Creek trailhead', 'Illinois River Road', 'Selma'].map(n => flag(k, n)), { names: ['Josephine County', 'Oregon', 'United States'] })).toBe('Kalmiopsis in flower on the ridge (Oregon, United States).')
+    expect(rewrite(k, ['Briggs Creek trailhead', 'Illinois River Road', 'Selma'].map(n => flag(k, n)), { names: ['Josephine County', 'Oregon', 'United States'] })).toBe('Kalmiopsis in flower on the ridge. Oregon.')
     expect(scan('Pink lady slippers near the bridge and an old barn.')).toEqual([])
   })
   it('r9 test captions', () => {
@@ -151,21 +151,21 @@ describe('rewrite leaves a sentence a person would post', () => {
     const sp = scanCaption({ text: 'Ben Lomond spineflower on the sandhill at Quail Hollow Ranch County Park.', lat: 37.09, lon: -122.06, places: [{ name: 'Ben Lomond', lat: 37.08, lon: -122.08, kind: 'village', source: 'osm' }], admin: { names: ['Santa Cruz County', 'California', 'United States'] }, species: ['Chorizanthe pungens hartwegiana', 'Ben Lomond spineflower'] }).map(f => f.text)
     expect(sp).not.toContain('Ben Lomond')
     const f = "Sabots de Vénus en pleine floraison près de l'ancien four à chaux, sur le sentier qui monte de Saint-Paul-sur-Ubaye."
-    expect(rewrite(f, ["l'ancien four à chaux", 'Saint-Paul-sur-Ubaye'].map(n => flag(f, n)), { names: ['Alpes-de-Haute-Provence', "Provence-Alpes-Côte d'Azur", 'France'] })).toBe("Sabots de Vénus en pleine floraison, sur le sentier (Alpes-de-Haute-Provence, Provence-Alpes-Côte d'Azur).")
+    expect(rewrite(f, ["l'ancien four à chaux", 'Saint-Paul-sur-Ubaye'].map(n => flag(f, n)), { names: ['Alpes-de-Haute-Provence', "Provence-Alpes-Côte d'Azur", 'France'] })).toBe("Sabots de Vénus en pleine floraison, sur le sentier. Alpes-de-Haute-Provence, Provence-Alpes-Côte d'Azur.")
     const g = 'Monkey orchids on the chalk downland past the old chalk pit at Hartslock, just above Goring.'
     expect(rewrite(g, ['the old chalk pit', 'Hartslock', 'Goring.'].map(n => flag(g, n)), { names: ['Oxfordshire', 'England', 'United Kingdom'] })).toMatch(/\.$/)
     const t = 'Persistent trillium on the slope above the Panther Creek trail, about a mile past the Tallulah Gorge overlook.'
-    expect(rewrite(t, ['Panther Creek trail', 'Tallulah Gorge'].map(n => flag(t, n)), { names: ['Oconee County', 'South Carolina', 'United States'] }, '173:-417')).toBe('Persistent trillium on the slope (South Carolina or Georgia, United States).')
+    expect(rewrite(t, ['Panther Creek trail', 'Tallulah Gorge'].map(n => flag(t, n)), { names: ['Oconee County', 'South Carolina', 'United States'] }, '173:-417')).toBe('Persistent trillium on the slope. South Carolina or Georgia.')
   })
   it('r7 test captions', () => {
     const a = 'Orquídea cuerno de vaca en un ciprés seco, pasando el viejo puente de madera en Turner River Road, cerca de Ochopee.'
-    expect(rewrite(a, ['el viejo puente de madera', 'Turner River Road', 'Ochopee'].map(n => flag(a, n)), { names: ['Collier County', 'Florida', 'United States'] })).toBe('Orquídea cuerno de vaca en un ciprés seco (Florida, United States).')
+    expect(rewrite(a, ['el viejo puente de madera', 'Turner River Road', 'Ochopee'].map(n => flag(a, n)), { names: ['Collier County', 'Florida', 'United States'] })).toBe('Orquídea cuerno de vaca en un ciprés seco. Florida.')
   })
   it('r3 test captions', () => {
     const a = 'Showy lady’s slippers in the fen at Bergen Swamp, parked on Route 262 just north of Byron.'
-    expect(fix(a, ['Bergen Swamp', 'Route 262', 'Byron'], 'New York')).toBe('Showy lady’s slippers in the fen (New York, United States).')
+    expect(fix(a, ['Bergen Swamp', 'Route 262', 'Byron'], 'New York')).toBe('Showy lady’s slippers in the fen. New York.')
     const b = 'Creeping lady’s tresses under the Scots pines on the path round Loch Garten, Abernethy Forest.'
-    expect(rewrite(b, [flag(b, 'Loch Garten'), flag(b, 'Abernethy Forest')], { names: ['Highland', 'Scotland'] })).toBe('Creeping lady’s tresses under the Scots pines on the path (Highland, Scotland).')
+    expect(rewrite(b, [flag(b, 'Loch Garten'), flag(b, 'Abernethy Forest')], { names: ['Highland', 'Scotland'] })).toBe('Creeping lady’s tresses under the Scots pines on the path. Highland, Scotland.')
   })
 })
 
@@ -184,7 +184,7 @@ describe('judges 11.12: a distance from a named place goes with the name', () =>
       const r = run('Pink lady slippers in the hardwoods about ten minutes from Hillsborough.', ps)
       expect(r.flags.map(f => f.text)).toEqual(['about ten minutes from Hillsborough'])
       expect(r.flags[0].why).toBe(DIST_WHY)
-      expect(r.clean).toBe('Pink lady slippers in the hardwoods (North Carolina, United States).')
+      expect(r.clean).toBe('Pink lady slippers in the hardwoods. North Carolina.')
     }
   })
   it('every way of saying it, even from a city as large as the square', () => {
@@ -193,7 +193,7 @@ describe('judges 11.12: a distance from a named place goes with the name', () =>
       expect(r.flags.map(f => f.text)).toEqual([t])
       expect(r.clean).not.toMatch(/Raleigh|Durham|Hillsborough|minutes|drive|mile|km/)
     }
-    expect(run('Pogonia on the ridge, a short drive from Hillsborough, NC.').clean).toBe('Pogonia on the ridge (North Carolina, United States).')
+    expect(run('Pogonia on the ridge, a short drive from Hillsborough, NC.').clean).toBe('Pogonia on the ridge. North Carolina.')
   })
   it('a long way from a city, or a distance from a state, is not narrow', () => {
     expect(run('Lady slippers about 100 miles from Raleigh.').flags).toEqual([])
@@ -215,13 +215,13 @@ describe('judges 11.12: "by the Cherwell, Oxford"', () => {
   const run = (text: string, ps: Place[]) => { const flags = scanCaption({ text, ...at, places: ps, admin }); return { flags: flags.map(f => f.text), clean: rewrite(text, flags, admin) } }
   const t = "Snake's head fritillaries in the meadow by the Cherwell, Oxford."
   it('the river named with the town on it goes, town and all', () => {
-    expect(run(t, [...pieces, whole])).toEqual({ flags: ['the Cherwell, Oxford'], clean: "Snake's head fritillaries in the meadow (Oxfordshire, England)." })
-    expect(run('Fritillaries by the River Cherwell at Oxford.', [...pieces, whole]).clean).toBe('Fritillaries (Oxfordshire, England).')
+    expect(run(t, [...pieces, whole])).toEqual({ flags: ['the Cherwell, Oxford'], clean: "Snake's head fritillaries in the meadow. Oxfordshire, England." })
+    expect(run('Fritillaries by the River Cherwell at Oxford.', [...pieces, whole]).clean).toBe('Fritillaries. Oxfordshire, England.')
   })
   it('"the Cherwell" is the River Cherwell, and leaves no fragment behind', () => {
     const r = run(t, pieces)
     expect(r.flags).toEqual(['the Cherwell, Oxford'])
-    expect(r.clean).toBe("Snake's head fritillaries in the meadow (Oxfordshire, England).")
+    expect(r.clean).toBe("Snake's head fritillaries in the meadow. Oxfordshire, England.")
     expect(run('Fritillaries along the Cherwell.', pieces).flags).toEqual(['the Cherwell'])
   })
   it('a river longer than the square, alone, and Oxford alone, stay', () => {
@@ -237,13 +237,13 @@ describe('judges 11.12: a square two or more states cover', () => {
   it('names the states that cover it', () => {
     expect(cellSpansStates('198:-379')).toBe(true)
     expect(cellStates('198:-379')).toEqual(['Delaware', 'Pennsylvania', 'Maryland'])
-    expect(clean(t)).toBe('Lady slippers (Delaware, Pennsylvania or Maryland, United States).')
+    expect(clean(t)).toBe('Lady slippers. Delaware, Pennsylvania or Maryland.')
   })
   it('keeps the one the caption names', () => {
-    expect(clean('Lady slippers on the north side of Hoopes Reservoir in Delaware.')).toBe('Lady slippers (Delaware, United States).')
+    expect(clean('Lady slippers on the north side of Hoopes Reservoir in Delaware.')).toBe('Lady slippers. Delaware.')
     expect(clean('Lady slippers by Hoopes Reservoir. Delaware, May 2026.')).toBe('Lady slippers. Delaware, May 2026.')
     // a street is not the state
-    expect(clean('Lady slippers by Hoopes Reservoir, off Maryland Avenue.')).toBe('Lady slippers (Delaware, Pennsylvania or Maryland, United States).')
+    expect(clean('Lady slippers by Hoopes Reservoir, off Maryland Avenue.')).toBe('Lady slippers. Delaware, Pennsylvania or Maryland.')
   })
   it('a square in one state is unchanged', () => {
     expect(cellSpansStates(cellOf(35.28, -82.73).id)).toBe(false)
@@ -285,8 +285,8 @@ describe('judges 11.12: the rewrite uses only the admin it is given', () => {
   const run = (admin: { names: string[] }, cellId: string) => rewrite(t, scanCaption({ text: t, lat: 39.78, lon: -75.63, places: [], admin }), admin, cellId)
   it('no state of a US square with another country\'s admin, and no state of another square', () => {
     const first = run(a, '198:-379')
-    expect(run(b, '198:-379')).toBe('Lady slippers (Highland, Scotland).')
-    expect(run({ names: ['Some County', 'Ohio', 'United States'] }, '200:-420')).toBe('Lady slippers (Ohio, United States).')
+    expect(run(b, '198:-379')).toBe('Lady slippers. Highland, Scotland.')
+    expect(run({ names: ['Some County', 'Ohio', 'United States'] }, '200:-420')).toBe('Lady slippers. Ohio.')
     expect(run(a, '198:-379')).toBe(first)
   })
 })
