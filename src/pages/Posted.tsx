@@ -151,11 +151,12 @@ export function Posted() {
     for (const o of obs) byCell.set(o.cell.id, [...(byCell.get(o.cell.id) ?? []), o])
     setCells([0, byCell.size])
     let done = 0
-    // US squares first (their names are stored with the app, so they answer at once), then the rest, which wait on the
-    // volunteer servers. Six squares at a time; Nominatim still gets one request a second (net.ts)
+    // Two lanes at once: US squares (their names are stored with the app, so they answer in a second or two), eight at a time,
+    // and the rest, which wait on the volunteer servers for up to 10 s each, four at a time from the start, so their wait
+    // overlaps the stored reads instead of coming after them. Nominatim still gets one request a second (net.ts)
     const usStored = (c: Obs['cell']) => (c.centerLat > 24.3 && c.centerLat < 49.5 && c.centerLon > -125 && c.centerLon < -66.8) || (c.centerLat > 18.8 && c.centerLat < 22.4 && c.centerLon > -160.4 && c.centerLon < -154.7)
-    const queue = [...byCell.values()].sort((a, b) => Number(usStored(b[0].cell)) - Number(usStored(a[0].cell)))
-    return scanByCell(queue, look, (list, g) => {
+    const groups = [...byCell.values()]
+    const onGroup = (list: Obs[], g: Gazetteer) => {
         if (me !== run.current) return false
         const add = list.map(o => {
           const species = [o.species, o.common].filter(Boolean) as string[]
@@ -163,7 +164,12 @@ export function Posted() {
           return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin, o.cell.id, o.observedOn), failed: g.errors.length > 0, unread: !flags.length && !captionCoverage(o.notes, species).covered }
         })
         setRows(r => [...r, ...add]); setCells([++done, byCell.size])
-      }, deadline, { minMs: MIN_SQUARE_MS })
+      }
+    const left = await Promise.all([
+      scanByCell(groups.filter(l => usStored(l[0].cell)), look, onGroup, deadline, { minMs: MIN_SQUARE_MS, width: 8 }),
+      scanByCell(groups.filter(l => !usStored(l[0].cell)), look, onGroup, deadline, { minMs: MIN_SQUARE_MS, width: 4 }),
+    ])
+    return left[0] + left[1]
   }
 
   async function tryDemo() {
