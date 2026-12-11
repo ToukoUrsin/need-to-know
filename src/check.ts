@@ -118,6 +118,8 @@ async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number
   const wikiSeeded = whole(seed?.wikiNames, 'wikipedia')
   const osmRun = seeded ? Promise.resolve(saved.places.filter(x => x.source === 'osm')) : fetchOsmPlaces(cell, f)
   osmRun.catch(() => {})
+  const wikiEn = wikiSeeded ? null : fetchWikipediaPlaces(cell, f, ['en'])
+  wikiEn?.catch(() => {})
   let admin: { names: string[]; countryCode?: string } = { names: [] }
   if (seed) { admin = { names: seed.names, countryCode: seed.countryCode }; onStep('areas', 'ok', admin.names.length) }
   else try { admin = await fetchAdmin(cell, f); onStep('areas', 'ok', admin.names.length) } catch (e) { errors.push((e as Error).message); onStep('areas', 'fail') }
@@ -149,7 +151,10 @@ async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number
       errors.push((e as Error).message); onStep(src, 'fail'); return []
     }
   }
-  const wikiRun = wikiSeeded ? Promise.resolve(saved.places.filter(x => x.source === 'wikipedia')) : fetchWikipediaPlaces(cell, f, wikiLangs(admin.countryCode))
+  // English Wikipedia started with OpenStreetMap; the local-language one needs the country, so it starts once the area names are in
+  const local = wikiLangs(admin.countryCode).filter(l => l !== 'en')
+  const wikiRun = wikiSeeded ? Promise.resolve(saved.places.filter(x => x.source === 'wikipedia'))
+    : Promise.all([wikiEn!, local.length ? fetchWikipediaPlaces(cell, f, local) : Promise.resolve([] as Place[])]).then(([a, b]) => [...a, ...b])
   const [osm, wiki] = await Promise.all([live('osm', osmRun).then(p => (sofar.osm = p)), live('wikipedia', wikiRun).then(p => (sofar.wiki = p))])
   const all = merge(saved.places, osm, wiki)
   return { places: all, admin: { names: admin.names }, countryCode: admin.countryCode, errors }
@@ -198,12 +203,7 @@ function merge(...lists: Place[][]): Place[] {
   return out
 }
 
-export function parseCoords(s: string): { lat: number; lon: number } | null {
-  const m = s.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)$/)
-  if (!m) return null
-  const lat = +m[1], lon = +m[2]
-  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null
-}
+export { parseCoords } from './core/coords'
 
 export { cellOf }
 export function download(bytes: Uint8Array, name: string, type = 'image/jpeg') {

@@ -1,7 +1,7 @@
 // Share a find, one thing per step: the photo, the caption, who sees what, and the links.
 // The flow's state lives in this module, so Back and Forward between steps keep it; a reload starts again at the photo.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { rewrite, scanCaption, type Flag } from '../core/caption'
+import { captionCoverage, rewrite, scanCaption, type Flag } from '../core/caption'
 import { cellOf, type Cell } from '../core/geo'
 import type { Gazetteer } from '../core/gazetteer'
 import { checkSensitivity, type Taxon, type Verdict } from '../core/sensitivity'
@@ -80,10 +80,16 @@ function useCheck(f: Flow) {
     species: [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[] }), [f.caption, f.gaz, f.point, f.taxon])
   const clean = useMemo(() => f.gaz ? rewrite(f.caption, flags, f.gaz.admin, f.point ? cellOf(f.point.lat, f.point.lon).id : undefined) : f.caption, [f.caption, flags, f.gaz, f.point])
   const busy = !!f.point && (!f.gaz || Object.values(f.steps).some(s => s?.[0] === 'run'))
-  const partly = Object.values(f.steps).some(s => s?.[0] === 'fail' || s?.[0] === 'late')
+  const empty = !f.caption.trim()
+  const lookupLate = Object.values(f.steps).some(s => s?.[0] === 'fail' || s?.[0] === 'late')
+  // a caption the word rules cannot read (another script, another language): only the map's names were checked in it
+  const coverage = useMemo(() => captionCoverage(f.caption, [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[]), [f.caption, f.taxon])
+  const unread = !empty && !coverage.covered
+  // an empty caption has nothing to check, whatever the lookups did
+  const partly = !empty && (lookupLate || unread)
   // an unfinished check never publishes words: the caption then lives only with the exact point
   const publicCaption = partly ? '' : flags.length ? clean : f.caption.trim()
-  return { flags, clean, busy, partly, publicCaption }
+  return { flags, clean, busy, partly, lookupLate, unread, publicCaption }
 }
 
 export function Share() {
@@ -132,7 +138,7 @@ function PhotoStep(p: { f: Flow; next: (() => void) | null }) {
   function setPlace(e: Event) {
     e.preventDefault()
     const c = parseCoords(coord)
-    if (!c) { setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coord) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180.' : 'Write it as latitude, longitude, for example 35.8993, -79.0336.'); return }
+    if (!c) { setCoordErr(/^\s*-?\d+(?:\.\d+)?\s*[,; ]\s*-?\d+(?:\.\d+)?\s*$/.test(coord) ? 'That point is off the map: latitude runs from -90 to 90 and longitude from -180 to 180.' : 'Write it as latitude, longitude, for example 35.8993, -79.0336 or 35°53′58″N 79°02′01″W.'); return }
     setCoordErr(''); void locate(c.lat, c.lon); void checkTaxon()
   }
   return (
@@ -208,13 +214,13 @@ function Status(p: { f: Flow }) {
 
 function CaptionStep(p: { f: Flow }) {
   const { f } = p
-  const { flags, clean, busy, partly } = useCheck(f)
+  const { flags, clean, busy, partly, lookupLate, unread } = useCheck(f)
   const [picked, setPicked] = useState<number | null>(null)
   const wrapKey = useRef(1)
   useEffect(() => { if (picked !== null && picked >= flags.length) setPicked(null) }, [flags.length])
   return (
     <div class="flow-body">
-      <h1 class="flow-h">{busy ? 'Reading the caption…' : partly ? 'Partly checked' : flags.length ? (flags.length === 1 ? 'One word gives the spot away' : flags.length + ' words give the spot away') : f.caption.trim() ? 'Nothing in it names the spot' : 'Add a caption'}</h1>
+      <h1 class="flow-h">{busy ? 'Reading the caption…' : !f.caption.trim() ? 'Add a caption' : partly ? 'Partly checked' : flags.length ? (flags.length === 1 ? 'One word gives the spot away' : flags.length + ' words give the spot away') : f.caption.trim() ? 'Nothing in it names the spot' : 'Add a caption'}</h1>
       <div class="cap-grid">
         <div>
           <div class="stage-head"><span class="label">Your caption</span><span class="meta">{f.sample ? 'from the sample photo' : f.photo?.description ? 'from the photo' : ''}</span></div>
@@ -224,13 +230,15 @@ function CaptionStep(p: { f: Flow }) {
         </div>
         <aside class="rewrite">
           <div class="stage-head"><span class="label">{partly ? 'Not fully checked' : 'Post this instead'}</span></div>
-          {partly
+          {partly && lookupLate
             ? <p class="clean warn">A place lookup did not answer in time, so this caption may still name the spot. If you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
+            : partly && unread
+            ? <p class="clean warn">Partly checked: the word rules are for English; names from the map were checked{flags.length ? ' (the marked ones)' : ', and none is in it'}. Other words may still name the spot, so if you share now, the public page shows no caption; the caption stays with the exact point, for your people.</p>
             : <p class="clean">{busy ? '…' : flags.length ? clean : f.caption.trim() || 'No caption.'}</p>}
           {!partly && !busy && flags.length > 0 && <button class="btn plain" onClick={() => { set({ original: f.original ?? f.caption, caption: clean }); wrapKey.current++ }}><I.Check />Use this caption</button>}
           {f.original && <p class="hint">Your original caption is kept for your people. <a href="#" onClick={e => { e.preventDefault(); set({ caption: f.original!, original: null }) }}>Undo</a></p>}
           <Status f={f} />
-          {partly && !busy && f.point && <button class="btn ghost" onClick={() => locate(f.point!.lat, f.point!.lon)}>Check again</button>}
+          {lookupLate && !busy && f.point && <button class="btn ghost" onClick={() => locate(f.point!.lat, f.point!.lon)}>Check again</button>}
         </aside>
       </div>
       <Nav back="photo" next={busy ? null : () => go('/share?step=people')} label="Next: who sees what" why={busy ? 'Waiting for the place names.' : ''} />
