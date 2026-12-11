@@ -788,5 +788,41 @@
         "result": "4 words give the spot away"
       }
     ]
+  },
+  "filmBench2": {
+    "what": "The photo bench on production with the CC0 sample photo (a public garden, not an observation), screen-recorded for film v8 (CDP screencast, real time)",
+    "recordedAt": "2026-12-08T22:10:02Z",
+    "url": "https://need-to-know.amplify.app",
+    "distances": {
+      "lostPondTrailM": 450,
+      "gardenInTheWoodsM": 150,
+      "hopBrookKm": 1.5,
+      "framinghamKm": 6.5
+    },
+    "publicAreaKm": [
+      22,
+      16
+    ],
+    "cellNames": {
+      "countyAndState": 3,
+      "openStreetMap": 5596,
+      "wikipedia": 455
+    },
+    "gpsRemoved": [
+      42.3376,
+      -71.4243
+    ],
+    "download": "pitcher-gps-clean.jpg",
+    "note": "Values as on screen in the v8 recording; the lead tag distance (450 m) is unchanged from filmBench."
+  },
+  "filmFacts": {
+    "what": "Sourced facts the film states (not measured by this project)",
+    "canhii": {
+      "species": "Paphiopedilum canhii",
+      "claim": "Within a year of being described, more than 99% of its plants were taken by collectors",
+      "pctTakenAtLeast": 99,
+      "withinYears": 1,
+      "source": "National Geographic, 2017 (\"more than 99 percent of its population was wiped out ... within a year of being described\")"
+    }
   }
 }
