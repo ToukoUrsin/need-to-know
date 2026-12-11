@@ -369,7 +369,18 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 @media (max-width: 960px) { .hero { grid-template-columns: 1fr; } .hero-text > p { max-width: 44ch; } }
 
 .audiences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.8rem, 2vw, 1.4rem); align-items: start; }
-@media (max-width: 620px) { .audiences { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  .audiences { grid-template-columns: 1fr; }
+  /* phone: keep the two audiences of the hero side by side so the idea is in the first screen */
+  .hero-aud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .hero-aud .aud { padding: 0.55rem; gap: 0.45rem; border-radius: 10px; }
+  .hero-aud .aud-h { font-size: 0.62rem; letter-spacing: 0.04em; }
+  .hero-aud .aud-cap { font-size: 0.8rem; line-height: 1.35; }
+  .hero-aud .aud .shot { border-radius: 6px; }
+  .hero-aud .aud-foot { grid-template-columns: 1fr; gap: 0.4rem; }
+  .hero-aud .aud-foot .hint { font-size: 0.66rem; }
+  .hero-aud .stamp { font-size: 0.66rem; margin: 0; }
+}
 .aud { background: var(--sheet); border-radius: 12px; padding: 0.9rem; display: grid; gap: 0.7rem; align-content: start; box-shadow: 0 1px 2px oklch(0.3 0.01 155 / 0.12); }
 .aud.private { background: var(--alu); }
 .aud-h { margin: 0; font-size: 0.74rem; font-weight: 750; font-stretch: 85%; text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: center; gap: 0.35rem; }

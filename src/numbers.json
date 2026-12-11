@@ -676,7 +676,7 @@
     "races": 3,
     "raceRoundsOneWinner": 3,
     "rlsOffWhere": "local stack (a second cloud environment is refused by the account IAM guardrail); deleted after the run",
-    "at": "2026-12-11T03:52:11.586Z",
+    "at": "2026-12-11T04:12:30.420Z",
     "source": "eval/live-checks.json"
   }
 }
