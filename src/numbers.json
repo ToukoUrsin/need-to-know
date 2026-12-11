@@ -118,18 +118,18 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "d64a362c70",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%",
+    "captionSha1": "748cc69aa6",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243 (captionSha1 748cc69aa6): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site: 21 photos still lead to the spot, recall 73.6%, precision 57.9%",
     "leakAfterNtk": 21,
-    "recall": 72.9,
+    "recall": 73.6,
     "recallCI": [
-      63.1,
-      81.5
+      64.3,
+      82.2
     ],
-    "precision": 57.1,
+    "precision": 57.9,
     "precisionCI": [
-      46.9,
-      67.9
+      48,
+      68.9
     ],
     "harmlessFlagged": "15/77"
   },
@@ -151,32 +151,32 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "ba5bdd1",
-      "captionSha1": "d64a362c70",
-      "caught": 138,
-      "missed": 19,
+      "commit": "f81f243",
+      "captionSha1": "748cc69aa6",
+      "caught": 139,
+      "missed": 18,
       "falseFlags": 19,
-      "recallPct": 87.9,
+      "recallPct": 88.5,
       "recallCi95": [
-        81.1,
-        93.8
+        81.8,
+        94.4
       ],
-      "precisionPct": 87.9,
+      "precisionPct": 88,
       "precisionCi95": [
-        83.3,
-        92.4
+        83.5,
+        92.5
       ],
-      "f1Pct": 87.9,
+      "f1Pct": 88.3,
       "f1Ci95": [
-        83.7,
-        91.5
+        84.1,
+        91.8
       ],
       "falseAlarmPct": 4.3,
       "falseAlarmCi95": [
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 (captionSha1 748cc69aa6): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -204,30 +204,30 @@
         11.6
       ]
     },
-    "f1DiffPts": 13.6,
+    "f1DiffPts": 13.9,
     "f1DiffCi95": [
-      7.3,
-      21.2
+      7.6,
+      21.7
     ],
     "gazetteerFailures": 41,
     "checkerWhereLookupsComplete": {
       "notes": 559,
       "leaks": 147,
-      "recallPct": 87.1,
-      "precisionPct": 87.1
+      "recallPct": 87.8,
+      "precisionPct": 87.2
     },
     "kindsCaught": [
       [
         "named-place",
-        111
+        125
       ],
       [
         "named-feature",
-        61
+        51
       ],
       [
         "near-place",
-        10
+        8
       ],
       [
         "coordinates",

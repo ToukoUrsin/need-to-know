@@ -4,7 +4,7 @@ iNaturalist hides where rare plants grow. The notes people write don't: in a ran
 
 Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted · Demo video: https://youtu.be/vOoSrWq7VeM
 
-On those wild notes the checker flags 138 of the 157 (recall 87.9%, precision 87.9%); a plain place-word pattern match gets 72% and 76.9%.
+On those wild notes the checker flags 139 of the 157 (recall 88.5%, precision 88.0%); a plain place-word pattern match gets 72% and 76.9%.
 
 The sample find: https://need-to-know.amplify.app/p/5a3f1d2e-7c4b-4e8a-9f61-2b0c8d4e6a17. Three buttons send the real query for its exact point: as a stranger who is signed out (HTTP 401), as a signed-in stranger (HTTP 200, no rows) and as the invited friend (HTTP 200 with the point). No sign-up needed. The photo is a CC0 Wikimedia Commons picture, and the point is a public botanical garden.
 
@@ -69,7 +69,7 @@ The account check at /posted shows a stranger one number per account: how many n
 
 Numbers are in `src/numbers.json`, and the site's /evidence page shows them.
 
-**In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. A separate rater marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **138 of the 157** (recall 87.9%, precision 87.9%). The rater is a Claude agent with a written rule (`eval/wild/rater.md`); a second agent with the same rule, blind to the first labels, labelled a seeded random 200 of the notes and agreed on 196 of 200 (Cohen's kappa 0.94; `wild.secondRater` in `src/numbers.json`). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
+**In the wild (random sample).** From the 573,977 research-grade iNaturalist observations of hidden-location plants in the US (2026-12-08), we drew 600 notes at random. A separate rater marked the ones that name a place smaller than the public square before the tool ran on them: **157 of 600** (26.2%, 21.7–30.6%). Need to Know flags **139 of the 157** (recall 88.5%, precision 88.0%). The rater is a Claude agent with a written rule (`eval/wild/rater.md`); a second agent with the same rule, blind to the first labels, labelled a seeded random 200 of the notes and agreed on 196 of 200 (Cohen's kappa 0.94; `wild.secondRater` in `src/numbers.json`). Method and counts: `eval/wild/`. The per-note files stay private: a list of posts that walk to a hidden plant is what a digger wants.
 
 **Real accounts (the numbers in the video).** The account check, as a stranger sees it (counts only), on 30 public accounts picked at random (seed 20261208) from US accounts whose hidden-location plant observations carry notes, newest 40 notes each, 2026-12-08: **119 of 810 notes name the spot, in 14 of the 30 accounts** (`filmWall` in `src/numbers.json`).
 
@@ -96,7 +96,7 @@ The rules kept improving after the freeze (history in `src/core/caption.ts`); on
 | Rules | Photos still leading to the spot | Words flagged (recall) | Flags that are right (precision) | Harmless captions flagged |
 |---|---|---|---|---|
 | Frozen (table above) | 22 | 69% | 48.3% | 17 of 77 |
-| Current | 21 | 72.9% | 57.1% | 15 of 77 |
+| Current | 21 | 73.6% | 57.9% | 15 of 77 |
 
 The table above stays the frozen result. `npm run eval` re-runs it from a stored snapshot of the place names.
 

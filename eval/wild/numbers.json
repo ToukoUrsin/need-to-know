@@ -16,25 +16,25 @@
  "estimatePosts": 15407,
  "estimateNote": "population x share with notes x share of notes that name the spot",
  "checker": {
-  "commit": "ba5bdd1",
-  "captionSha1": "d64a362c70",
-  "caught": 138,
-  "missed": 19,
+  "commit": "f81f243",
+  "captionSha1": "748cc69aa6",
+  "caught": 139,
+  "missed": 18,
   "falseFlags": 19,
-  "recallPct": 87.9,
+  "recallPct": 88.5,
   "recallCi95": [
-   81.1,
-   93.8
+   81.8,
+   94.4
   ],
-  "precisionPct": 87.9,
+  "precisionPct": 88,
   "precisionCi95": [
-   83.3,
-   92.4
+   83.5,
+   92.5
   ],
-  "f1Pct": 87.9,
+  "f1Pct": 88.3,
   "f1Ci95": [
-   83.7,
-   91.5
+   84.1,
+   91.8
   ],
   "falseAlarmPct": 4.3,
   "falseAlarmCi95": [
@@ -68,30 +68,30 @@
    11.6
   ]
  },
- "f1DiffPts": 13.6,
+ "f1DiffPts": 13.9,
  "f1DiffCi95": [
-  7.3,
-  21.2
+  7.6,
+  21.7
  ],
  "gazetteerFailures": 41,
  "checkerWhereLookupsComplete": {
   "notes": 559,
   "leaks": 147,
-  "recallPct": 87.1,
-  "precisionPct": 87.1
+  "recallPct": 87.8,
+  "precisionPct": 87.2
  },
  "kindsCaught": [
   [
    "named-place",
-   111
+   125
   ],
   [
    "named-feature",
-   60
+   51
   ],
   [
    "near-place",
-   10
+   8
   ],
   [
    "coordinates",
