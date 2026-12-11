@@ -600,6 +600,24 @@ export function scanCaption(inp: ScanInput): Flag[] {
     flags.push({ start: s, end: e, text: text.slice(s, e), reason: 'near-place', kind: 'distance', severity: 'high', why: DIST_WHY })
   }
 
+  // 6. A trail or river longer than the square says little alone, but next to a flagged site in the same clause ("above the
+  // Appalachian Trl near Bear Mtn bridge") it names the stretch of it there: it goes with the site.
+  const sites = flags.filter(f => (f.reason === 'named-place' || f.reason === 'named-feature') && f.why !== RIVER_TOWN_WHY && !SETTLEMENT.test(f.kind ?? ''))
+  if (sites.length) {
+    const doneLong = new Set<string>()
+    for (const c of cands) {
+      const key = norm(c.name)
+      if (doneLong.has(key) || c.d > 25 || !coarseNames.has(key) || cityNames.has(key) || isCoarseName(c.name, admin)) continue
+      if (!cands.some(x => norm(x.name) === key && LINEAR.test(x.p.kind))) continue
+      doneLong.add(key)
+      for (const [s, e] of occurrences(c.name, key)) {
+        if (overlaps(flags, s, e) || !/^\p{Lu}/u.test(text.slice(s, e).replace(/^the\s+/i, ''))) continue
+        const near = sites.some(f => (f.start >= e && /^[^,;.!?\n()—]{0,30}$/.test(text.slice(e, f.start))) || (f.end <= s && /^[^,;.!?\n()—]{0,30}$/.test(text.slice(f.end, s))))
+        if (near) flags.push({ ...placeFlag({ ...c, rank: 2 }, s, e), severity: 'medium', why: LONG_SITE_WHY })
+      }
+    }
+  }
+
   // A town right after a flagged site ("the Cherwell, Oxford", "Hawk Mountain Sanctuary near Kempton") says where the site is:
   // it goes with the site, so the rewrite leaves no "…, Oxford" behind.
   for (const f of flags) {
@@ -630,6 +648,8 @@ const DIST_PHRASE = String.raw`(?:(?:just|about|around|roughly|approximately|app
 const DIST_DIR = String.raw`(?:\s+(?:due\s+)?(?:north|south|east|west|north-?east|north-?west|south-?east|south-?west|northeast|northwest|southeast|southwest|[NSEW]|NE|NW|SE|SW|NNE|NNW|ENE|ESE|SSE|SSW|WSW|WNW|upstream|downstream|uphill|downhill|up(?:-|\s)?river|down(?:-|\s)?river|inland|out|outside|away))?`
 const DIST_FROM = new RegExp(String.raw`(?<![\p{L}\p{N}])(${DIST_PHRASE})${DIST_DIR}\s+(?:from|of|outside(?:\s+of)?|out\s+of|past|beyond|away\s+from|short\s+of|before|after|up\s+from|down\s+from|west\s+of|east\s+of|north\s+of|south\s+of)\s+(?:(?:the\s+)?(?:town|village|city|centre|center)\s+of\s+|downtown\s+|central\s+)?((?:${WORD})(?:[ \t]+${WORD}){0,3})`, 'giu')
 const MONTH_NAME = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?$/
+const LONG_SITE_WHY = 'a trail or river longer than the square, named with a site on it, narrows the search to that stretch'
+const LINEAR = /^(?:path|footway|track|trail|route|hiking|bridleway|cycleway|river|stream|canal)$/
 const RIVER_TOWN_WHY = 'a river or lake named with the town on it narrows the search to a few km of shore'
 export const DIST_WHY = 'a distance from a named place narrows the search to a few km'
 const WORD_NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, 'forty-five': 45, fifty: 50 }
@@ -695,7 +715,7 @@ const LEAD = /\s*(?:,|;|—|-)?\s*(?:(?:just|right|a\s+bit|a\s+little|slightly|s
 const CONNECT = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles|km|mile))|(?:\d+(?:[.,]\d+)?|a\s+couple(?:\s+of)?|two|three|five|ten)\s*(?:m|km|mi|miles?|yards?|yds|ft|feet|metres?|meters?|minutes?|min)(?:'?\s*walk)?)\s*(?:(?:north|south|east|west|upstream|downstream|uphill|downhill)\s*)?)?(?<![A-Za-zÀ-ÿ'’])(?:past|beyond|off|from|of|away\s+from|up|down|across|toward|towards|to|into|over|via|after|before)\s*(?:the\s+)?$/i
 const DIST_ONLY = /\s*,?\s*(?:(?:just|right|only|about|roughly|some)\s+)?(?:a\s+(?:few\s+(?:steps|minutes(?:'?\s*walk)?)|short\s+(?:walk|drive|hike|way)|little\s+way|stone'?s\s+throw|(?:few\s+)?(?:hundred\s+)?(?:metres|meters|yards|feet|miles?|km|kilometres?|kilometers?)|half(?:\s+a)?\s+mile|quarter(?:\s+of\s+a)?\s+mile)|half\s+a\s+mile|(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|a\s+couple(?:\s+of)?|several)\s+(?:miles?|km|kilometres?|kilometers?|minutes?|hours?|yards|metres|meters|feet)|\d+(?:[.,]\d+)?\s*(?:m|km|mi|miles?|yards?|ft|feet|metres?|meters?|minutes?)\.?|(?<![A-Za-zÀ-ÿ'’])(?:(?:north|south|east|west)(?:\s*-?\s*(?:east|west))?(?:ern)?(?:\s+(?:side|end|edge))?|[NSEW]|NE|NW|SE|SW))\s*$/i
 // Prepositions and articles (English, German, French) that cannot end a clause once the place after them is gone.
-const PREP = /^(?:of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face|en|cerca|junto|al|del|por|hacia|desde|hasta|entre|tras|detrás|frente|sobre|bajo|pasando|presso|vicino|sopra|sotto|lungo|nel|nella|nello|nei|negli|nelle|alla|allo|ai|agli|alle|al|dal|dalla|dallo|dai|dagli|dalle|sul|sulla|sullo|sui|sugli|sulle|della|dello|dei|degli|delle|verso|tra|fra|perto|ao|aos|à|às|na|nas|no|nos|da|das|do|dos|em|pela|pelo|pelas|pelos|junto|sob|até|após|ante|dentro|fuera|cerca|bei|ab|aus|durch|gegen|ohne|um|in|im|ins|vers|chez|parmi|outre|en|dans|entre|sur|sous|depuis|par|pour|avec|del|dello|nach|nahe)$/i
+const PREP = /^(?:@|b\/w?|btwn|betw|abv|frm|nr|of|to|toward|towards|past|via|from|into|onto|up|down|across|through|beyond|between|near|by|at|on|in|off|along|around|round|above|below|under|beneath|behind|beside|outside|inside|opposite|within|over|von|vom|zum|zur|nach|bei|beim|im|am|an|auf|hinter|neben|vor|über|unter|oberhalb|unterhalb|entlang|nahe|zwischen|gegenüber|bis|de|du|des|d'|près|vers|sur|sous|au|aux|dans|au-dessus|au-dessous|en-dessous|au-delà|derrière|devant|le\s+long|à|côté|face|en|cerca|junto|al|del|por|hacia|desde|hasta|entre|tras|detrás|frente|sobre|bajo|pasando|presso|vicino|sopra|sotto|lungo|nel|nella|nello|nei|negli|nelle|alla|allo|ai|agli|alle|al|dal|dalla|dallo|dai|dagli|dalle|sul|sulla|sullo|sui|sugli|sulle|della|dello|dei|degli|delle|verso|tra|fra|perto|ao|aos|à|às|na|nas|no|nos|da|das|do|dos|em|pela|pelo|pelas|pelos|junto|sob|até|após|ante|dentro|fuera|cerca|bei|ab|aus|durch|gegen|ohne|um|in|im|ins|vers|chez|parmi|outre|en|dans|entre|sur|sous|depuis|par|pour|avec|del|dello|nach|nahe)$/i
 // "on the ridge where [the Vulcan Lake trail drops]": a relative word left with nothing after it
 const REL = /^(?:where|which|that|when|whereby|wo|où|dove|donde|qui|que|qu'|quel|quelle|che|cui|que|wobei|welche|welcher|welches)$/i
 const ART = /^(?:the|a|an|der|die|das|dem|den|le|la|les|l'|el|los|las|un|una|il|lo|gli)$/i

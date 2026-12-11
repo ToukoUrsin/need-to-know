@@ -101,6 +101,7 @@ describe('abbreviations', () => {
     const out = rewrite(cap, flags, admin)
     expect(out).not.toMatch(/Gait|Silverdale|Moss/)
     expect(out).toMatch(/^Slipper orchids/)
+    expect(out).not.toMatch(/@/)
   })
   it('"<Name> NNR / NWR / SSSI / WMA / SP" is one place even when the map does not know it', () => {
     for (const [t, w] of [['Seen at Leighton Moss NNR today', 'Leighton Moss NNR'], ['Lady slippers in Bombay Hook NWR', 'Bombay Hook NWR'],
@@ -118,6 +119,20 @@ describe('abbreviations', () => {
   it('an abbreviated trail name is flagged when the full name would be', () => {
     const p: Place[] = [{ name: 'Appalachian Trail', lat: 41.3, lon: -73.98, kind: 'path', source: 'osm', bbox: [41.29, -74.0, 41.32, -73.97] }]
     expect(texts('Timber rattler above the Appalachian Trl near the bridge', 41.31, -73.99, p)).toContain('Appalachian Trl')
+  })
+  it('a trail longer than the square goes when a site on it is named in the same clause, and stays alone', () => {
+    const p: Place[] = [
+      { name: 'Appalachian Trail', lat: 41.31, lon: -74.0, kind: 'path', source: 'osm', bbox: [41.307, -74.006, 41.311, -74.0] },
+      { name: 'Appalachian Trail', lat: 41.3, lon: -74.3, kind: 'trail', source: 'osm', bbox: [40.97, -75.13, 41.64, -73.52] },
+      { name: 'Bear Mountain Bridge', lat: 41.32, lon: -73.98, kind: 'wikipedia', source: 'wikipedia' },
+    ]
+    const at = { lat: 41.31, lon: -73.99, places: p, admin: { names: ['New York', 'United States'] } }
+    const t = 'Timber rattler basking on the ledges above the Appalachian Trl near Bear Mtn bridge, NY'
+    const f = scanCaption({ text: t, ...at })
+    expect(f.map(x => x.text).join('|')).toMatch(/Appalachian Trl/)
+    expect(f.map(x => x.text).join('|')).toMatch(/Bear Mtn bridge/i)
+    expect(rewrite(t, f, at.admin)).not.toMatch(/Appalachian|Bear/)
+    expect(scanCaption({ text: 'Timber rattler on the Appalachian Trail, NY', ...at })).toEqual([])
   })
   it('lower-case "nr" is "near", not a nature reserve', () => {
     const p: Place[] = [{ name: 'Gait Barrows Nature Reserve', lat: 54.185, lon: -2.79, kind: 'nature_reserve', source: 'osm' }]
@@ -163,6 +178,12 @@ describe('rewrites leave no orphaned preposition', () => {
     const out = rewrite(t, flags, { names: [] })
     expect(out).not.toContain(name)
     expect(out).not.toMatch(/\s(?:na|no|do|da|nella|nel|am|im|en|dans|sur)[,.]?(?:\s|$)(?![a-zà-ÿ])/i)
+  })
+  it('English shorthand ("b/w", "abv") does not dangle', () => {
+    const t = 'Tassie devil scat on the Overland Track b/w Waterfall Valley hut & Lake Will'
+    const p: Place[] = [{ name: 'Waterfall Valley Hut', lat: -41.71, lon: 145.95, kind: 'hut', source: 'osm' }, { name: 'Lake Will', lat: -41.72, lon: 145.96, kind: 'lake', source: 'osm' }]
+    const out = rewrite(t, scanCaption({ text: t, lat: -41.71, lon: 145.95, places: p, admin: { names: [] } }), { names: [] })
+    expect(out).not.toMatch(/b\/|Waterfall|Will/)
   })
   it('Portuguese: no stray "na" when the trail goes with the peak', () => {
     const [t, , p] = cases[0]

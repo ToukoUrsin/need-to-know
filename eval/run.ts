@@ -50,7 +50,7 @@ for (const [i, c] of cases.entries()) {
 writeFileSync(outPath, JSON.stringify(out, null, 1))
 if (snapPath && !hadSnap) {
   // keep only what the scan reads, so the snapshot stays small enough to commit
-  const slim = Object.fromEntries([...gz].map(([id, g]) => [id, { admin: g.admin, errors: g.errors, places: g.places.map((p: any) => ({ name: p.name, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), ...(p.bbox ? { bbox: p.bbox.map((x: number) => +x.toFixed(5)) } : {}), kind: p.kind, source: p.source })) }]))
+  const slim = Object.fromEntries([...gz].map(([id, g]) => [id, { admin: g.admin, errors: g.errors, places: g.places.map((p: any) => ({ name: p.name, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), ...(p.bbox ? { bbox: p.bbox.map((x: number) => +x.toFixed(5)) } : {}), kind: p.kind, source: p.source, ...(p.population ? { population: p.population } : {}), ...(p.wtype ? { wtype: p.wtype } : {}) })) }]))
   writeFileSync(snapPath, gzipSync(JSON.stringify(slim), { level: 9 }))
 }
 console.error('wrote', out.length)
