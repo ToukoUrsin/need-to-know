@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { rewrite, scanCaption, type Flag } from './caption'
+import { readFileSync } from 'node:fs'
+import { DIST_WHY, cellSpansStates, cellStates, rewrite, scanCaption, type Flag, type Place } from './caption'
+import { cellOf } from './geo'
 
 const flag = (text: string, name: string): Flag => { const start = text.indexOf(name); return { start, end: start + name.length, text: name, reason: 'named-place', severity: 'high' } as Flag }
 const admin = (state: string) => ({ names: ['Some County', state, 'United States'] })
@@ -153,7 +155,7 @@ describe('rewrite leaves a sentence a person would post', () => {
     const g = 'Monkey orchids on the chalk downland past the old chalk pit at Hartslock, just above Goring.'
     expect(rewrite(g, ['the old chalk pit', 'Hartslock', 'Goring.'].map(n => flag(g, n)), { names: ['Oxfordshire', 'England', 'United Kingdom'] })).toMatch(/\.$/)
     const t = 'Persistent trillium on the slope above the Panther Creek trail, about a mile past the Tallulah Gorge overlook.'
-    expect(rewrite(t, ['Panther Creek trail', 'Tallulah Gorge'].map(n => flag(t, n)), { names: ['Oconee County', 'South Carolina', 'United States'] }, '173:-417')).toBe('Persistent trillium on the slope (United States).')
+    expect(rewrite(t, ['Panther Creek trail', 'Tallulah Gorge'].map(n => flag(t, n)), { names: ['Oconee County', 'South Carolina', 'United States'] }, '173:-417')).toBe('Persistent trillium on the slope (South Carolina or Georgia, United States).')
   })
   it('r7 test captions', () => {
     const a = 'Orquídea cuerno de vaca en un ciprés seco, pasando el viejo puente de madera en Turner River Road, cerca de Ochopee.'
@@ -164,5 +166,127 @@ describe('rewrite leaves a sentence a person would post', () => {
     expect(fix(a, ['Bergen Swamp', 'Route 262', 'Byron'], 'New York')).toBe('Showy lady’s slippers in the fen (New York, United States).')
     const b = 'Creeping lady’s tresses under the Scots pines on the path round Loch Garten, Abernethy Forest.'
     expect(rewrite(b, [flag(b, 'Loch Garten'), flag(b, 'Abernethy Forest')], { names: ['Highland', 'Scotland'] })).toBe('Creeping lady’s tresses under the Scots pines on the path (Highland, Scotland).')
+  })
+})
+
+// Bugs the judges found on 11.12.2026
+describe('judges 11.12: a distance from a named place goes with the name', () => {
+  const at = { lat: 36.07, lon: -79.1 }
+  const admin = { names: ['Orange County', 'North Carolina', 'United States'] }
+  const places: Place[] = [
+    { name: 'Hillsborough', lat: 36.0754, lon: -79.0994, kind: 'town', source: 'osm' },
+    { name: 'Raleigh', lat: 35.7804, lon: -78.6391, kind: 'city', source: 'osm' },
+    { name: 'Durham', lat: 35.996, lon: -78.9018, kind: 'city', source: 'osm' },
+  ]
+  const run = (text: string, ps = places) => { const flags = scanCaption({ text, ...at, places: ps, admin }); return { flags, clean: rewrite(text, flags, admin) } }
+  it('"about ten minutes from Hillsborough" is flagged and removed, with or without the place lookups', () => {
+    for (const ps of [places, []]) {
+      const r = run('Pink lady slippers in the hardwoods about ten minutes from Hillsborough.', ps)
+      expect(r.flags.map(f => f.text)).toEqual(['about ten minutes from Hillsborough'])
+      expect(r.flags[0].why).toBe(DIST_WHY)
+      expect(r.clean).toBe('Pink lady slippers in the hardwoods (North Carolina, United States).')
+    }
+  })
+  it('every way of saying it, even from a city as large as the square', () => {
+    for (const t of ['a short drive from Raleigh', '2 km north of Raleigh', 'a mile outside Durham', 'half an hour from Durham', '15 min drive from Raleigh', 'just 5 minutes walk from Hillsborough', '3-4 km from Hillsborough']) {
+      const r = run('Lady slippers ' + t + ', in the pine woods.')
+      expect(r.flags.map(f => f.text)).toEqual([t])
+      expect(r.clean).not.toMatch(/Raleigh|Durham|Hillsborough|minutes|drive|mile|km/)
+    }
+    expect(run('Pogonia on the ridge, a short drive from Hillsborough, NC.').clean).toBe('Pogonia on the ridge (North Carolina, United States).')
+  })
+  it('a long way from a city, or a distance from a state, is not narrow', () => {
+    expect(run('Lady slippers about 100 miles from Raleigh.').flags).toEqual([])
+    expect(run('Lady slippers a mile from North Carolina.').flags).toEqual([])
+    expect(run('Lady slippers in Raleigh.').flags).toEqual([])
+  })
+})
+
+describe('judges 11.12: "by the Cherwell, Oxford"', () => {
+  const at = { lat: 51.765, lon: -1.26 }
+  const admin = { names: ['Oxfordshire', 'England', 'United Kingdom'] }
+  // OpenStreetMap, cell 258:-7: the river's pieces in the square, the whole river (longer than the square) and Oxford's node
+  const pieces: Place[] = [
+    { name: 'River Cherwell', lat: 51.76836, lon: -1.25063, kind: 'river', source: 'osm', bbox: [51.760518, -1.2535738, 51.7762118, -1.2476763] },
+    { name: 'River Cherwell', lat: 51.7591, lon: -1.24286, kind: 'river', source: 'osm', bbox: [51.757902, -1.2456584, 51.760307, -1.2400629] },
+    { name: 'Oxford', lat: 51.752, lon: -1.25785, kind: 'city', source: 'osm' },
+  ]
+  const whole: Place = { name: 'River Cherwell', lat: 51.97528, lon: -1.26446, kind: 'river', source: 'osm', bbox: [51.7417551, -1.3331125, 52.2088076, -1.1957977] }
+  const run = (text: string, ps: Place[]) => { const flags = scanCaption({ text, ...at, places: ps, admin }); return { flags: flags.map(f => f.text), clean: rewrite(text, flags, admin) } }
+  const t = "Snake's head fritillaries in the meadow by the Cherwell, Oxford."
+  it('the river named with the town on it goes, town and all', () => {
+    expect(run(t, [...pieces, whole])).toEqual({ flags: ['the Cherwell, Oxford'], clean: "Snake's head fritillaries in the meadow (Oxfordshire, England)." })
+    expect(run('Fritillaries by the River Cherwell at Oxford.', [...pieces, whole]).clean).toBe('Fritillaries (Oxfordshire, England).')
+  })
+  it('"the Cherwell" is the River Cherwell, and leaves no fragment behind', () => {
+    const r = run(t, pieces)
+    expect(r.flags).toEqual(['the Cherwell, Oxford'])
+    expect(r.clean).toBe("Snake's head fritillaries in the meadow (Oxfordshire, England).")
+    expect(run('Fritillaries along the Cherwell.', pieces).flags).toEqual(['the Cherwell'])
+  })
+  it('a river longer than the square, alone, and Oxford alone, stay', () => {
+    expect(run('Fritillaries by the Cherwell.', [...pieces, whole]).flags).toEqual([])
+    expect(run('Fritillaries in Oxford.', [...pieces, whole]).flags).toEqual([])
+  })
+})
+
+describe('judges 11.12: a square two or more states cover', () => {
+  const t = 'Lady slippers on the north side of Hoopes Reservoir, short walk from the Hobbs Trail.'
+  const admin = { names: ['New Castle County', 'Delaware', 'United States'] }
+  const clean = (text: string, a = admin) => rewrite(text, scanCaption({ text, lat: 39.78, lon: -75.63, places: [], admin: a }), a, cellOf(39.78, -75.63).id)
+  it('names the states that cover it', () => {
+    expect(cellSpansStates('198:-379')).toBe(true)
+    expect(cellStates('198:-379')).toEqual(['Delaware', 'Pennsylvania', 'Maryland'])
+    expect(clean(t)).toBe('Lady slippers (Delaware, Pennsylvania or Maryland, United States).')
+  })
+  it('keeps the one the caption names', () => {
+    expect(clean('Lady slippers on the north side of Hoopes Reservoir in Delaware.')).toBe('Lady slippers (Delaware, United States).')
+    expect(clean('Lady slippers by Hoopes Reservoir. Delaware, May 2026.')).toBe('Lady slippers. Delaware, May 2026.')
+    // a street is not the state
+    expect(clean('Lady slippers by Hoopes Reservoir, off Maryland Avenue.')).toBe('Lady slippers (Delaware, Pennsylvania or Maryland, United States).')
+  })
+  it('a square in one state is unchanged', () => {
+    expect(cellSpansStates(cellOf(35.28, -82.73).id)).toBe(false)
+    expect(cellStates(cellOf(35.28, -82.73).id)).toEqual([])
+  })
+})
+
+describe('judges 11.12: Framingham reads the same whatever the sources', () => {
+  const at = { lat: 42.3412, lon: -71.4264 }
+  const text = 'Purple pitcher plants in full bloom along the Lost Pond Trail at Garden in the Woods, just past Hop Brook. Framingham, Massachusetts, June 2026.'
+  const garden = (JSON.parse(readFileSync(new URL('../samples/garden.gaz.json', import.meta.url), 'utf8')) as any)
+  const notFramingham = (p: Place) => !(p.name === 'Framingham' || p.name.startsWith('Framingham,'))
+  const osmCity = garden.places.find((p: Place) => p.name === 'Framingham' && p.kind === 'city')
+  // a Wikipedia article for the town 6.5 km from the photo
+  const wiki: Place = { name: 'Framingham, Massachusetts', lat: 42.2830, lon: -71.4170, kind: 'wikipedia', source: 'wikipedia' }
+  const mixes: Record<string, Place[]> = {
+    'sample (OpenStreetMap outline)': garden.places,
+    'store (OpenStreetMap node, no outline, and the Wikipedia article nearer)': [...garden.places.filter(notFramingham), { ...osmCity, bbox: undefined }, wiki],
+    'OpenStreetMap outline and the Wikipedia article': [...garden.places, wiki],
+    'Wikipedia only': [...garden.places.filter(notFramingham), wiki],
+  }
+  it('same reason, kind and severity', () => {
+    const got = Object.entries(mixes).map(([k, places]) => {
+      const f = scanCaption({ text, ...at, places, admin: garden.admin }).find(f => f.text === 'Framingham')
+      return [k, f && { why: f.why, kind: f.kind, severity: f.severity }]
+    })
+    for (const [, g] of got) expect(g).toEqual({ why: 'names a city smaller than the square the public map shows', kind: 'city', severity: 'medium' })
+  })
+  it('a Wikipedia article about a city as large as the square is coarse, like the OpenStreetMap node', () => {
+    const scan = (places: Place[]) => scanCaption({ text: 'Weedy lot in Raleigh.', lat: 35.8, lon: -78.65, places, admin: { names: ['Wake County', 'North Carolina', 'United States'] } }).map(f => f.text)
+    expect(scan([{ name: 'Raleigh', lat: 35.7804, lon: -78.6391, kind: 'city', source: 'osm' }])).toEqual([])
+    expect(scan([{ name: 'Raleigh, North Carolina', lat: 35.7719, lon: -78.6389, kind: 'wikipedia', source: 'wikipedia' }])).toEqual([])
+  })
+})
+
+describe('judges 11.12: the rewrite uses only the admin it is given', () => {
+  const a = { names: ['New Castle County', 'Delaware', 'United States'] }, b = { names: ['Highland', 'Scotland'] }
+  const t = 'Lady slippers by Hoopes Reservoir.'
+  const run = (admin: { names: string[] }, cellId: string) => rewrite(t, scanCaption({ text: t, lat: 39.78, lon: -75.63, places: [], admin }), admin, cellId)
+  it('no state of a US square with another country\'s admin, and no state of another square', () => {
+    const first = run(a, '198:-379')
+    expect(run(b, '198:-379')).toBe('Lady slippers (Highland, Scotland).')
+    expect(run({ names: ['Some County', 'Ohio', 'United States'] }, '200:-420')).toBe('Lady slippers (Ohio, United States).')
+    expect(run(a, '198:-379')).toBe(first)
   })
 })

@@ -31,6 +31,8 @@ export interface Flag {
   at?: [number, number]
   km?: number
   severity: 'high' | 'medium'
+  /** the flag ends at a town that closes the place phrase ("…Preserve, Las Vegas"): the rewrite keeps what follows it */
+  keepAfter?: boolean
 }
 
 // Feature words: a capitalised name next to one of these is a site, not a region.
@@ -133,20 +135,44 @@ along beside upon onto into from with this that these those what where when whic
 const LM_NOUN = 'hatchery|mill|sawmill|quarry|bridge|church|chapel|schoolhouse|school|farmhouse|homestead|cemetery|graveyard|dam|mine|ranger station|fire tower|lookout tower|tower|gate|turnoff|turn-off|pull-?off|parking lot|store|barn|cabin|ford|boat landing|landing|boat ramp|campground|airstrip|railroad grade|railroad bed|rail bed|railbed|trestle|lighthouse|fort|lodge|logging road|mill pond|millpond|hut|lifeguard hut|boathouse|boat house|pier|jetty|wharf|lime kiln|kiln|pump house|pumphouse|well|low-water crossing|low water crossing|crossing|chalk pit|gravel pit|sand pit|clay pit|pit|wildflower nursery|nursery|lookout spur|spur|homeplace|home place|homesite|home site|farm|house|orchard|homestead site|ruins'
 const LANDMARK = new RegExp(String.raw`\b(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|(?:der|die|dem|den)\s+alten?|[Dd]u\s+vieux|[Aa]u\s+vieux|[Dd]e\s+la\s+vieille|[Àà]\s+la\s+vieille|[Ee]l\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))\s+(?:[\p{L}'’-]+\s+){0,3}?(?:${LM_NOUN}|moulin|pont|carrière|église|chapelle|ferme|gare|scierie|lavoir|Mühle|Brücke|Kirche|Kapelle|Steinbruch|Hütte|Sägewerk|Alp|Alm|four|puits|bergerie|cabane|puente|molino|iglesia|ermita|cantera|mina|faro|granja|estación|presa|aserradero)(?:\s+(?:${LM_NOUN}|de\s+madera|de\s+piedra|à\s+chaux))?(?:[ \t]+\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}])`, 'gu')
 
-// US Census: cities of 60 km2 or more by state, and the cells more than one state covers (ops/seed/us-areas.py)
+// US Census: cities of 60 km2 or more by state, and the cells more than one state covers, with those states (ops/seed/us-areas.py)
 const US_BIG = new Map<string, Map<string, number>>(Object.entries((US_AREAS as any).bigCities as Record<string, Record<string, number>>)
   .map(([st, m]) => [st, new Map(Object.entries(m).map(([n, a]) => [norm(n), a]))]))
-const US_MIXED = new Set<string>((US_AREAS as any).mixedCells as string[])
-/** The area of a US city by name (km2): from the state's list, or the largest of that name in any state when the cell spans states. 0 if not a large city. */
+const MIXED_RAW = (US_AREAS as any).mixedCells as Record<string, string[]> | string[]
+const US_MIXED = new Map<string, string[]>(Array.isArray(MIXED_RAW) ? MIXED_RAW.map(c => [c, [] as string[]]) : Object.entries(MIXED_RAW))
+/** The area of a US city by name (km2): from the state's list, or the largest of that name in the states covering the cell when it spans states. 0 if not a large city. */
 function usCityKm2(name: string, admin: Admin, cellId: string): number | null {
   if (!admin.names.includes('United States')) return null
   const k = norm(name)
-  if (US_MIXED.has(cellId)) return Math.max(0, ...[...US_BIG.values()].map(m => m.get(k) ?? 0))
+  const mixed = US_MIXED.get(cellId)
+  if (mixed) return Math.max(0, ...(mixed.length ? mixed.map(s => US_BIG.get(s)) : [...US_BIG.values()]).map(m => m?.get(k) ?? 0))
   const st = admin.names.find(n => US_BIG.has(n))
   return st ? US_BIG.get(st)!.get(k) ?? 0 : null
 }
 /** True when more than one US state covers the cell, so the state read at its centre may be the wrong one. */
 export const cellSpansStates = (cellId: string) => US_MIXED.has(cellId)
+/** The US states that cover a cell more than one state covers, largest share first; [] for a cell in one state. */
+export const cellStates = (cellId: string): string[] => US_MIXED.get(cellId) ?? []
+
+// An OpenStreetMap place people live in (not a locality, or a boundary line that carries a river's name)
+const TOWN_KIND = /^(?:city|town|village|hamlet|suburb|neighbourhood|quarter|isolated_dwelling)$/
+const isTownPlace = (p: Place) => p.source === 'osm' && TOWN_KIND.test(p.kind)
+/** A Wikipedia article about a US city the Census lists ("Framingham, Massachusetts"): the same city as OpenStreetMap's node. */
+const isWikiCity = (p: Place, name: string, admin: Admin, cellId: string) =>
+  p.source === 'wikipedia' && !/[()]/.test(p.name) && (usCityKm2(name, admin, cellId) ?? 0) > 0
+
+// "River Cherwell", "Cherwell River", "Lake Winnipesaukee": a water name and its distinctive part
+const WATER_NAME = /^(?:(?:river|lake|loch|lough|rio|río)\s+(.+)|(.+?)\s+(?:river|creek|brook|run|stream|lake|pond|reservoir|canal|bayou|slough|kill))$/
+// the town right after a river: ", Oxford", " at Oxford", " through Oxford"
+const TOWN_AFTER = new RegExp(`^(?:[ \\t]*,[ \\t]*|[ \\t]+(?:in|at|near|by|through|above|below|outside|past|upstream\\s+of|downstream\\s+of|north\\s+of|south\\s+of|east\\s+of|west\\s+of)[ \\t]+)(${WORD}(?:[ \\t]+${WORD}){0,2})`, 'u')
+/** `words` when they are the name of a town in the square (not an area name), else null. */
+function townPrefix(words: string, towns: Set<string>, areas: Set<string>): string | null {
+  // up to a sentence end ("Tiburon. More info"), and the whole name only: "Kisatchie" in "Kisatchie National Forest" is not the hamlet
+  const ws: string[] = []
+  for (const x of words.split(/[ \t]+/)) { ws.push(x); if (/[.,;:]$/.test(x) && !ABBR_WORD.test(x.slice(0, -1))) break }
+  const w = ws.join(' ').replace(/[.,;:]+$/, '')
+  return towns.has(norm(w)) && !areas.has(norm(w)) ? w : null
+}
 
 const OLD_ANY = /(?<![\p{L}])(?:[Tt]he\s+old|[Ll]['’]ancien(?:ne)?|[Ll]e\s+vieux|[Ll]a\s+vieille|[Dd]u\s+vieux|[Aa]u\s+vieux|[Dd]e\s+la\s+vieille|(?:der|die|dem|den)\s+alten?|(?:[Ee]l|[Aa]l|[Dd]el)\s+(?:viejo|antiguo)|[Ll]a\s+(?:vieja|antigua))(?![\p{L}])/gu
 const OLD_STOP = /^(?:and|or|but|with|where|which|that|who|on|in|at|near|by|from|to|toward|towards|past|off|along|above|below|under|behind|beside|beyond|for|across|is|was|are|were|has|had|have|we|i|it|they|you|then|just|about|still|now|there|here|et|ou|sur|dans|près|vers|avec|y|en|junto|cerca|und|oder|am|im|bei|beim|zum|zur|mit|nach|hinter|über|unter|a|an|the|le|la|les|el|los|las|der|die|das|this|these|those)$/i
@@ -274,9 +300,13 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const seen = new Set<string>()
   const cands = places
     .map(p => ({ p, name: p.name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim(), d: distanceKm(lat, lon, p) }))
-    .filter(c => c.name.length >= 4 && !GENERIC.has(norm(c.name)) && !speciesWords.has(norm(c.name)))
-    // longest name first; of places sharing a name, the nearest one explains the flag
-    .sort((a, b) => b.name.length - a.name.length || a.d - b.d)
+    // "The Meadow" is as generic as "meadow"
+    .filter(c => c.name.length >= 4 && !GENERIC.has(norm(c.name)) && !GENERIC.has(norm(c.name).replace(/^the /, '')) && !speciesWords.has(norm(c.name)))
+    // longest name first; of places sharing a name, a settlement (an OpenStreetMap place, or a Wikipedia article about a city the
+    // Census lists) explains the flag before any other place, so "Framingham" reads the same whatever mix of sources the square has;
+    // after that the nearest one
+    .map(c => ({ ...c, rank: isTownPlace(c.p) ? 0 : isWikiCity(c.p, c.name, admin, cell.id) ? 1 : 2 }))
+    .sort((a, b) => b.name.length - a.name.length || a.rank - b.rank || a.d - b.d)
   // a name is coarse when any place carrying it is at least cell-sized (Wikipedia gives a point, OpenStreetMap the outline)
   const coarseNames = new Set(cands.filter(c => isCoarsePlace(c.p, cell)).map(c => norm(c.name)))
   // A city (OpenStreetMap place=city) is usually about as large as the square: "Espoo" says no more than the map does.
@@ -286,13 +316,27 @@ export function scanCaption(inp: ScanInput): Flag[] {
   const areaKm2 = (p: Place) => { const [s, w, n, e] = p.bbox!; return km(s, (w + e) / 2, n, (w + e) / 2) * km((s + n) / 2, w, (s + n) / 2, e) }
   // A city node has no outline; in the US the Census area decides: a city covering a quarter of the square or more is coarse
   // (Raleigh, Wilmington), a smaller one is a town (Framingham)
-  const cityNames = new Set(cands.filter(c => c.p.kind === 'city').map(c => norm(c.name))
+  // (a Wikipedia article counts as a city only where OpenStreetMap has no settlement of that name: OpenStreetMap's kind decides)
+  const osmTowns = new Set(cands.filter(c => c.rank === 0).map(c => norm(c.name)))
+  const cityNames = new Set(cands.filter(c => c.p.kind === 'city' || (c.rank === 1 && !osmTowns.has(norm(c.name)))).map(c => norm(c.name))
     .filter(k => !cands.some(c => norm(c.name) === k && c.p.bbox && SETTLEMENT.test(c.p.kind) && areaKm2(c.p) < half))
     .filter(k => { const a = usCityKm2(k, admin, cell.id); return a == null || a >= half / 2 }))
   for (const k of cityNames) coarseNames.add(k)
+  // A named place's flag: a settlement is named by its kind (its point is only its centre, so the distance to it is to the centre
+  // whether or not its outline is known), any other place by its distance from the photo.
+  const placeFlag = (c: { p: Place; d: number; rank: number }, s: number, end: number): Flag => {
+    const p = c.p
+    const town = c.rank < 2 || SETTLEMENT.test(p.kind)
+    const kind = c.rank === 1 ? 'city' : p.kind
+    const d = town ? km(lat, lon, p.lat, p.lon) : c.d
+    const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(kind)
+    return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
+      why: town ? (kind === 'city' ? 'names a city smaller than the square the public map shows' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` }
+  }
   const coarseMulti = [...coarseNames].filter(n => n.includes(' '))
   const isCoarseKnown = (phrase: string) => { const k = norm(phrase); return coarseNames.has(k) || coarseMulti.some(n => k.endsWith(' ' + n)) }
-  for (const { p, name, d } of cands) {
+  for (const c of cands) {
+    const { name, d } = c
     const key = norm(name)
     if (seen.has(key)) continue
     if (d > 25) continue
@@ -324,10 +368,48 @@ export function scanCaption(inp: ScanInput): Flag[] {
       // "Washington Co.", "White Mountain National Forest": the name of a county or a big forest
       if (COARSE_NEXT.test(text.slice(end))) continue
       seen.add(key)
-      const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(p.kind)
-      flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind: p.kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
-        // a town's point is only its centre, so the distance to it says little: name the kind instead
-        why: SETTLEMENT.test(p.kind) ? (p.kind === 'city' ? 'names a city smaller than the square the public map shows' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` })
+      flags.push(placeFlag(c, s, end))
+    }
+  }
+
+  // 2b. "by the Cherwell": the distinctive part of a mapped river's or lake's name (River Cherwell, Cherwell River, Lake X) after
+  // "the" and a word of position is that feature. A river as long as the square says little alone, but with the town on it right
+  // after ("the Cherwell, Oxford", "the River Cherwell at Oxford") it is a stretch of bank a few km long, so both go.
+  const settlementKeys = new Set(cands.filter(c => c.rank < 2 && c.d <= 25).map(c => norm(c.name)))
+  const adminKeys = new Set(admin.names.map(n => norm(n)))
+  const water = new Map<string, Array<typeof cands[number]>>()
+  for (const c of cands) {
+    if (c.d > 25 || c.p.source !== 'osm') continue
+    const mm = norm(c.name).match(WATER_NAME)
+    if (!mm) continue
+    const x = (mm[1] ?? mm[2]).trim()
+    for (const k of [norm(c.name), 'the ' + x]) {
+      if (k.startsWith('the ') && (x.length < 4 || GENERIC.has(x) || COMMON.has(x) || speciesWords.has(x) || settlementKeys.has(x) || adminKeys.has(x))) continue
+      if (!water.has(k)) water.set(k, [])
+      water.get(k)!.push(c)
+    }
+  }
+  for (const [k, cs] of water) {
+    const short = k.startsWith('the ')
+    // a full name not coarse was handled above
+    const coarse = cs.some(c => coarseNames.has(norm(c.name)))
+    if (!short && !coarse) continue
+    const re = new RegExp((short ? String.raw`(?<![\p{L}\p{N}])(?:by|along|on|beside|near|above|across|over|below|off|alongside|crossing|from|beyond|past|at|up|down|into)\s+` : String.raw`(?<![\p{L}\p{N}])`) +
+      '(' + escapeRe(k).replace(/\s+/g, '\\s+') + ')(?![\\p{L}\\p{N}])', 'giu')
+    const c = cs.find(x => /river|stream|canal|water|lake|reservoir|ditch|drain|brook|creek|pond/.test(x.p.kind)) ?? cs[0]
+    for (const m of text.matchAll(re)) {
+      const s = m.index! + m[0].length - m[1].length
+      let e = s + m[1].length
+      const name = text.slice(s, e)
+      // written as a name ("the Cherwell"), and not the start of a longer one ("the Cherwell Valley Walk")
+      if (!/^(?:the\s+)?\p{Lu}/u.test(name) || !/\p{Lu}/u.test(name.replace(/^the\s+/i, '')[0]) || /^[ \t]+\p{Lu}/u.test(text.slice(e))) continue
+      if (coarse) {
+        const t = text.slice(e).match(TOWN_AFTER)
+        const town = t && townPrefix(t[1], settlementKeys, adminKeys)
+        if (!town) continue
+        e += t![0].length - t![1].length + town.length
+        flags.push({ ...placeFlag(c, s, e), why: RIVER_TOWN_WHY, keepAfter: true })
+      } else flags.push(placeFlag(c, s, e))
     }
   }
 
@@ -369,6 +451,31 @@ export function scanCaption(inp: ScanInput): Flag[] {
     flags.push({ start: s, end: e, text: name, reason: 'near-place', severity: 'medium', why: 'looks like a small place name; a town or hamlet narrows the search to a few km' })
   }
 
+  // 5. A distance or direction from a named place goes with the name: "ten minutes from Hillsborough", "2 km north of Oxford",
+  // "a mile outside Brevard". Even a city as large as the square is narrowed to a few km by it; a state or a county is not.
+  for (const m of text.matchAll(DIST_FROM)) {
+    // the pattern is case-blind, so the name ends at the first word not written with a capital
+    const p0 = pieces(m[2])[0]
+    const ws = m[2].slice(0, p0[1]).split(/(?=\s)/)
+    const name = ws.slice(0, Math.max(0, ws.findIndex(w => !/^\s*\p{Lu}/u.test(w))) || ws.length).join('').replace(/[.,;:]+$/, '')
+    if (!name || !/^\p{Lu}/u.test(name)) continue
+    const first = name.split(/\s+/)[0]
+    if (!distSmall(m[1]) || STOP_CAPS.has(first) || MONTH_NAME.test(first) || speciesWords.has(norm(first))) continue
+    if (isCoarseName(name, admin) || COARSE_NEXT.test(text.slice(m.index! + m[0].length - m[2].length + name.length))) continue
+    const s = m.index! + m[0].length - m[0].trimStart().length, e = m.index! + m[0].length - m[2].length + name.length
+    flags.push({ start: s, end: e, text: text.slice(s, e), reason: 'near-place', kind: 'distance', severity: 'high', why: DIST_WHY })
+  }
+
+  // A town right after a flagged site ("the Cherwell, Oxford", "Hawk Mountain Sanctuary near Kempton") says where the site is:
+  // it goes with the site, so the rewrite leaves no "…, Oxford" behind.
+  for (const f of flags) {
+    if ((f.reason !== 'named-place' && f.reason !== 'named-feature') || SETTLEMENT.test(f.kind ?? '') || f.why === RIVER_TOWN_WHY) continue
+    const t = text.slice(f.end).match(TOWN_AFTER)
+    const town = t && townPrefix(t[1], settlementKeys, adminKeys)
+    // the town closes the place phrase: what follows it ("…Preserve, Las Vegas eating his favourite food") is about the photo
+    if (town) { f.end += t![0].length - t![1].length + town.length; f.text = text.slice(f.start, f.end); f.keepAfter = true }
+  }
+
   // a person's name in a credit ("photo by Jane Woods") is not a place, whatever it ends in
   // "Ben Lomond spineflower": a place name inside the species' own common name is not a place
   const spSpans: Array<[number, number]> = (inp.species ?? []).filter(s => /\s/.test(s.trim())).flatMap(s =>
@@ -380,6 +487,27 @@ export function scanCaption(inp: ScanInput): Flag[] {
 // ("Sudbury River", "Framingham State University"). A species name or a credit after the place is left alone.
 const TAIL_NOUNS = ['River', 'University', 'College', 'Library', 'Museum', 'Station', 'Center', 'Centre', 'Airport', 'Hospital', 'Campus', ...FEATURE_AFTER.filter(w => !/^(Wood|Woods|Common|Down|Downs|Head|Key|Branch|Fork|Rain|Run|Spring|Moss|Rock|Bald|Down)$/.test(w))]
 const CAPS_TAIL = new RegExp(`^(?:[ \\t]+${WORD}){0,2}?[ \\t]+(?:${TAIL_NOUNS.sort((a, b) => b.length - a.length).map(escapeRe).join('|')})\\b`, 'u')
+
+// "about ten minutes from", "a short drive from", "2 km north of", "a mile outside", "half an hour from", "15 min drive from"
+const NUM_W = String.raw`(?:\d+(?:[.,]\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|forty-five|fifty|a\s+few|a\s+couple(?:\s+of)?|several|half\s+a|a\s+half|a\s+quarter(?:\s+of\s+a)?|quarter\s+of\s+a|\d+(?:[.,]\d+)?\s*(?:-|to|or)\s*\d+(?:[.,]\d+)?)`
+const UNIT = String.raw`(?:km|kms|kilomet(?:er|re)s?|klicks?|mi|miles?|m|met(?:er|re)s?|yards?|yds?|ft|feet|minutes?|mins?|min\.?)`
+const MODE = String.raw`(?:['’]?s?[\s-]*(?:walk|walking|drive|driving|hike|hiking|ride|bike\s+ride|paddle|stroll|by\s+car|on\s+foot))?`
+const DIST_PHRASE = String.raw`(?:(?:just|about|around|roughly|approximately|approx\.?|some|only|maybe|less\s+than|under|nearly|almost|~)\s*)?(?:${NUM_W}[\s-]*${UNIT}${MODE}|(?:a|one)\s+mile${MODE}|half\s+an\s+hour${MODE}|a\s+half[\s-]hour${MODE}|a\s+(?:short|quick|little|brief|easy|nice|few\s+minutes['’]?)\s+(?:walk|drive|hike|ride|way|distance|paddle|bike\s+ride|stroll)|a\s+stone['’]?s\s+throw|minutes)`
+const DIST_DIR = String.raw`(?:\s+(?:due\s+)?(?:north|south|east|west|north-?east|north-?west|south-?east|south-?west|northeast|northwest|southeast|southwest|[NSEW]|NE|NW|SE|SW|NNE|NNW|ENE|ESE|SSE|SSW|WSW|WNW|upstream|downstream|uphill|downhill|up(?:-|\s)?river|down(?:-|\s)?river|inland|out|outside|away))?`
+const DIST_FROM = new RegExp(String.raw`(?<![\p{L}\p{N}])(${DIST_PHRASE})${DIST_DIR}\s+(?:from|of|outside(?:\s+of)?|out\s+of|past|beyond|away\s+from|short\s+of|before|after|up\s+from|down\s+from|west\s+of|east\s+of|north\s+of|south\s+of)\s+(?:(?:the\s+)?(?:town|village|city|centre|center)\s+of\s+|downtown\s+|central\s+)?((?:${WORD})(?:[ \t]+${WORD}){0,3})`, 'giu')
+const MONTH_NAME = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?$/
+const RIVER_TOWN_WHY = 'a river or lake named with the town on it narrows the search to a few km of shore'
+export const DIST_WHY = 'a distance from a named place narrows the search to a few km'
+const WORD_NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, 'forty-five': 45, fifty: 50 }
+/** A distance small enough to narrow a search: up to an hour away, 30 km or 20 miles; any distance in metres, yards or feet. */
+function distSmall(phrase: string): boolean {
+  const p = phrase.toLowerCase().replace(/^(?:just|about|around|roughly|approximately|approx\.?|some|only|maybe|less\s+than|under|nearly|almost|~)\s*/, '')
+  const m = p.match(/^(\d+(?:[.,]\d+)?|[a-z-]+)(?:\s*(?:-|to|or)\s*(\d+(?:[.,]\d+)?))?[\s-]*(km|kms|kilomet|klick|mi|mile|minute|mins?\b|min\.?)/)
+  if (!m) return true
+  const n = m[2] ? parseFloat(m[2].replace(',', '.')) : /^\d/.test(m[1]) ? parseFloat(m[1].replace(',', '.')) : WORD_NUM[m[1]] ?? 3
+  const u = m[3]
+  return u.startsWith('k') ? n <= 30 : u.startsWith('mi') && !u.startsWith('min') ? n <= 20 : n <= 60
+}
 
 const RANK: Record<Reason, number> = { 'coordinates': 0, 'grid-ref': 1, 'named-place': 2, 'named-feature': 3, 'near-place': 4 }
 // "on the east shore of", "the north end of": a relative position glued to a flagged name leaks with it.
@@ -394,7 +522,10 @@ export function mergeFlags(text: string, flags: Flag[]): Flag[] {
     if (prev && f.start < prev.end) {
       const best = RANK[f.reason] < RANK[prev.reason] ? f : prev
       const end = Math.max(prev.end, f.end)
-      out[out.length - 1] = { ...best, start: prev.start, end, text: text.slice(prev.start, end), severity: prev.severity === 'high' || f.severity === 'high' ? 'high' : 'medium' }
+      out[out.length - 1] = { ...best, start: prev.start, end, text: text.slice(prev.start, end), severity: prev.severity === 'high' || f.severity === 'high' ? 'high' : 'medium',
+        // a distance from the place says more than the place alone
+        ...(prev.why === DIST_WHY || f.why === DIST_WHY ? { why: DIST_WHY } : {}), keepAfter: (f.end > prev.end ? f : prev).keepAfter }
+      if (!out[out.length - 1].keepAfter) delete out[out.length - 1].keepAfter
     } else out.push({ ...f })
   }
   for (const f of out) {
@@ -479,6 +610,20 @@ function clauseEnd(text: string, from: number): number {
   return text.length
 }
 
+const STATE_CODE_AFTER = new RegExp(`^,[ \\t]*(?:${US_STATES})\\b\\.?(?=[ \\t]*(?:[.,;!?)\\n]|$))`)
+
+/** Of the given states, those the text names as a whole word ("West Virginia" does not name Virginia). */
+function statesNamed(text: string, states: string[]): string[] {
+  let t = text
+  const out: string[] = []
+  for (const s of states.slice().sort((a, b) => b.length - a.length)) {
+    // a whole word, and not the start of a longer name ("Maryland Avenue", "Delaware Water Gap")
+    const re = new RegExp('(?<![\\p{L}])' + escapeRe(s).replace(/\s+/g, '\\s+') + '(?![\\p{L}])(?![ \\t]+(?!(?:USA|US|U\\.S\\.|United|January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)(?![\\p{L}]))\\p{Lu})', 'gu')
+    if (re.test(t)) { out.push(s); t = t.replace(re, ' ') }
+  }
+  return states.filter(s => out.includes(s))
+}
+
 /** Remove each flagged name with the rest of its clause (what follows a place name in the same clause is about the place:
  * "the Boiling Spring Lakes fire tower", "the Arden Valley Road lot"), and the little words before it ("just past the"),
  * then add the coarse area once. */
@@ -490,29 +635,42 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
     if (f.start < last) continue
     const raw = text.slice(last, f.start)
     let head = trimLead(raw)
-    head = trimDangling(head, !/\b(?:in|at|on|near|by|from|along|off|of|to|past|around|round|behind|under|beside|above|below|inside|outside|opposite|im|am|an|bei)\b/i.test(raw.slice(head.length)))
+    // "near the old [Orton Plantation gate]" describes the place; "on the ridge, [a short drive from Hillsborough]" does not
+    const gap = raw.slice(head.length)
+    head = trimDangling(head, f.why !== DIST_WHY && !/[,;—]/.test(gap) && !/\b(?:in|at|on|near|by|from|along|off|of|to|past|around|round|behind|under|beside|above|below|inside|outside|opposite|im|am|an|bei)\b/i.test(gap))
     // a later clause or sentence left with only a word or two ("…in the fen, parked", "Delaware. Parked") goes with the place
     let cut = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('—')), keep = 0
     for (const m of head.matchAll(/[.!?](?=\s)/g)) if (m.index! > cut && !(head[m.index!] === '.' && ABBR.test(head.slice(Math.max(0, m.index! - 8), m.index!)))) { cut = m.index!; keep = 1 }
     if (cut >= 0 && head.slice(cut + 1).trim().split(/\s+/).filter(Boolean).length <= 2) head = head.slice(0, cut + keep)
     out += head
-    last = clauseEnd(text, f.end)
+    last = f.keepAfter ? f.end : clauseEnd(text, f.end)
+    // a state code left alone after the place (", NC") goes with it; the area is added back below
+    const code = text.slice(last).match(STATE_CODE_AFTER)
+    if (code) last += code[0].length
   }
   out += text.slice(last)
   out = out.replace(/\s+([,.;:)])/g, '$1').replace(/\(\s*\)/g, '').replace(/([.;:!?])\s*[,;:]+/g, '$1').replace(/([.!?])(?:\s*\.)+/g, '$1')
     .replace(/([.!?])\s+([a-z])/g, (m, p: string, c: string, i: number) => p === '.' && ABBR.test(out.slice(Math.max(0, i - 8), i)) ? m : p + ' ' + c.toUpperCase())
-    .replace(/([\p{L}\p{N}])\(/gu, '$1 (').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:.-]+|[\s,;:-]+$/g, '').trim()
+    .replace(/([\p{L}\p{N})])\(/gu, '$1 (').replace(/,\s*,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,;:.-]+|[\s,;:-]+$/g, '').trim()
   // a distance left with nothing to measure from (", a short climb", ", a few steps") goes
   out = out.replace(/,\s*(?:(?:just|about|only|maybe|roughly)\s+)?(?:a\s+(?:short|quick|steep|long|little|easy)\s+(?:walk|climb|hike|drive|way|scramble|paddle|stroll)|(?:a\s+few|a\s+couple(?:\s+of)?|two|three|four)\s+(?:more\s+)?(?:steps|minutes|yards|feet|metres|meters|switchbacks|bends|turns|curves|hundred\s+(?:yards|feet|metres|meters))|(?:\S+\s+)?minutes?(?:'?\s*walk)?)\s*(?=[.!?]?\s*$)/i, '')
   if (/^[\s\p{P}]*$/u.test(out)) out = ''
   if (/^\p{Lu}/u.test(text.trimStart()) && /^\p{Ll}/u.test(out)) out = out[0].toUpperCase() + out.slice(1)
   // The county is read at the square's centre and the square can straddle counties, so only the state-level name is added.
-  const broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Landkreis|Okres|Municipality)\b/i.test(n))
-    // a cell that two states share names only the country: the state at its centre may not be the photo's
-    .filter(n => !(cellId && US_MIXED.has(cellId) && US_BIG.has(n)))
+  let broad = admin.names.filter(n => !/\b(County|Parish|Borough|District|Kreis|Landkreis|Okres|Municipality)\b/i.test(n))
+  // A cell that two or more states share: the state at its centre may not be the photo's, so the rewrite names the states that
+  // cover it ("Delaware or Pennsylvania"), or the one of them the caption itself names.
+  // (only with a US admin: the states come from the cell id, everything else from the admin this call is given)
+  const states = cellId && admin.names.includes('United States') ? US_MIXED.get(cellId) : undefined
+  if (states) {
+    broad = broad.filter(n => !US_BIG.has(n) && !states.includes(n))
+    const named = statesNamed(text, states)
+    const st = named.length ? named : states
+    if (st.length) broad = [st.length === 1 ? st[0] : st.slice(0, -1).join(', ') + ' or ' + st[st.length - 1], ...broad]
+  }
   const area = broad.slice(0, 2).join(', ')
   const bare = !out
-  if (area && !admin.names.some(n => norm(out).includes(norm(n)))) {
+  if (area && ![...admin.names, ...(states ?? [])].some(n => norm(out).includes(norm(n)))) {
     const end = out.match(/[.!?]$/)
     out = !out ? area : end ? `${out.slice(0, -1)} (${area})${end[0]}` : `${out} (${area})`
   }
