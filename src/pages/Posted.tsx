@@ -1,5 +1,5 @@
 // Already posted? Checks the notes on an iNaturalist account's hidden observations against the place names in each public square.
-// A stranger sees only counts. The words, the rewrite and the list of posts are shown only after the account holder proves the
+// A stranger sees one overall count for an account and nothing else: no breakdown, no per-step counts, no paging. The words, the rewrite and the list of posts are shown only after the account holder proves the
 // account is theirs, because a list of posts that name the spot of a hidden plant is exactly what a digger wants.
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { rewrite, scanCaption, type Flag } from '../core/caption'
@@ -122,7 +122,7 @@ export function Posted() {
 
   // the next 40 notes, older than the ones already checked; the rows add to the same tally
   async function checkMore() {
-    if (!who || next == null || demo) return
+    if (!who || next == null || demo || !verified) return
     const me = run.current, t0 = performance.now(), base = read
     setPhase('notes')
     try {
@@ -198,6 +198,8 @@ export function Posted() {
   const busy = phase === 'user' || phase === 'notes' || phase === 'places'
   const failedCells = rows.some(r => r.failed)
   const failedSquares = new Set(rows.filter(r => r.failed).map(r => r.obs.cell.id)).size
+  // the account holder (or the made-up demo account) sees the details; anyone else gets one overall count
+  const full = verified || demo
 
   return (
     <>
@@ -222,17 +224,19 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{phase !== 'notes' && <>; with notes<span class="num">&nbsp;{todo}</span>{!demo && read > 0 && read < hidden ? <span class="quiet"> in the newest {read.toLocaleString('en-US')} posted</span> : null}</>}</span>}
-              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}</span>}
+              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{!full ? (phase === 'notes' ? <span class="quiet">: reading…</span> : null) : phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{full && phase !== 'notes' && <>; with notes<span class="num">&nbsp;{todo}</span>{!demo && read > 0 && read < hidden ? <span class="quiet"> in the newest {read.toLocaleString('en-US')} posted</span> : null}</>}</span>}
+              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square{full ? <><span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}</> : cells[0] < cells[1] ? <span class="quiet">…</span> : null}</span>}
             </div>
           )}
 
           {rows.length > 0 && (
             <div class="tally" aria-live="polite">
-              <p class="big">{phase === 'done' && failedCells ? <b class="warn-word">Partly checked: </b> : null}<span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows{phase === 'done' && failedCells ? <>, but place names could not be looked up for <span class="num">{failedSquares}</span> {failedSquares === 1 ? 'square' : 'squares'}, so notes there are unchecked, not safe.</> : '.'}</p>
+              {full ? <p class="big">{phase === 'done' && failedCells ? <b class="warn-word">Partly checked: </b> : null}<span class="num">{leaking.length}</span> of <span class="num">{rows.length}</span>{phase !== 'done' && todo > rows.length ? <span class="quiet"> (of {todo})</span> : null} notes name a place smaller than the square the public map shows{phase === 'done' && failedCells ? <>, but place names could not be looked up for <span class="num">{failedSquares}</span> {failedSquares === 1 ? 'square' : 'squares'}, so notes there are unchecked, not safe.</> : '.'}</p>
+                : <p class="big">{phase === 'done' && failedCells ? <b class="warn-word">Partly checked: </b> : null}{phase === 'done' ? <><span class="num">{leaking.length}</span> {leaking.length === 1 ? 'note names' : 'notes name'} a place smaller than the public square.</> : 'Checking…'}</p>}
               {kinds.length > 0 && (verified || demo) && <ul class="kinds">{kinds.map(([k, n]) => <li key={k}><span class="num">{n}</span> {k}</li>)}</ul>}
-              <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
-              {phase === 'done' && !demo && next != null && <div class="row-btns"><button class="btn ghost" onClick={checkMore}>Check the next 40 notes</button><span class="hint">{(hidden - read).toLocaleString('en-US')} older hidden observations not read yet</span></div>}
+              {!full && phase === 'done' && <p class="fine">That is the one number shown to anyone. Which posts, which words and how to fix them are shown only to the account holder, after the profile code below.</p>}
+              <p class="fine">{phase === 'done' ? <>Checked in {(ms / 1000).toFixed(1)} s. </> : 'Still checking. '} {failedCells ? 'A place lookup failed or did not answer within 10 s for some squares, so those notes count as unchecked. ' : ''}The check flags names it finds on OpenStreetMap and Wikipedia inside each square, and place-like patterns; it misses names that are not on the map, and some flags are names a person would let pass. <a href="/evidence#wild">How well it does</a>.</p>
+              {phase === 'done' && !demo && verified && next != null && <div class="row-btns"><button class="btn ghost" onClick={checkMore}>Check the next 40 notes</button><span class="hint">{(hidden - read).toLocaleString('en-US')} older hidden observations not read yet</span></div>}
             </div>
           )}
         </div>

@@ -1,157 +1,194 @@
+// A find, read like a post: the photo, the clean caption, the species, the credit and the public square on a map.
+// The owner and invited people also get the exact point on the map and the original caption.
 import { useEffect, useState } from 'preact/hooks'
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { backend, BACKEND_URL } from '../backend'
 import { useSession } from '../session'
 import { SignIn } from '../ui/SignIn'
-import { CellMap } from '../ui/CellMap'
+import { TileMap } from '../ui/TileMap'
 import { go } from '../router'
+import { DEMO } from '../demo'
+import { LinkRow } from './Share'
+import { downloadCard } from '../shareCard'
 import * as I from '../ui/icons'
 
 interface Find { id: string; created_at: string; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
-  caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null }
+  caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
 
-const SHARED_STRANGER = { email: 'shared-stranger@example.com', password: 'a-stranger-with-no-invites' }
-
-const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis'
+const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const KEY = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
 export function FindPage(p: { id: string }) {
   const { user, ready } = useSession()
   const [find, setFind] = useState<Find | null | undefined>(undefined)
   const [secret, setSecret] = useState<Secret | null | undefined>(undefined)
-  const [proof, setProof] = useState<string>('')
   const [mine, setMine] = useState(false)
   useEffect(() => {
     if (!ready) return
     // not a find id at all: answer at once instead of sending a query the database will reject
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)) { setFind(null); setSecret(null); return }
-    backend.from('finds').select(FIND_COLS).eq('id', p.id).maybeSingle().then(({ data }) => setFind(data as any))
+    if (!UUID.test(p.id)) { setFind(null); setSecret(null); return }
+    backend.from('finds').select(FIND_COLS).eq('id', p.id).maybeSingle().then(({ data }) => setFind(data as any), () => setFind(null))
     // owner_id is not readable through the API; the database answers "is it mine?" instead
-    if (user) backend.rpc('owns_find', { fid: p.id }).then(({ data }: any) => setMine(data === true)); else setMine(false)
-    if (user) backend.from('find_secrets').select('lat, lon, original_caption, taken_at, accuracy_m').eq('find_id', p.id).maybeSingle().then(({ data }) => setSecret(data as any))
+    if (user) backend.rpc('owns_find', { fid: p.id }).then(({ data }: any) => setMine(data === true), () => setMine(false)); else setMine(false)
+    if (user) backend.from('find_secrets').select('lat, lon, original_caption, taken_at, accuracy_m').eq('find_id', p.id).maybeSingle().then(({ data }) => setSecret(data as any), () => setSecret(null))
     else setSecret(null)
   }, [p.id, user?.id, ready])
 
-  async function stranger() {
-    setProof('asking as a signed-out stranger…')
-    const url = `${BACKEND_URL}/rest/find_secrets?find_id=eq.${p.id}&select=lat,lon`
-    const r = await fetch(url, { headers: { apikey: import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string } })
-    const body = await r.text()
-    let said = body
-    try { const j = JSON.parse(body); said = Array.isArray(j) ? (j.length ? JSON.stringify(j) : '[]  (no rows)') : [j.code && 'code ' + j.code, j.message].filter(Boolean).join(' · ') } catch {}
-    if (said.length > 160) said = said.slice(0, said.lastIndexOf(' ', 160)) + ' …'
-    setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: anyone with the public key, not signed in\n\n→ HTTP ${r.status}\n${said}\n(the signed-out role has no grant on the table at all)`)
-  }
-
-  // A real signed-in account that the owner never invited. Its session lives only in memory, so your own sign-in is untouched.
-  // Everyone shares one such account; its password is public on purpose, because it holds nothing and was invited nowhere.
-  // If someone has changed that password, a throwaway account is made once for this browser instead.
-  async function signedInStranger() {
-    setProof('asking as a signed-in stranger…')
-    try {
-      const c = createClient(BACKEND_URL, import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string, { auth: { authMode: 'token', sessionStore: 'memory', storageKey: 'ntk-stranger', crossTabSync: false } })
-      let cred = JSON.parse(localStorage.getItem('ntk-stranger') || 'null') as { email: string; password: string } | null ?? SHARED_STRANGER
-      if ((await c.auth.signIn.email(cred)).error && (cred !== SHARED_STRANGER || (await c.auth.signUp.email({ ...cred, name: 'A stranger' }) as any).error || (await c.auth.signIn.email(cred)).error)) {
-        cred = { email: `stranger-${crypto.randomUUID().slice(0, 13)}@example.com`, password: crypto.randomUUID() }
-        const r: any = await c.auth.signUp.email({ ...cred, name: 'A stranger' })
-        if (r.error) throw new Error(r.error.message)
-        if (!r.data?.session) { const s: any = await c.auth.signIn.email(cred); if (s.error) throw new Error(s.error.message) }
-        localStorage.setItem('ntk-stranger', JSON.stringify(cred))
-      }
-      const { data, error, status } = await c.from('find_secrets').select('lat,lon').eq('find_id', p.id) as any
-      const said = error ? [error.code && 'code ' + error.code, error.message].filter(Boolean).join(' · ') : data?.length ? JSON.stringify(data) + '\n(this account was invited)' : '[]  (no rows)\n(row level security filtered the row out: this account was never invited)'
-      setProof(`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: ${cred.email.replace(/^(stranger-.{4}).*@/, '$1…@').replace(/^shared-stranger@.*/, 'the shared stranger account')}, signed in, not invited\n\n→ HTTP ${status ?? (error ? 'error' : 200)}\n${said}`)
-    } catch (e) { setProof('Could not ask as a signed-in stranger: ' + (e as Error).message) }
-  }
-
-  if (find === undefined) return <section class="wrap find"><p class="fine">Loading…</p></section>
-  if (find === null) return <section class="wrap sect"><h2>No find here</h2><p>This link points to a find that was deleted, or that its owner made private.</p><a class="btn plain" href="/">Check a photo</a></section>
+  if (find === undefined) return <section class="wrap post"><p class="fine">Loading…</p></section>
+  if (find === null) return <section class="wrap sect"><h2>No find here</h2><p>This link points to a find that was deleted, or that its owner made private.</p><a class="btn plain" href="/share">Share a find</a></section>
   const cell = { id: find.cell_id, south: find.cell_south, west: find.cell_west, north: find.cell_north, east: find.cell_east, centerLat: (find.cell_south + find.cell_north) / 2, centerLon: (find.cell_west + find.cell_east) / 2 }
+  const img = find.image_b64 ? `data:${find.image_mime};base64,${find.image_b64}` : ''
+  const title = find.common_name ? find.common_name[0].toUpperCase() + find.common_name.slice(1) : find.species
   return (
-    <section class="wrap find">
-      <div class="col">
-      <figure>
-        {find.image_b64 && <img src={`data:${find.image_mime};base64,${find.image_b64}`} alt={`${find.common_name ?? find.species}, photo`} />}
-        <figcaption>{find.credit ? 'Photo: ' + find.credit : 'Photo credit not given'} · shared {new Date(find.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</figcaption>
-      </figure>
-      <div class="public">
-        <p class="clean">{find.caption || 'No caption.'}</p>
-        <CellMap cell={cell} flags={[]} places={[]} picked={null} note="Everyone sees this square. The point inside it is on the tag." />
-      </div>
-      </div>
-      <div class="col">
-        <div class="f-head">
-          <h1>{find.common_name ?? find.species}</h1>
-          <p class="sci" style={{ marginBottom: 0 }}>{find.species}</p>
-        </div>
-        <div class="f-secret">
-        <div class="locked-wrap"><div class="locked" aria-live="polite">
+    <>
+      <article class="wrap post">
+        <figure class="post-photo">
+          {img && <img src={img} alt={`${find.common_name ?? find.species}, photo`} />}
+          <figcaption>{find.credit ? 'Photo: ' + find.credit : 'Photo credit not given'} · shared {new Date(find.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</figcaption>
+        </figure>
+        <div class="post-body">
+          <h1>{title}</h1>
+          <p class="sci">{find.species}</p>
+          <p class="post-cap">{find.caption || <span class="quiet">No caption.</span>}</p>
+          <TileMap cell={cell} point={secret ? { lat: secret.lat, lon: secret.lon } : null} />
           {secret ? (
-            <>
-              <h2>Exact spot</h2>
-              <p class="stamp num" style={{ margin: '0.2rem 0' }}>{secret.lat.toFixed(5)}, {secret.lon.toFixed(5)}</p>
-              {secret.original_caption && secret.original_caption !== find.caption && <p class="fine" style={{ margin: '0.3rem 0 0' }}>Original caption: {secret.original_caption}</p>}
-              <p class="fine" style={{ margin: '0.5rem 0 0' }}>{mine ? 'You see this because it is your find.' : 'You see this because the owner invited you.'}</p>
-            </>
+            <div class="secret">
+              <p class="stamp num">{secret.lat.toFixed(5)}, {secret.lon.toFixed(5)}</p>
+              {secret.original_caption && secret.original_caption !== find.caption && <p class="orig"><span class="label">Original caption</span>{secret.original_caption}</p>}
+              <p class="hint"><I.Lock />{mine ? 'You see the exact point because this is your find.' : 'You see the exact point because the owner invited you.'}</p>
+            </div>
           ) : (
-            <>
-              <h2><I.Lock /> The exact spot is on a private tag</h2>
-              <p class="fine" style={{ margin: 0 }}>{user ? 'Only the owner and the people they invited can read it. You are signed in, and the database returned nothing for you.' : 'Only the owner and the people they invited can read it, after signing in.'}</p>
-            </>
+            <div class="secret locked-note">
+              <p class="hint"><I.Lock />Everyone sees this square. The exact point and the original caption are only for the owner and the people they invited{user ? '; the database returned nothing for your account.' : ', after signing in.'}</p>
+              {!user && ready && <details class="signin-more"><summary>Invited? Sign in</summary><SignIn why="Sign in with the account you used to open the invite." /></details>}
+            </div>
           )}
-          <div class="row-btns" style={{ marginTop: '0.9rem' }}>
-            <button class="btn ghost" onClick={stranger}>Ask as a signed-out stranger</button>
-            <button class="btn ghost" onClick={signedInStranger}>Ask as a signed-in stranger</button>
-          </div>
-          {proof && <pre class="proof">{proof}</pre>}
-        </div></div>
-        {mine && <Invites id={find.id} />}
-        {!user && ready && <div style={{ marginTop: '1.2rem' }}><SignIn why="Invited to see the spot? Sign in with the account you used to open the invite." /></div>}
+          {mine && <Owner find={find} cell={cell} img={img} />}
         </div>
-        {mine && <button class="btn ghost f-del" style={{ justifySelf: 'start' }} onClick={async () => { if (confirm('Delete this find and its exact spot? This cannot be undone.')) { await backend.from('finds').delete().eq('id', find.id); go('/') } }}>Delete this find</button>}
-      </div>
-    </section>
+      </article>
+      <Audiences id={find.id} demo={!!find.demo} cell={cell} />
+    </>
   )
 }
 
-function Invites(p: { id: string }) {
-  const [label, setLabel] = useState(''); const [links, setLinks] = useState<{ token: string; label: string; uses_left: number; expires_at: string }[]>([])
-  const [viewers, setViewers] = useState<number>(0); const [err, setErr] = useState('')
+function Owner(p: { find: Find; cell: any; img: string }) {
+  const [links, setLinks] = useState<{ token: string; label: string; uses_left: number; expires_at: string }[]>([])
+  const [viewers, setViewers] = useState(0); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const load = () => {
-    backend.from('find_invites').select('token,label,uses_left,expires_at').eq('find_id', p.id).order('created_at', { ascending: false }).then(({ data }) => setLinks((data as any) ?? []))
-    backend.from('find_viewers').select('viewer_id').eq('find_id', p.id).then(({ data }) => setViewers(((data as any[]) ?? []).length))
+    backend.from('find_invites').select('token,label,uses_left,expires_at').eq('find_id', p.find.id).order('created_at', { ascending: false }).then(({ data }) => setLinks((data as any) ?? []))
+    backend.from('find_viewers').select('viewer_id').eq('find_id', p.find.id).then(({ data }) => setViewers(((data as any[]) ?? []).length))
   }
-  useEffect(load, [p.id])
-  async function make(e: Event) {
-    e.preventDefault(); setErr('')
-    const { error } = await backend.from('find_invites').insert({ find_id: p.id, label: label.trim() })
-    if (error) setErr(error.message); else { setLabel(''); load() }
+  useEffect(load, [p.find.id])
+  async function make() {
+    if (busy) return
+    setBusy(true); setErr('')
+    const { error } = await backend.from('find_invites').insert({ find_id: p.find.id, label: '' })
+    setBusy(false)
+    if (error) setErr(error.message.includes('too_many_rows') ? 'That is the daily limit of invite links.' : error.message); else load()
+  }
+  const open = links.filter(l => l.uses_left > 0 && new Date(l.expires_at) > new Date())
+  return (
+    <div class="owner">
+      <h2 class="label">Your find</h2>
+      <LinkRow label="Public link" hint="For anyone." url={location.origin + '/p/' + p.find.id} title={p.find.common_name ?? p.find.species} />
+      <p class="hint"><span class="num">{viewers}</span> {viewers === 1 ? 'person has' : 'people have'} opened an invite. Each invite link works once and expires after 14 days.</p>
+      {open.slice(0, 3).map(l => <LinkRow key={l.token} label="Invite link, unused" hint={'Expires ' + new Date(l.expires_at).toLocaleDateString('en-GB')} url={location.origin + '/i/' + l.token} title="Where it grows" />)}
+      <div class="row-btns">
+        <button class="btn plain" disabled={busy} onClick={make}><I.Link />{busy ? 'Making…' : 'New invite link'}</button>
+        {p.img && <button class="btn ghost" onClick={() => downloadCard({ image: p.img, species: p.find.species, common: p.find.common_name, caption: p.find.caption, credit: p.find.credit, cell: p.cell }, 'need-to-know-find.png')}><I.Down />Share card</button>}
+      </div>
+      {err && <p class="err">{err}</p>}
+      <button class="link-btn danger" onClick={async () => { if (confirm('Delete this find and its exact point? This cannot be undone.')) { await backend.from('finds').delete().eq('id', p.find.id); go('/') } }}>Delete this find</button>
+    </div>
+  )
+}
+
+// ---------- the three audiences, asked for real ----------
+type Who = 'out' | 'stranger' | 'friend'
+interface Answer { who: Who; status: number | string; body: string; point?: { lat: number; lon: number } }
+
+/** The signed-out request runs in a worker: the 401 is the answer we want to show, and a worker keeps the page's own console clean. */
+function askSignedOut(id: string): Promise<{ status: number; body: string }> {
+  const url = `${BACKEND_URL}/rest/find_secrets?find_id=eq.${id}&select=lat,lon`
+  const src = 'onmessage=async e=>{try{const r=await fetch(e.data.url,{headers:{apikey:e.data.key}});postMessage({status:r.status,body:await r.text()})}catch(x){postMessage({status:0,body:String(x)})}}'
+  return new Promise(res => {
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })))
+      w.onmessage = e => { res(e.data); w.terminate() }
+      w.onerror = () => { res({ status: 0, body: 'worker failed' }); w.terminate() }
+      w.postMessage({ url, key: KEY })
+    } catch { fetch(url, { headers: { apikey: KEY } }).then(async r => res({ status: r.status, body: await r.text() }), e => res({ status: 0, body: String(e) })) }
+  })
+}
+
+const clients: Partial<Record<'stranger' | 'friend', any>> = {}
+async function demoClient(who: 'stranger' | 'friend') {
+  if (clients[who]) return clients[who]
+  // a real account whose session lives only in this page's memory: your own sign-in is untouched
+  const c: any = createClient(BACKEND_URL, KEY, { auth: { authMode: 'token', sessionStore: 'memory', storageKey: 'ntk-demo-' + who, crossTabSync: false } })
+  const s = await c.auth.signIn.email(who === 'friend' ? DEMO.friend : DEMO.stranger)
+  if (s.error) throw new Error(s.error.message ?? 'sign-in failed')
+  return (clients[who] = c)
+}
+
+function Audiences(p: { id: string; demo: boolean; cell: any }) {
+  const [ans, setAns] = useState<Answer | null>(null); const [busy, setBusy] = useState<Who | null>(null)
+  async function ask(who: Who) {
+    if (busy) return
+    setBusy(who); setAns(null)
+    try {
+      if (who === 'out') {
+        const r = await askSignedOut(p.id)
+        let said = r.body
+        try { const j = JSON.parse(r.body); said = Array.isArray(j) ? (j.length ? JSON.stringify(j) : '[]  (no rows)') : [j.code && 'code ' + j.code, j.message].filter(Boolean).join(' · ') } catch {}
+        setAns({ who, status: r.status, body: said.slice(0, 200) })
+      } else {
+        const c = await demoClient(who)
+        const { data, error, status } = await c.from('find_secrets').select('lat,lon').eq('find_id', p.id)
+        const row = data?.[0]
+        setAns({ who, status: status ?? (error ? 'error' : 200), body: error ? [error.code && 'code ' + error.code, error.message].filter(Boolean).join(' · ') : row ? JSON.stringify(data) : '[]  (no rows)', point: row ? { lat: row.lat, lon: row.lon } : undefined })
+      }
+    } catch (e) { setAns({ who, status: 'error', body: (e as Error).message }) }
+    setBusy(null)
+  }
+  const AS: Record<Who, string> = { out: 'anyone with the public key, not signed in', stranger: 'shared-stranger@example.com, signed in, never invited', friend: 'demo-invited-friend@example.com, signed in, invited to this find' }
+  const MEANS: Record<Who, (a: Answer) => string> = {
+    out: a => a.status === 401 ? 'Refused: the signed-out role has no grant on the table at all.' : 'Unexpected answer.',
+    stranger: a => a.point ? 'Unexpected: this account should see nothing.' : 'Row level security filtered the row out: this account was never invited.',
+    friend: a => a.point ? 'The invited friend gets the exact point.' : 'No row: the demo friend is not invited to this find.',
   }
   return (
-    <div style={{ marginTop: '1.6rem' }}>
-      <h2 class="label" style={{ margin: '0 0 0.6rem' }}>Who may see the spot</h2>
-      <p class="fine" style={{ marginTop: 0 }}><span class="num">{viewers}</span> {viewers === 1 ? 'person has' : 'people have'} opened an invite. Each link works once and expires after 14 days.</p>
-      <form class="coord" style={{ gridTemplateColumns: '1fr auto' }} onSubmit={make}>
-        <input class="field" style={{ padding: '0.65rem 0.75rem', borderRadius: '8px', border: '1.5px solid var(--rule)', background: 'var(--sheet)' }} placeholder="Who is it for? (only you see this)" value={label} onInput={e => setLabel((e.target as HTMLInputElement).value)} aria-label="Invite label" />
-        <button class="btn plain"><I.Link />New invite link</button>
-      </form>
-      {err && <p class="err">{err}</p>}
-      <ul class="checks" style={{ marginTop: '0.8rem' }}>
-        {links.map(l => <li key={l.token}><I.Link /><span><span class="num" style={{ overflowWrap: 'anywhere' }}>{location.origin}/i/{l.token}</span><br />{l.label || 'no label'} · {l.uses_left ? 'unused' : 'used'} · expires {new Date(l.expires_at).toLocaleDateString('en-GB')}</span></li>)}
-      </ul>
-    </div>
+    <section class="wrap aud-demo" aria-label="Ask the database as each audience">
+      <h2>Ask the database yourself</h2>
+      <p class="hint">Each button sends the real Data API request for this find's exact point and shows the answer as it came back.{p.demo ? ' The two accounts are shared demo accounts with public passwords; they can read, not save.' : ''}</p>
+      <div class="row-btns">
+        <button class="btn ghost" disabled={!!busy} onClick={() => ask('out')}>{busy === 'out' ? 'Asking…' : 'As a stranger (signed out)'}</button>
+        <button class="btn ghost" disabled={!!busy} onClick={() => ask('stranger')}>{busy === 'stranger' ? 'Asking…' : 'As a signed-in stranger'}</button>
+        {p.demo && <button class="btn ghost" disabled={!!busy} onClick={() => ask('friend')}>{busy === 'friend' ? 'Asking…' : 'As the invited friend'}</button>}
+      </div>
+      {ans && (
+        <div class="answer" aria-live="polite">
+          <pre class="proof">{`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: ${AS[ans.who]}\n\n→ HTTP ${ans.status}\n${ans.body}`}</pre>
+          <div class="means"><p>{MEANS[ans.who](ans)}</p>{ans.point && <TileMap cell={p.cell} point={ans.point} small label="Map: the point the invited friend got back" />}</div>
+        </div>
+      )}
+    </section>
   )
 }
 
 export function InvitePage(p: { token: string }) {
   const { user, ready } = useSession()
   const [err, setErr] = useState('')
-  const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.token)
+  const valid = UUID.test(p.token)
   useEffect(() => {
     if (!valid) { setErr('This is not an invite link. Check that you copied all of it.'); return }
     if (!ready || !user) return
     backend.rpc('accept_invite', { invite: p.token }).then(({ data, error }: any) => {
-      if (error) setErr(error.message.includes('expired') ? 'This invite has expired or was already used. Ask the owner for a new link.' : 'Could not open this invite: ' + error.message)
+      if (error) setErr(error.message.includes('expired') ? 'This invite has expired or was already used. Ask the owner for a new link.'
+        : error.message.includes('demo account') ? 'You are signed in as a shared demo account, which cannot accept invites. Sign out and use your own account.'
+        : 'Could not open this invite: ' + error.message)
       else go('/p/' + data)
     })
   }, [ready, user?.id])

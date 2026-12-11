@@ -1,7 +1,7 @@
 // Everything the checker does in the browser. Nothing here sends the exact point anywhere: lookups carry only the grid cell.
 import exifr from 'exifr'
 import { cellOf, type Cell } from './core/geo'
-import { fetchAdmin, fetchOsmPlaces, fetchWikipediaPlaces, wikiLangs, type Gazetteer } from './core/gazetteer'
+import { fetchAdmin, fetchOsmPlaces, fetchWikipediaPlaces, wikiLangs, type Fetch, type Gazetteer } from './core/gazetteer'
 import { isJpeg, removedBlocks, sameImageData, stripLocation } from './core/jpeg'
 import { lookupFetch } from './net'
 import { backend } from './backend'
@@ -71,56 +71,74 @@ export async function shareCopy(src: string, maxSide = 1400): Promise<{ b64: str
 }
 
 export type Step = 'areas' | 'osm' | 'wikipedia'
-export type StepState = 'wait' | 'run' | 'ok' | 'fail' | 'saved' | 'seeded'
+export type StepState = 'wait' | 'run' | 'ok' | 'fail' | 'saved' | 'seeded' | 'late'
 
-/** The gazetteer for a cell, source by source, so the page can show each one arriving. With limitMs, the lookup gives up
- *  after that long: what arrived so far is used and the cell counts as failed (an error is reported). */
-export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial?: (g: Gazetteer) => void, limitMs?: number): Promise<Gazetteer> {
-  const sofar: { saved: Place[]; osm: Place[]; wiki: Place[]; admin: { names: string[]; countryCode?: string } } = { saved: [], osm: [], wiki: [], admin: { names: [] } }
-  const work = lookupAll(cell, onStep, onPartial, sofar)
-  if (!limitMs) return work
+/** The hard limit on one square's lookups. At the limit every request still open is aborted and whatever arrived is used;
+ *  a source that did not answer is marked 'late', and the page then says "Partly checked". */
+export const CHECK_LIMIT_MS = 10000
+
+/** The gazetteer for a cell, source by source, so the page can show each one arriving. The whole lookup takes at most limitMs:
+ *  then every open request is aborted, what arrived so far is used and the sources still out count as failed ('late'). */
+export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial?: (g: Gazetteer) => void, limitMs = CHECK_LIMIT_MS): Promise<Gazetteer> {
+  const sofar: Sofar = { saved: [], osm: [], wiki: [], admin: { names: [] } }
+  const ctl = new AbortController()
+  let over = false
+  const states: Partial<Record<Step, StepState>> = {}
+  const step = (s: Step, st: StepState, n?: number) => { if (over) return; states[s] = st; onStep(s, st, n) }
+  const partial = (g: Gazetteer) => { if (!over) onPartial?.(g) }
+  // every public lookup of this square shares one abort signal, so the limit really ends the requests
+  const capped: Fetch = (url, init) => lookupFetch(url, { ...init, signal: init?.signal && 'any' in AbortSignal ? (AbortSignal as any).any([init.signal, ctl.signal]) : ctl.signal })
+  const work = lookupAll(cell, step, partial, sofar, capped)
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<Gazetteer>(res => { timer = setTimeout(() => res({ places: merge(sofar.saved, sofar.osm, sofar.wiki),
-    admin: { names: sofar.admin.names }, countryCode: sofar.admin.countryCode, errors: ['Place lookup took longer than ' + Math.round(limitMs / 1000) + ' s'] }), limitMs) })
-  try { return await Promise.race([work, late]) } finally { clearTimeout(timer) }
+  const late = new Promise<Gazetteer>(res => { timer = setTimeout(() => {
+    over = true; ctl.abort()
+    const open = (['areas', 'osm', 'wikipedia'] as Step[]).filter(s => !states[s] || states[s] === 'run')
+    for (const s of open) onStep(s, 'late')
+    res({ places: merge(sofar.saved, sofar.osm, sofar.wiki), admin: { names: sofar.admin.names }, countryCode: sofar.admin.countryCode,
+      errors: open.map(s => s + ' did not answer within ' + Math.round(limitMs / 1000) + ' s') })
+  }, limitMs) })
+  try { return await Promise.race([work, late]) } finally { clearTimeout(timer); ctl.abort() }
 }
 
+interface Sofar { saved: Place[]; osm: Place[]; wiki: Place[]; admin: { names: string[]; countryCode?: string } }
+
 async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial: ((g: Gazetteer) => void) | undefined,
-    sofar: { saved: Place[]; osm: Place[]; wiki: Place[]; admin: { names: string[]; countryCode?: string } }): Promise<Gazetteer> {
+    sofar: Sofar, f: Fetch): Promise<Gazetteer> {
   const errors: string[] = []
-  // OpenStreetMap and the saved names need only the cell, so they start at once; Wikipedia waits for the country (its language)
   onStep('areas', 'run'); onStep('osm', 'run'); onStep('wikipedia', 'run')
-  const savedP = savedPlaces(cell)
-  void savedP.then(p => { sofar.saved = p })
-  // For US cells the area names, the whole OpenStreetMap list and the English Wikipedia articles are stored with the app
-  // (ops/seed), so no public server is asked; elsewhere, or when a stored list was capped, the live lookups run as before.
-  const seed = await cellSeed(cell)
-  const seeded = seed?.osmNames != null
-  const wikiSeeded = seed?.wikiNames != null
-  const osmRun = seeded ? savedP.then(p => p.filter(x => x.source === 'osm')) : fetchOsmPlaces(cell, lookupFetch)
+  // For US squares the area names, the whole OpenStreetMap list and the English Wikipedia articles are stored with the app
+  // (ops/seed). They are used only when they read back whole: the stored list must hold as many names as the seed counted
+  // for that square. A failed or short read (a network error, a backend where the store was never loaded) means the live
+  // lookups run instead, so a square is never "checked" against an empty list.
+  const [seed, saved] = await Promise.all([cellSeed(cell), savedPlaces(cell)])
+  sofar.saved = saved.places
+  const count = (src: string) => saved.places.filter(x => x.source === src).length
+  const whole = (n: number | null | undefined, src: string) => n != null && saved.ok && count(src) >= Math.floor(n * 0.9)
+  const seeded = whole(seed?.osmNames, 'osm')
+  const wikiSeeded = whole(seed?.wikiNames, 'wikipedia')
+  const osmRun = seeded ? Promise.resolve(saved.places.filter(x => x.source === 'osm')) : fetchOsmPlaces(cell, f)
   osmRun.catch(() => {})
   let admin: { names: string[]; countryCode?: string } = { names: [] }
   if (seed) { admin = { names: seed.names, countryCode: seed.countryCode }; onStep('areas', 'ok', admin.names.length) }
-  else try { admin = await fetchAdmin(cell, lookupFetch); onStep('areas', 'ok', admin.names.length) } catch (e) { errors.push((e as Error).message); onStep('areas', 'fail') }
+  else try { admin = await fetchAdmin(cell, f); onStep('areas', 'ok', admin.names.length) } catch (e) { errors.push((e as Error).message); onStep('areas', 'fail') }
   sofar.admin = admin
-  // names saved from earlier checks of this cell show up as soon as the area names are known; the live sources still run
   // whichever answer comes first is used straight away, so flags appear before the slower lookup ends
   let first: Place[] | null = null
   const partial = (p: Place[]) => { if (first === null && p.length) { first = p; onPartial?.({ places: p, admin: { names: admin.names }, countryCode: admin.countryCode, errors: [] }) } return p }
-  void savedP.then(partial)
+  partial(saved.places)
   // Each live answer also adds its new names to the saved list. When a cell already has saved names from a source,
   // that source gets 6 s; if it is slower, the saved names stand in and the live answer is still saved when it comes.
   const remember = async (p: Place[]) => {
-    const known = new Set((await savedP).map(placeKey))
+    const known = new Set(saved.places.map(placeKey))
     const fresh = p.filter(x => !known.has(placeKey(x)) && x.name.length >= 2 && x.name.length <= 160)
-    // only signed-in checks add names (the database refuses the anonymous role)
+    // only signed-in checks add names (the database refuses the anonymous role and the shared demo accounts)
     if (signedIn()) for (let i = 0; i < Math.min(fresh.length, 6000); i += 3000) void backend.rpc('remember_places', { cell: cell.id, places: fresh.slice(i, i + 3000) }).then(() => {}, () => {})
     return p
   }
   const live = async (src: 'osm' | 'wikipedia', run: Promise<Place[]>): Promise<Place[]> => {
     if (src === 'osm' ? seeded : wikiSeeded) { const p = await run; onStep(src, 'seeded', p.length); return partial(p) }
     const kept = run.then(remember)
-    const stand = (await savedP).filter(x => x.source === src)
+    const stand = saved.places.filter(x => x.source === src)
     const slow = stand.length ? new Promise<'slow'>(r => setTimeout(() => r('slow'), 6000)) : new Promise<never>(() => {})
     try {
       const p = await Promise.race([kept, slow])
@@ -131,31 +149,46 @@ async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number
       errors.push((e as Error).message); onStep(src, 'fail'); return []
     }
   }
-  const wikiRun = wikiSeeded ? savedP.then(p => p.filter(x => x.source === 'wikipedia')) : fetchWikipediaPlaces(cell, lookupFetch, wikiLangs(admin.countryCode))
+  const wikiRun = wikiSeeded ? Promise.resolve(saved.places.filter(x => x.source === 'wikipedia')) : fetchWikipediaPlaces(cell, f, wikiLangs(admin.countryCode))
   const [osm, wiki] = await Promise.all([live('osm', osmRun).then(p => (sofar.osm = p)), live('wikipedia', wikiRun).then(p => (sofar.wiki = p))])
-  const all = merge(await savedP, osm, wiki)
+  const all = merge(saved.places, osm, wiki)
   return { places: all, admin: { names: admin.names }, countryCode: admin.countryCode, errors }
 }
 
 interface Seed { names: string[]; countryCode: string; osmNames: number | null; osmDate: string | null; wikiNames: number | null }
 async function cellSeed(cell: Cell): Promise<Seed | null> {
-  try {
-    // '*': the row also carries wiki_names / wiki_date once that migration ran; without them Wikipedia is asked live
-    const r = await backend.from('cell_admin').select('*').eq('cell_id', cell.id).maybeSingle()
-    const d = r.data as any
-    return d ? { names: d.names, countryCode: d.country_code, osmNames: d.osm_names, osmDate: d.osm_date, wikiNames: d.wiki_names ?? null } : null
-  } catch { return null }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      // '*': the row also carries wiki_names / wiki_date once that migration ran; without them Wikipedia is asked live
+      const r = await backend.from('cell_admin').select('*').eq('cell_id', cell.id).maybeSingle()
+      if (r.error) throw new Error(r.error.message)
+      const d = r.data as any
+      return d ? { names: d.names, countryCode: d.country_code, osmNames: d.osm_names, osmDate: d.osm_date, wikiNames: d.wiki_names ?? null } : null
+    } catch { await new Promise(r => setTimeout(r, 400)) }
+  }
+  return null
 }
 
-async function savedPlaces(cell: Cell): Promise<Place[]> {
-  try {
-    // the Data API returns at most 1000 rows per request, so the pages are asked for side by side
-    const page = (k: number) => backend.from('cell_places').select('name, lat, lon, kind, source, bbox').eq('cell_id', cell.id).order('name').range(k * 1000, k * 1000 + 999)
-    const first = await page(0)
-    const rows = ((first.data as any[]) ?? []).slice()
-    if (rows.length === 1000) for (const p of await Promise.all([1, 2, 3, 4, 5].map(page))) rows.push(...((p.data as any[]) ?? []))
-    return rows.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, kind: r.kind, source: r.source, bbox: r.bbox ?? undefined }))
-  } catch { return [] }
+/** The names stored for a square (seeded, or saved by earlier checks). ok is false when any page failed to read, so the
+ *  caller can tell "no names stored" from "could not read them". */
+async function savedPlaces(cell: Cell): Promise<{ places: Place[]; ok: boolean }> {
+  // the Data API returns at most 1000 rows per request, so the pages are asked for side by side; a failed page is asked once more
+  const page = async (k: number): Promise<any[] | null> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await backend.from('cell_places').select('name, lat, lon, kind, source, bbox').eq('cell_id', cell.id).order('name').order('lat').range(k * 1000, k * 1000 + 999)
+        if (!r.error && Array.isArray(r.data)) return r.data as any[]
+      } catch {}
+      await new Promise(r => setTimeout(r, 400))
+    }
+    return null
+  }
+  const first = await page(0)
+  if (!first) return { places: [], ok: false }
+  const rows = first.slice()
+  let ok = true
+  if (rows.length === 1000) for (const p of await Promise.all([1, 2, 3, 4, 5].map(page))) { if (!p) ok = false; else rows.push(...p) }
+  return { places: rows.map(r => ({ name: r.name, lat: r.lat, lon: r.lon, kind: r.kind, source: r.source, bbox: r.bbox ?? undefined })), ok }
 }
 
 const placeKey = (p: Place) => p.source + '|' + p.name + '|' + p.lat + '|' + p.lon

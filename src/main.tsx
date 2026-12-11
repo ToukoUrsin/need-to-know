@@ -5,6 +5,7 @@ import { Home } from './pages/Home'
 import { FindPage, InvitePage } from './pages/Find'
 import { EvidencePage } from './pages/EvidencePage'
 import { Posted } from './pages/Posted'
+import { Share } from './pages/Share'
 import { interceptLinks, usePath } from './router'
 import { refreshSession, signOut, useSession } from './session'
 import { SignIn } from './ui/SignIn'
@@ -18,9 +19,9 @@ function Top({ path }: { path: string }) {
     <header class="wrap top">
       <a class="mark" href="/" aria-label="Need to Know, home"><I.Mark />Need to Know</a>
       <nav class="nav" aria-label="Main">
-        <a href="/posted" aria-current={path.startsWith('/posted') ? 'page' : undefined}>Already posted?</a>
-        <a href="/#how">How it works</a>
-        <a href="/evidence" aria-current={path.startsWith('/evidence') ? 'page' : undefined}>Evidence</a>
+        <a href="/share" aria-current={path.startsWith('/share') ? 'page' : undefined}>Share a find</a>
+        <a href="/posted" class="opt" aria-current={path.startsWith('/posted') ? 'page' : undefined}>Already posted?</a>
+        <a href="/evidence" class="opt" aria-current={path.startsWith('/evidence') ? 'page' : undefined}>Evidence</a>
         {user ? <><span class="who">{user.email}</span><a href="/" onClick={e => { e.preventDefault(); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={path.startsWith('/signin') ? 'page' : undefined}>Sign in</a>}
       </nav>
     </header>
@@ -42,15 +43,16 @@ function App() {
   else if (pn.startsWith('/i/')) page = <InvitePage token={pn.slice(3)} />
   else if (pn === '/evidence') page = <EvidencePage />
   else if (pn === '/posted') page = <Posted />
+  else if (pn === '/share') page = <Share />
   else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn onDone={() => go('/')} /></section>
   else if (pn === '/' || pn === '/index.html') page = <Home />
-  else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h2>Nothing here</h2><p>This address is not a page of Need to Know. <a href="/">Check a photo</a> or read <a href="/evidence">the evidence</a>.</p></section>
+  else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h2>Nothing here</h2><p>This address is not a page of Need to Know. <a href="/share">Share a find</a> or read <a href="/evidence">the evidence</a>.</p></section>
   return (
     <>
       <Top path={pn} />
       <main id="main">{page}</main>
       <footer class="wrap foot">
-        <p>Built by AI agents (Claude) run by Touko Ursin, on AWS Amplify. Place names © OpenStreetMap contributors and Wikipedia; area names from Nominatim; species status from iNaturalist. Lookups carry the 0.2° square, never your point.</p>
+        <p>Built by AI agents (Claude) run by Touko Ursin, on AWS Amplify. Place names © OpenStreetMap contributors and Wikipedia; area names from Nominatim; species status from iNaturalist; map tiles © OpenStreetMap contributors. Lookups carry the 0.2° square, never your point.</p>
         <p><a href="https://github.com/ToukoUrsin/need-to-know">Source (MIT)</a></p>
       </footer>
     </>

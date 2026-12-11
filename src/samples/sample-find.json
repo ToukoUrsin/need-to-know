@@ -1,0 +1,40 @@
+{
+ "id": "5a3f1d2e-7c4b-4e8a-9f61-2b0c8d4e6a17",
+ "original": "Purple pitcher plants in full bloom along the Lost Pond Trail at Garden in the Woods, just past Hop Brook. Framingham, Massachusetts, June 2026.",
+ "clean": "Purple pitcher plants in full bloom. Massachusetts, June 2026.",
+ "credit": "Clump (Wikimedia Commons, CC0)",
+ "species": "Sarracenia purpurea",
+ "common": "purple pitcher plant",
+ "taxonId": 52651,
+ "point": [
+  42.3376,
+  -71.4243
+ ],
+ "cell": "211:-358",
+ "flags": [
+  {
+   "start": 46,
+   "end": 61,
+   "severity": "high",
+   "text": "Lost Pond Trail"
+  },
+  {
+   "start": 65,
+   "end": 84,
+   "severity": "high",
+   "text": "Garden in the Woods"
+  },
+  {
+   "start": 96,
+   "end": 105,
+   "severity": "high",
+   "text": "Hop Brook"
+  },
+  {
+   "start": 107,
+   "end": 117,
+   "severity": "high",
+   "text": "Framingham"
+  }
+ ]
+}
