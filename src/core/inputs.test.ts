@@ -69,6 +69,12 @@ describe('inflected names', () => {
   it('English endings do not turn words into places', () => {
     expect(scan('Pines and Hollows everywhere, Pineys too')).toEqual([])
   })
+  it('a road or path named after a place in one word is that place', () => {
+    const p: Place[] = [{ name: 'Walchensee', lat: 47.59, lon: 11.35, kind: 'water', source: 'osm', bbox: [47.57, 11.31, 47.6, 11.39] }]
+    const t = 'Frauenschuh am Hang, kurz nach dem Parkplatz an der Walchenseestraße'
+    expect(texts(t, 47.65, 11.35, p)).toEqual(['Walchenseestraße'])
+    expect(texts('Walchenseeblick von oben', 47.65, 11.35, p)).toEqual([])
+  })
   it('a name shorter than four letters takes no ending', () => {
     const p: Place[] = [{ name: 'Oja', lat: 66.37, lon: 29.33, kind: 'hamlet', source: 'osm' }]
     expect(texts('Ojan varrella', at.lat, at.lon, p)).toEqual([])

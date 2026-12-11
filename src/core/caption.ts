@@ -141,6 +141,8 @@ sun rain snow wind frost dew morning evening night afternoon today yesterday spr
 along beside upon onto into from with this that these those what where when which while there their they them then than your mine ours hers his`.split(/\s+/))
 
 // endings that make an English word of a name ("Pines", "Hollowed"), not an inflected name ("Jyrävän", "Kochelsees")
+// the end of a one-word road, path, bridge or shore named after a place (German, Dutch, Nordic, Finnish)
+const COMPOUND_END = /^(?:er)?(?:straße|strasse|str|weg|wege|steig|stieg|pfad|brücke|ufer|parkplatz|rundweg|wanderweg|höhenweg|hütte|alm|bucht|vägen|väg|gatan|stigen|leden|tie|polku|reitti|silta|pad|straat|dijk)$/
 const INFLECT_NOT = /^(?:s|es|ed|er|ers|ing|ly|ish|ian|ist|ism|ity|ful|y|ys|ey|eys|ie|ies|est|ier)$/
 const CITY_POP = 100000
 
@@ -450,14 +452,16 @@ export function scanCaption(inp: ScanInput): Flag[] {
     }
     const lastWord = key.split(' ').pop()!
     const inflect = [...lastWord].filter(ch => /\p{L}/u.test(ch)).length >= 4
-    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(\\p{L}{1,3})?(?=$|[^\\p{L}\\p{N}])', 'gu')
+    const re = new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(key) + ')(\\p{L}{1,14})?(?=$|[^\\p{L}\\p{N}])', 'gu')
     for (const m of ntext.matchAll(re)) {
       const pos = locate(text, name, m.index! + m[1].length)
       if (!pos) continue
       if (m[3]) {
         // an ending: only on a name of four letters or more, written in lower case, and not making an ordinary word
         const suf = text.slice(pos[1], pos[1] + m[3].length)
-        if (!inflect || !/^\p{Ll}+$/u.test(suf) || INFLECT_NOT.test(m[3]) || COMMON.has(lastWord + m[3])) continue
+        // or a road, path or bridge named after it, written as one word ("Walchenseestraße", "Jyräväntie")
+        const compound = COMPOUND_END.test(m[3]) && /^\p{Ll}+$/u.test(suf)
+        if (!compound && (m[3].length > 3 || !inflect || !/^\p{Ll}+$/u.test(suf) || INFLECT_NOT.test(m[3]) || COMMON.has(lastWord + m[3]))) continue
         pos[1] += m[3].length
       }
       out.push(pos)
