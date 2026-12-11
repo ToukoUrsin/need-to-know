@@ -44,7 +44,7 @@ for (const [i, c] of cases.entries()) {
   const g = gz.get(cell.id)
   const text = caseText(c)
   const flags = scanCaption({ text, lat: c.lat, lon: c.lon, places: g.places, admin: g.admin, species: [c.species, ...(c.commonNames ?? [])].filter(Boolean) })
-  out.push({ id: c.id ?? c.title, text, cell: cell.id, admin: g.admin.names, gazetteerErrors: g.errors, nPlaces: g.places.length, flags, rewrite: rewrite(text, flags, g.admin) })
+  out.push({ id: c.id ?? c.title, text, cell: cell.id, admin: g.admin.names, gazetteerErrors: g.errors, nPlaces: g.places.length, flags, rewrite: rewrite(text, flags, g.admin, cell.id) })
   if (i % 10 === 0) console.error(i, '/', cases.length, c.title)
 }
 writeFileSync(outPath, JSON.stringify(out, null, 1))
