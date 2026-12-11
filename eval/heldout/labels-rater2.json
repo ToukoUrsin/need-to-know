@@ -1,0 +1,809 @@
+[
+ {
+  "id": "h001",
+  "leak": true,
+  "phrases": [
+   "Highlands-Biological-Station"
+  ]
+ },
+ {
+  "id": "h002",
+  "leak": true,
+  "phrases": [
+   "Highlands Biological Station"
+  ]
+ },
+ {
+  "id": "h007",
+  "leak": true,
+  "phrases": [
+   "Hilden"
+  ]
+ },
+ {
+  "id": "h008",
+  "leak": true,
+  "phrases": [
+   "Hilden"
+  ]
+ },
+ {
+  "id": "h009",
+  "leak": true,
+  "phrases": [
+   "Hilden"
+  ]
+ },
+ {
+  "id": "h010",
+  "leak": true,
+  "phrases": [
+   "Ashdown Forest",
+   "near the Broadstone visitor centre"
+  ]
+ },
+ {
+  "id": "h011",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h012",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h013",
+  "leak": true,
+  "phrases": [
+   "Langen Filzen",
+   "Naturschutzgebiet Murnauer Moos"
+  ]
+ },
+ {
+  "id": "h014",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h015",
+  "leak": true,
+  "phrases": [
+   "Las Cienegas National Conservation Area"
+  ]
+ },
+ {
+  "id": "h016",
+  "leak": true,
+  "phrases": [
+   "Rattlers and Reptiles museum in Fort Davis, Texas"
+  ]
+ },
+ {
+  "id": "h021",
+  "leak": true,
+  "phrases": [
+   "Smyrna Dunes Park"
+  ]
+ },
+ {
+  "id": "h022",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h023",
+  "leak": true,
+  "phrases": [
+   "Doerun Pitcherplant Bog Wildlife Management Area"
+  ]
+ },
+ {
+  "id": "h024",
+  "leak": true,
+  "phrases": [
+   "near Caspersen Beach in Venice, Florida"
+  ]
+ },
+ {
+  "id": "h025",
+  "leak": true,
+  "phrases": [
+   "Sanibel Island, Florida"
+  ]
+ },
+ {
+  "id": "h026",
+  "leak": true,
+  "phrases": [
+   "near Caspersen Beach in Venice, Florida"
+  ]
+ },
+ {
+  "id": "h027",
+  "leak": true,
+  "phrases": [
+   "Smyrna Dunes Park"
+  ]
+ },
+ {
+  "id": "h028",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h029",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h030",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h031",
+  "leak": true,
+  "phrases": [
+   "Ann M. Banchoff Park",
+   "Mountainview section of Ewing Township"
+  ]
+ },
+ {
+  "id": "h032",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h033",
+  "leak": true,
+  "phrases": [
+   "University of Mississippi Field Station"
+  ]
+ },
+ {
+  "id": "h034",
+  "leak": true,
+  "phrases": [
+   "the pond within Ann M. Banchoff Park",
+   "Mountainview section of Ewing Township"
+  ]
+ },
+ {
+  "id": "h035",
+  "leak": true,
+  "phrases": [
+   "the pond within Ann M. Banchoff Park",
+   "Mountainview section of Ewing Township"
+  ]
+ },
+ {
+  "id": "h036",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h037",
+  "leak": true,
+  "phrases": [
+   "Central Park, New York City"
+  ]
+ },
+ {
+  "id": "h038",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h039",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h040",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h041",
+  "leak": true,
+  "phrases": [
+   "Kew Gardens, London"
+  ]
+ },
+ {
+  "id": "h044",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h045",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h046",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h047",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h048",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h049",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h050",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h051",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h052",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h053",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge"
+  ]
+ },
+ {
+  "id": "h059",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h060",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h061",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h062",
+  "leak": true,
+  "phrases": [
+   "Ring Mountain in Tiburon"
+  ]
+ },
+ {
+  "id": "h063",
+  "leak": true,
+  "phrases": [
+   "near the summit of Ring Mountain",
+   "Tiburon Peninsula"
+  ]
+ },
+ {
+  "id": "h064",
+  "leak": true,
+  "phrases": [
+   "near the summit of Ring Mountain",
+   "Tiburon Peninsula"
+  ]
+ },
+ {
+  "id": "h065",
+  "leak": true,
+  "phrases": [
+   "Ring Mountain Preserve, Corte Madera"
+  ]
+ },
+ {
+  "id": "h066",
+  "leak": true,
+  "phrases": [
+   "Radolfzell am Bodensee",
+   "Naturschutzgebiet Mindelsee"
+  ]
+ },
+ {
+  "id": "h067",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h068",
+  "leak": true,
+  "phrases": [
+   "Radolfzell am Bodensee",
+   "Naturschutzgebiet Mindelsee"
+  ]
+ },
+ {
+  "id": "h069",
+  "leak": true,
+  "phrases": [
+   "Radolfzell am Bodensee",
+   "Naturschutzgebiet Mindelsee"
+  ]
+ },
+ {
+  "id": "h070",
+  "leak": true,
+  "phrases": [
+   "Teanaway area",
+   "Along Beverly Turnpike (#1391)"
+  ]
+ },
+ {
+  "id": "h071",
+  "leak": true,
+  "phrases": [
+   "Weldon Wagon Road"
+  ]
+ },
+ {
+  "id": "h072",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h073",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h074",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h075",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h076",
+  "leak": true,
+  "phrases": [
+   "Waterloo recreation area"
+  ]
+ },
+ {
+  "id": "h077",
+  "leak": true,
+  "phrases": [
+   "Waterloo State Recreation Area",
+   "Waterloo, Mich"
+  ]
+ },
+ {
+  "id": "h078",
+  "leak": true,
+  "phrases": [
+   "Waterloo recreation area"
+  ]
+ },
+ {
+  "id": "h080",
+  "leak": true,
+  "phrases": [
+   "Watson Rare Native Plant Preserve, Warren, Texas"
+  ]
+ },
+ {
+  "id": "h081",
+  "leak": true,
+  "phrases": [
+   "Texas Freshwater Fisheries Center in Athens, Texas"
+  ]
+ },
+ {
+  "id": "h082",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h083",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h084",
+  "leak": true,
+  "phrases": [
+   "Watson Rare Native Plant Preserve, Warren, Texas"
+  ]
+ },
+ {
+  "id": "h086",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h087",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h088",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h089",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h090",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h091",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h092",
+  "leak": true,
+  "phrases": [
+   "Tannersville Cranberry Bog in Pocono Township"
+  ]
+ },
+ {
+  "id": "h093",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h094",
+  "leak": true,
+  "phrases": [
+   "Tamarack Swamp, PA"
+  ]
+ },
+ {
+  "id": "h095",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h096",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h097",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h098",
+  "leak": true,
+  "phrases": [
+   "37.2136 117.6959"
+  ]
+ },
+ {
+  "id": "h099",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h100",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h101",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h102",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h103",
+  "leak": true,
+  "phrases": [
+   "Chattahoochee Nature Center"
+  ]
+ },
+ {
+  "id": "h104",
+  "leak": true,
+  "phrases": [
+   "Chattahoochee Nature Center"
+  ]
+ },
+ {
+  "id": "h110",
+  "leak": true,
+  "phrases": [
+   "Assabet River, MA"
+  ]
+ },
+ {
+  "id": "h111",
+  "leak": true,
+  "phrases": [
+   "Bristol County Agricultural School"
+  ]
+ },
+ {
+  "id": "h112",
+  "leak": true,
+  "phrases": [
+   "New Boston Air Force Base"
+  ]
+ },
+ {
+  "id": "h113",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h114",
+  "leak": true,
+  "phrases": [
+   "second marsh, oshawa, ontario"
+  ]
+ },
+ {
+  "id": "h115",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h116",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h117",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h118",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h119",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h120",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h121",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h122",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h123",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h124",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h125",
+  "leak": true,
+  "phrases": [
+   "Tamarack Swamp, PA"
+  ]
+ },
+ {
+  "id": "h126",
+  "leak": true,
+  "phrases": [
+   "Tamarack Swamp, PA"
+  ]
+ },
+ {
+  "id": "h127",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h128",
+  "leak": true,
+  "phrases": [
+   "Smithsonian"
+  ]
+ },
+ {
+  "id": "h129",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h131",
+  "leak": true,
+  "phrases": [
+   "Raven's Horn Vista along the Golden Eagle Trail",
+   "Wolf Run Wild Area of Tiadaghton State Forest"
+  ]
+ },
+ {
+  "id": "h132",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h133",
+  "leak": true,
+  "phrases": [
+   "State Capitol Protest in Raleigh"
+  ]
+ },
+ {
+  "id": "h134",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h135",
+  "leak": true,
+  "phrases": [
+   "US Supreme Court on 1st Street between Maryland Avenue and East Capitol Street, NE, Washington DC"
+  ]
+ },
+ {
+  "id": "h136",
+  "leak": true,
+  "phrases": [
+   "St. Paul, Minnesota",
+   "the Minnesota capitol"
+  ]
+ },
+ {
+  "id": "h137",
+  "leak": true,
+  "phrases": [
+   "US Supreme Court on 1st Street between Maryland Avenue and East Capitol Street, NE, Washington DC"
+  ]
+ },
+ {
+  "id": "h139",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h140",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h141",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h142",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h143",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h144",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h145",
+  "leak": true,
+  "phrases": [
+   "Henderson Bird Viewing Preserve, Las Vegas"
+  ]
+ },
+ {
+  "id": "h146",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h147",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge"
+  ]
+ },
+ {
+  "id": "h148",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge"
+  ]
+ },
+ {
+  "id": "h149",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h150",
+  "leak": true,
+  "phrases": [
+   "Great Swamp National Wildlife Refuge"
+  ]
+ },
+ {
+  "id": "h151",
+  "leak": true,
+  "phrases": [
+   "Great Allegheny Passage @ Meyersdale, Pennsylvania"
+  ]
+ },
+ {
+  "id": "h152",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h153",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h154",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h155",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h156",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h157",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h158",
+  "leak": false,
+  "phrases": []
+ },
+ {
+  "id": "h159",
+  "leak": false,
+  "phrases": []
+ }
+]

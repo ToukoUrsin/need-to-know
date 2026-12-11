@@ -4,7 +4,7 @@
   "asPublished": 135,
   "afterStrip": 58,
   "afterNtk": 22,
-  "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen; the labels are by Claude, an AI rater. 95% interval for \"GPS removed and caption flagged\": 11–24%.",
+  "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen; the labels are by Claude, an AI rater (a second Claude agent agreed on 132 of 135, kappa 0.95). 95% interval for \"GPS removed and caption flagged\": 11–24%.",
   "heldout": {
     "what": "Wikimedia Commons photos of species iNaturalist obscures, with page coordinates; collected and labelled blind after the caption rules were frozen",
     "rulesSha1": "da5ff2c07f",
@@ -37,7 +37,20 @@
     "flagPrecisionPct": 48.3,
     "cleanCaptions": 77,
     "cleanCaptionsWithAFlag": 17,
-    "bootstrap": "10,000 resamples of cases, seeded"
+    "bootstrap": "10,000 resamples of cases, seeded",
+    "secondRater": {
+      "what": "A second, independent rater (a fresh Claude agent) labelled all 135 held-out photos from the title and description only, blind to the first labels and to the checker, with the wild rule plus one paragraph for photo pages (eval/heldout/rater2-rule.md). Agreement is on whether a photo leads to the spot after GPS removal.",
+      "n": 135,
+      "rater1Leaks": 58,
+      "rater2Leaks": 59,
+      "agree": 132,
+      "agreePct": 97.8,
+      "kappa": 0.95,
+      "onlyRater1": 1,
+      "onlyRater2": 2,
+      "labels": "eval/heldout/labels-rater2.json",
+      "date": "2026-12-11"
+    }
   },
   "dev": {
     "n": 37,
