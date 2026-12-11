@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cellOf } from './geo'
-import { fetchOsmPlaces, fetchWikipediaPlaces, OVERPASS, overpassOrder, parseOverpass, resetOverpassHealth, WIKI_MAX, type Fetch } from './gazetteer'
+import { deadOverpass, fetchOsmPlaces, fetchWikipediaPlaces, OVERPASS, overpassOrder, parseOverpass, resetOverpassHealth, WIKI_MAX, type Fetch } from './gazetteer'
 
 const answer = (title: string) => ({ ok: true, status: 200, json: async () => ({ query: { geosearch: [{ title, lat: 35.9, lon: -79.05 }] } }) })
 
@@ -88,12 +88,26 @@ describe('fetchOsmPlaces: Overpass servers asked two at a time, first answer win
     const f: Fetch = async (url) => url === OVERPASS[0] ? { ok: true, status: 200, json: async () => ({ remark: 'runtime error: timeout', elements: [] }) } : osmAnswer('Good')
     expect((await fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), parallel: 1, hedgeMs: 5000 })).map(x => x.name)).toEqual(['Good'])
   })
-  it('every server failing twice is an error that names the statuses', async () => {
+  it('every server failing is an error that names the statuses, and a 5xx server is not asked again this session', async () => {
     resetOverpassHealth()
     let n = 0
     const f: Fetch = async () => { n++; return { ok: false, status: 504, json: async () => ({}) } }
     await expect(fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), hedgeMs: 5000 })).rejects.toThrow('HTTP 504')
-    expect(n).toBe(4)
+    expect(n).toBe(2)
+    expect(deadOverpass().sort()).toEqual(OVERPASS.slice(0, 2).sort())
+    await expect(fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), hedgeMs: 5000 })).rejects.toThrow('every server refused')
+    expect(n).toBe(2)
+  })
+  it('a server that refused the connection is dropped for the session; the next cell goes straight to the others', async () => {
+    resetOverpassHealth()
+    const asked: string[] = []
+    const f: Fetch = async (url) => { asked.push(url); return url === OVERPASS[0] ? { ok: false, status: 0, refused: true, json: async () => ({}) } : osmAnswer('Good') }
+    expect((await fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), parallel: 1, hedgeMs: 5000 })).map(x => x.name)).toEqual(['Good'])
+    asked.length = 0
+    expect((await fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), parallel: 1, hedgeMs: 5000 })).map(x => x.name)).toEqual(['Good'])
+    expect(asked).toEqual([OVERPASS[1]])
+    resetOverpassHealth()
+    expect(deadOverpass()).toEqual([])
   })
   it('a server that just failed is asked last next time', async () => {
     resetOverpassHealth()

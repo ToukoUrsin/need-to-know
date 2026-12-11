@@ -1,5 +1,5 @@
 // Already posted? Checks the notes on an iNaturalist account's hidden observations against the place names in each public square.
-// A stranger sees one overall count for an account and nothing else: no breakdown, no per-step counts, no paging. The words, the rewrite and the list of posts are shown only after the account holder proves the
+// A stranger sees one overall count of leaking notes for an account, and the public progress counts (hidden observations, squares looked up), but no breakdown by kind and no paging. The words, the rewrite and the list of posts are shown only after the account holder proves the
 // account is theirs, because a list of posts that name the spot of a hidden plant is exactly what a digger wants.
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { captionCoverage, rewrite, scanCaption, type Flag } from '../core/caption'
@@ -112,7 +112,7 @@ export function Posted() {
       let obs: Obs[]
       { const h = await hiddenWithNotes(u.id, 40, (s, total) => { setHidden(total); setRead(s) }, undefined, deadline); obs = h.obs; setHidden(h.hidden); setRead(h.read); setNext(h.next) }
       if (me !== run.current) return
-      setTodo(obs.length)
+      setTodo(obs.length); setPhase('places')
       // a square that takes longer than 10 s (only squares outside the stored US set ever do) counts as failed, and the page
       // says so, instead of holding the whole check
       const left = await scanAll(obs, me, (c, ms) => lookupCell(c, () => {}, undefined, ms), deadline)
@@ -160,7 +160,7 @@ export function Posted() {
         const add = list.map(o => {
           const species = [o.species, o.common].filter(Boolean) as string[]
           const flags = scanCaption({ text: o.notes, lat: o.lat, lon: o.lon, places: g.places, admin: g.admin, species })
-          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin, o.cell.id), failed: g.errors.length > 0, unread: !flags.length && !captionCoverage(o.notes, species).covered }
+          return { obs: o, flags, clean: rewrite(o.notes, flags, g.admin, o.cell.id, o.observedOn), failed: g.errors.length > 0, unread: !flags.length && !captionCoverage(o.notes, species).covered }
         })
         setRows(r => [...r, ...add]); setCells([++done, byCell.size])
       }, deadline, { minMs: MIN_SQUARE_MS })
@@ -236,8 +236,8 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{!full ? (phase === 'notes' ? <span class="quiet">: reading…</span> : null) : phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{full && phase !== 'notes' && <>; with notes<span class="num">&nbsp;{todo}</span>{!demo && read > 0 && read < hidden ? <span class="quiet"> in the newest {read.toLocaleString('en-US')} posted</span> : null}</>}</span>}
-              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? 'run' : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square{full ? <><span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}</> : cells[0] < cells[1] ? <span class="quiet">…</span> : null}</span>}
+              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{phase !== 'notes' && <>; with notes<span class="num">&nbsp;{todo}</span>{!demo && read > 0 && read < hidden ? <span class="quiet"> in the newest {read.toLocaleString('en-US')} posted</span> : null}</>}</span>}
+              {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? (phase === 'done' ? 'warn' : 'run') : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}{phase === 'done' && cells[0] < cells[1] ? <span class="quiet">; {cells[1] - cells[0]} not reached in the {ACCOUNT_CAP_MS / 1000} s</span> : null}</span>}
             </div>
           )}
 

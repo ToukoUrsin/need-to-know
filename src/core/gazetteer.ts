@@ -4,7 +4,8 @@ import { Cell, samplePoints } from './geo'
 import type { Admin, Place } from './caption'
 
 /** retryAfter: seconds from a Retry-After header, when the server sent one the page may read */
-export type Fetch = (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; retryAfter?: number; json(): Promise<any> }>
+/** refused: the request never got an HTTP answer (connection refused, DNS, CORS), as opposed to one this page cancelled */
+export type Fetch = (url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number; retryAfter?: number; refused?: boolean; json(): Promise<any> }>
 
 export const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
 const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse'
@@ -66,8 +67,13 @@ export function overpassOrder(now = Date.now()): string[] {
   const score = (u: string) => { const h = health[u] ?? {}; return (h.fail && now - h.fail < 10 * 60000 ? 1e9 : 0) + (h.ok && now - h.ok < 60 * 60000 ? h.ms ?? 0 : 1e6) }
   return OVERPASS.map((u, i) => [u, score(u) + i] as const).sort((a, b) => a[1] - b[1]).map(x => x[0])
 }
+// A server that refused the connection or answered 5xx (or 200 with its database down) is not asked again for the rest of the
+// session: one refused mirror otherwise fills the console with ERR_CONNECTION_REFUSED on every square.
+const dead = new Set<string>()
+/** The Overpass servers this session has given up on. */
+export const deadOverpass = (): string[] => [...dead]
 /** For tests: forget what the servers did. */
-export function resetOverpassHealth() { health = {} }
+export function resetOverpassHealth() { health = {}; dead.clear() }
 
 function anySignal(signals: AbortSignal[]): AbortSignal {
   if ('any' in AbortSignal) return (AbortSignal as any).any(signals)
@@ -80,7 +86,8 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch, opts: { parallel?: numbe
   const body = 'data=' + encodeURIComponent(overpassQuery(c))
   const parallel = opts.parallel ?? 2, hedgeMs = opts.hedgeMs ?? HEDGE_MS
   // each server once, then a second pass over the ones that failed fast (a 429 or 504 often clears a second later)
-  const first = opts.servers ?? overpassOrder()
+  const first = (opts.servers ?? overpassOrder()).filter(u => !dead.has(u))
+  if (!first.length) throw new Error('OpenStreetMap place lookup failed (every server refused this session)')
   const queue = [...first, ...first]
   const statuses: number[] = []
   const ctls: AbortController[] = []
@@ -96,6 +103,7 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch, opts: { parallel?: numbe
     }
     const start = () => {
       if (done) return
+      while (started < queue.length && dead.has(queue[started])) started++
       if (started >= queue.length) { if (!open) finish(new Error('OpenStreetMap place lookup failed (HTTP ' + (statuses.join(', ') || 0) + ')')); return }
       const url = queue[started++], t0 = Date.now(), second = started > first.length
       const ctl = new AbortController(); ctls.push(ctl)
@@ -105,14 +113,19 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch, opts: { parallel?: numbe
         if (second) await new Promise(r => setTimeout(r, 1000))
         if (done) throw new Error('done')
         const r = await f(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: anySignal([ctl.signal, AbortSignal.timeout(OVERPASS_EACH_MS)]) })
-        if (!r.ok) { statuses.push(r.status); throw new Error(String(r.status)) }
+        if (!r.ok) { statuses.push(r.status); if (r.refused || r.status >= 500) dead.add(url); throw new Error(String(r.status)) }
         const j = await r.json()
         // a busy server can answer 200 with a "runtime error" remark and no elements: that is a failure, not an empty square
-        if (j?.remark && !(j.elements ?? []).length) { statuses.push(200); throw new Error('remark') }
+        if (j?.remark && !(j.elements ?? []).length) { statuses.push(200); dead.add(url); throw new Error('remark') }
         return parseOverpass(j)
       }
       go().then(p => { noteHealth(url, true, Date.now() - t0); finish(undefined, p) },
-        () => { open--; if (done) return; noteHealth(url, false, Date.now() - t0); start() })
+        (e: any) => {
+          open--; if (done) return
+          // a fetch that threw without being cancelled here never reached the server: the mirror is down for this session
+          if (e instanceof TypeError && !ctl.signal.aborted) { statuses.push(0); dead.add(url) }
+          noteHealth(url, false, Date.now() - t0); start()
+        })
     }
     for (let i = 0; i < parallel; i++) start()
     // no answer yet: one more server every hedgeMs (only first-pass servers; the second pass starts only after failures)
