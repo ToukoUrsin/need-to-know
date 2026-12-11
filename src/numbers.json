@@ -131,7 +131,7 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "2488147acc",
+    "captionSha1": "ac29479223",
     "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged. f1d2893 (captionSha1 2488147acc): a town right after a site is its own chip and the two go in one cut (the Cherwell and Oxford are now two flags, one of them a name the rater did not mark), building words (Cabin, Mill, Church, Lodge) after a name, names no map has are a soft warning that is not counted: 21 photos still lead to the spot, recall 73.6%, precision 57.0%, 15 of 77.",
     "leakAfterNtk": 21,
     "recall": 73.6,
@@ -164,8 +164,8 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "f1d2893",
-      "captionSha1": "2488147acc",
+      "commit": "721e13f",
+      "captionSha1": "ac29479223",
       "caught": 139,
       "missed": 18,
       "falseFlags": 19,
@@ -189,7 +189,7 @@
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77); f1d2893 (captionSha1 2488147acc): a town after a site is its own chip, building words after a name, names no map has are a soft warning: same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77); f1d2893 (captionSha1 2488147acc): a town after a site is its own chip, building words after a name, names no map has are a soft warning: same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77; 721e13f (captionSha1 ac29479223): the rewrite adds back only area names the caption named (the search-box attack found added states): same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -1022,14 +1022,15 @@
     }
   },
   "searchAttack": {
-    "what": "A digger with a search box, no AI in the loop: each held-out caption (GPS removed; after Need to Know's rewrite) is cut into phrases by a fixed extractor (whole text, title, every run of capitalised words; eval/search/extract.ts, independent of src/core/caption.ts), each phrase is sent to Nominatim and Photon inside the public 0.2 degree square, and the caption leaks when any of the top 5 results lies within 1 km of the photo's page coordinates.",
+    "what": "A digger with a search box, no AI in the loop: each held-out caption (GPS removed; after Need to Know's rewrite, as the share page publishes it: flagged names and names no map has cut) is cut into phrases by a fixed extractor (whole text, title, every run of capitalised words; eval/search/extract.ts, independent of src/core/caption.ts), each phrase is sent to Nominatim and Photon inside the public 0.2 degree square, and the caption leaks when any of the top 5 results lies within 1 km of the photo's page coordinates.",
     "method": "eval/search/README.md",
     "script": "eval/search/attack.ts",
     "results": "eval/search/results.json (per photo, no coordinates)",
     "date": "2026-12-11",
-    "commit": "b163b0e",
-    "rulesCommit": "5f07dc8",
-    "captionSha1": "05e9595cfe",
+    "commit": "721e13f",
+    "rulesCommit": "721e13f",
+    "captionSha1": "ac29479223",
+    "rewriteState": "what the share page publishes by default (eval/run.ts field \"published\"): flagged names cut, names no map has cut too, area names only when the caption named them",
     "geocoders": [
       "https://nominatim.openstreetmap.org/search (limit 5, viewbox + bounded=1)",
       "https://photon.komoot.io/api (limit 5, bbox)"
@@ -1044,14 +1045,14 @@
         25.3,
         40.9
       ],
-      "rewrite": 17,
-      "rewritePct": 12.6,
+      "rewrite": 11,
+      "rewritePct": 8.1,
       "rewriteCi95": [
-        8,
-        19.2
+        4.6,
+        14
       ],
-      "stoppedByRewrite": 28,
-      "newAfterRewrite": 1
+      "stoppedByRewrite": 33,
+      "newAfterRewrite": 0
     },
     "within500m": {
       "strip": 34,
@@ -1060,14 +1061,14 @@
         18.6,
         33.1
       ],
-      "rewrite": 13,
-      "rewritePct": 9.6,
+      "rewrite": 8,
+      "rewritePct": 5.9,
       "rewriteCi95": [
-        5.7,
-        15.8
+        3,
+        11.3
       ],
-      "stoppedByRewrite": 22,
-      "newAfterRewrite": 1
+      "stoppedByRewrite": 26,
+      "newAfterRewrite": 0
     },
     "within2km": {
       "strip": 51,
@@ -1076,14 +1077,14 @@
         30,
         46.2
       ],
-      "rewrite": 24,
-      "rewritePct": 17.8,
+      "rewrite": 18,
+      "rewritePct": 13.3,
       "rewriteCi95": [
-        12.2,
-        25.1
+        8.6,
+        20.1
       ],
-      "stoppedByRewrite": 28,
-      "newAfterRewrite": 1
+      "stoppedByRewrite": 33,
+      "newAfterRewrite": 0
     },
     "nominatimOnly1km": {
       "strip": 36,
@@ -1092,13 +1093,13 @@
         19.9,
         34.7
       ],
-      "rewrite": 12,
-      "rewritePct": 8.9,
+      "rewrite": 6,
+      "rewritePct": 4.4,
       "rewriteCi95": [
-        5.2,
-        14.9
+        2.1,
+        9.4
       ],
-      "stoppedByRewrite": 24,
+      "stoppedByRewrite": 30,
       "newAfterRewrite": 0
     },
     "photonOnly1km": {
@@ -1108,14 +1109,14 @@
         25.3,
         40.9
       ],
-      "rewrite": 15,
-      "rewritePct": 11.1,
+      "rewrite": 11,
+      "rewritePct": 8.1,
       "rewriteCi95": [
-        6.8,
-        17.5
+        4.6,
+        14
       ],
-      "stoppedByRewrite": 30,
-      "newAfterRewrite": 1
+      "stoppedByRewrite": 33,
+      "newAfterRewrite": 0
     },
     "oneGuessNominatim1km": {
       "strip": 28,
@@ -1124,14 +1125,14 @@
         14.8,
         28.3
       ],
-      "rewrite": 6,
-      "rewritePct": 4.4,
+      "rewrite": 4,
+      "rewritePct": 3,
       "rewriteCi95": [
-        2.1,
-        9.4
+        1.2,
+        7.4
       ],
-      "stoppedByRewrite": 22,
-      "newAfterRewrite": 0
+      "stoppedByRewrite": 25,
+      "newAfterRewrite": 1
     },
     "withoutSquare1km": {
       "strip": 35,
@@ -1140,35 +1141,35 @@
         19.3,
         33.9
       ],
-      "rewrite": 5,
-      "rewritePct": 3.7,
+      "rewrite": 2,
+      "rewritePct": 1.5,
       "rewriteCi95": [
-        1.6,
-        8.4
+        0.4,
+        5.2
       ],
-      "stoppedByRewrite": 30,
+      "stoppedByRewrite": 33,
       "newAfterRewrite": 0
     },
     "chanceLevel1km": {
       "strip": 7.5,
-      "rewrite": 7.3,
+      "rewrite": 4.6,
       "note": "expected captions hit by the same number of pins dropped at random in the square"
     },
     "pinsPerCaption": {
-      "median": 4,
+      "median": 2,
       "max": 49
     },
     "preciseCoordinates": {
       "n": 121,
       "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
       "strip": 42,
-      "rewrite": 17
+      "rewrite": 11
     },
     "residual": {
-      "total": 17,
-      "viaStateOrCountryName": 10,
-      "other": 7,
-      "note": "state or country names the rewrite keeps or adds find facilities named after the state inside the square (University of Mississippi Field Station, Texas Freshwater Fisheries Center, Minnesota State Capitol), some by luck; the other 7 are names the rules do not flag (Kew Gardens, Smithsonian, US Supreme Court x2, Raleigh State Capitol, Broadstone visitor centre) and the common name \"Pitcher Plant\", also a trail 110 m away"
+      "total": 11,
+      "viaStateOrCountryName": 6,
+      "other": 5,
+      "note": "state or country names the photographer wrote and the rewrite keeps: North Carolina, Florida, Texas (Texas Freshwater Fisheries Center 0.3 km), United States x2, Minnesota (Minnesota State Capitol); 3 of the 6 are Photon hits at 0.5-1 km, about chance. The other 5: the common name \"Pitcher Plant\" (also a trail 110 m away), Smithsonian, Raleigh / \"State Capitol Protest\" (a city about the size of the square, kept on purpose), and \"SupremeCourt\" inside a file-name title (x2)"
     },
     "vsAiRater": {
       "note": "GPS removed, square known, either geocoder, 1 km, against the first AI rater (eval/heldout/labels.json)",
@@ -1176,6 +1177,202 @@
       "raterLeakNoHit": 20,
       "raterCleanAttackHit": 6,
       "raterCleanNoHit": 71
+    },
+    "history": {
+      "c5134a1": {
+        "captionSha1": "2488147acc",
+        "rewriteState": "as the share page publishes it (unmapped names cut, split chips); the rewrite still added the state",
+        "within500m": {
+          "rewrite": 13,
+          "rewritePct": 9.6,
+          "rewriteCi95": [
+            5.7,
+            15.8
+          ],
+          "stoppedByRewrite": 23,
+          "newAfterRewrite": 2
+        },
+        "within1km": {
+          "rewrite": 16,
+          "rewritePct": 11.9,
+          "rewriteCi95": [
+            7.4,
+            18.4
+          ],
+          "stoppedByRewrite": 30,
+          "newAfterRewrite": 2
+        },
+        "within2km": {
+          "rewrite": 24,
+          "rewritePct": 17.8,
+          "rewriteCi95": [
+            12.2,
+            25.1
+          ],
+          "stoppedByRewrite": 29,
+          "newAfterRewrite": 2
+        },
+        "chanceLevel1km": 7.6,
+        "preciseRewrite": 16,
+        "note": "5 of the 16 found only through a state name the rewrite added: Mississippi (from inside the cut University of Mississippi Field Station), Georgia x2 (Georgia's Living Wetlands), New Hampshire, \"Virginia, District of Columbia or Maryland\""
+      },
+      "5f07dc8": {
+        "what": "A digger with a search box, no AI in the loop: each held-out caption (GPS removed; after Need to Know's rewrite) is cut into phrases by a fixed extractor (whole text, title, every run of capitalised words; eval/search/extract.ts, independent of src/core/caption.ts), each phrase is sent to Nominatim and Photon inside the public 0.2 degree square, and the caption leaks when any of the top 5 results lies within 1 km of the photo's page coordinates.",
+        "method": "eval/search/README.md",
+        "script": "eval/search/attack.ts",
+        "results": "eval/search/results.json (per photo, no coordinates)",
+        "date": "2026-12-11",
+        "commit": "b163b0e",
+        "rulesCommit": "5f07dc8",
+        "captionSha1": "05e9595cfe",
+        "geocoders": [
+          "https://nominatim.openstreetmap.org/search (limit 5, viewbox + bounded=1)",
+          "https://photon.komoot.io/api (limit 5, bbox)"
+        ],
+        "intervals": "Wilson score 95%",
+        "n": 135,
+        "asPublished": 135,
+        "within1km": {
+          "strip": 44,
+          "stripPct": 32.6,
+          "stripCi95": [
+            25.3,
+            40.9
+          ],
+          "rewrite": 17,
+          "rewritePct": 12.6,
+          "rewriteCi95": [
+            8,
+            19.2
+          ],
+          "stoppedByRewrite": 28,
+          "newAfterRewrite": 1
+        },
+        "within500m": {
+          "strip": 34,
+          "stripPct": 25.2,
+          "stripCi95": [
+            18.6,
+            33.1
+          ],
+          "rewrite": 13,
+          "rewritePct": 9.6,
+          "rewriteCi95": [
+            5.7,
+            15.8
+          ],
+          "stoppedByRewrite": 22,
+          "newAfterRewrite": 1
+        },
+        "within2km": {
+          "strip": 51,
+          "stripPct": 37.8,
+          "stripCi95": [
+            30,
+            46.2
+          ],
+          "rewrite": 24,
+          "rewritePct": 17.8,
+          "rewriteCi95": [
+            12.2,
+            25.1
+          ],
+          "stoppedByRewrite": 28,
+          "newAfterRewrite": 1
+        },
+        "nominatimOnly1km": {
+          "strip": 36,
+          "stripPct": 26.7,
+          "stripCi95": [
+            19.9,
+            34.7
+          ],
+          "rewrite": 12,
+          "rewritePct": 8.9,
+          "rewriteCi95": [
+            5.2,
+            14.9
+          ],
+          "stoppedByRewrite": 24,
+          "newAfterRewrite": 0
+        },
+        "photonOnly1km": {
+          "strip": 44,
+          "stripPct": 32.6,
+          "stripCi95": [
+            25.3,
+            40.9
+          ],
+          "rewrite": 15,
+          "rewritePct": 11.1,
+          "rewriteCi95": [
+            6.8,
+            17.5
+          ],
+          "stoppedByRewrite": 30,
+          "newAfterRewrite": 1
+        },
+        "oneGuessNominatim1km": {
+          "strip": 28,
+          "stripPct": 20.7,
+          "stripCi95": [
+            14.8,
+            28.3
+          ],
+          "rewrite": 6,
+          "rewritePct": 4.4,
+          "rewriteCi95": [
+            2.1,
+            9.4
+          ],
+          "stoppedByRewrite": 22,
+          "newAfterRewrite": 0
+        },
+        "withoutSquare1km": {
+          "strip": 35,
+          "stripPct": 25.9,
+          "stripCi95": [
+            19.3,
+            33.9
+          ],
+          "rewrite": 5,
+          "rewritePct": 3.7,
+          "rewriteCi95": [
+            1.6,
+            8.4
+          ],
+          "stoppedByRewrite": 30,
+          "newAfterRewrite": 0
+        },
+        "chanceLevel1km": {
+          "strip": 7.5,
+          "rewrite": 7.3,
+          "note": "expected captions hit by the same number of pins dropped at random in the square"
+        },
+        "pinsPerCaption": {
+          "median": 4,
+          "max": 49
+        },
+        "preciseCoordinates": {
+          "n": 121,
+          "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
+          "strip": 42,
+          "rewrite": 17
+        },
+        "residual": {
+          "total": 17,
+          "viaStateOrCountryName": 10,
+          "other": 7,
+          "note": "state or country names the rewrite keeps or adds find facilities named after the state inside the square (University of Mississippi Field Station, Texas Freshwater Fisheries Center, Minnesota State Capitol), some by luck; the other 7 are names the rules do not flag (Kew Gardens, Smithsonian, US Supreme Court x2, Raleigh State Capitol, Broadstone visitor centre) and the common name \"Pitcher Plant\", also a trail 110 m away"
+        },
+        "vsAiRater": {
+          "note": "GPS removed, square known, either geocoder, 1 km, against the first AI rater (eval/heldout/labels.json)",
+          "raterLeakAttackHit": 38,
+          "raterLeakNoHit": 20,
+          "raterCleanAttackHit": 6,
+          "raterCleanNoHit": 71
+        }
+      }
     }
   },
   "inatScale": {
