@@ -1,0 +1,137 @@
+{
+ "date": "2026-12-11T09:21:27Z",
+ "api": "https://api.inaturalist.org/v1/observations?",
+ "seed": 20261211,
+ "windows": 80,
+ "counts": {
+  "all": {
+   "observations": {
+    "url": "https://api.inaturalist.org/v1/observations?per_page=0",
+    "total": 404743905
+   },
+   "hiddenLocation": {
+    "url": "https://api.inaturalist.org/v1/observations?obscuration=obscured,private&per_page=0",
+    "total": 25583476
+   },
+   "taxonGeoprivacyObscuredOrPrivate": {
+    "url": "https://api.inaturalist.org/v1/observations?taxon_geoprivacy=obscured_private&per_page=0",
+    "total": 5228085
+   },
+   "userGeoprivacyObscuredOrPrivate": {
+    "url": "https://api.inaturalist.org/v1/observations?geoprivacy=obscured_private&per_page=0",
+    "total": 20996830
+   },
+   "hiddenLocationResearchGrade": {
+    "url": "https://api.inaturalist.org/v1/observations?obscuration=obscured,private&quality_grade=research&per_page=0",
+    "total": 15017546
+   }
+  },
+  "plants": {
+   "observations": {
+    "url": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&per_page=0",
+    "total": 164915328
+   },
+   "hiddenLocation": {
+    "url": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&obscuration=obscured,private&per_page=0",
+    "total": 8085391
+   },
+   "taxonGeoprivacyObscuredOrPrivate": {
+    "url": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&taxon_geoprivacy=obscured_private&per_page=0",
+    "total": 1651656
+   },
+   "userGeoprivacyObscuredOrPrivate": {
+    "url": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&geoprivacy=obscured_private&per_page=0",
+    "total": 6702596
+   },
+   "hiddenLocationResearchGrade": {
+    "url": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&obscuration=obscured,private&quality_grade=research&per_page=0",
+    "total": 4319063
+   }
+  }
+ },
+ "notes": {
+  "all": {
+   "population": 25583476,
+   "filter": {
+    "obscuration": "obscured,private"
+   },
+   "windowIds": 984,
+   "sampled": 5049,
+   "withNote": 792,
+   "sharePct": 15.7,
+   "shareCi95": [
+    12.3,
+    20.1
+   ],
+   "estimateWithNote": 4013094,
+   "estimateCi95": [
+    3140077,
+    5148363
+   ],
+   "sampleQuery": "https://api.inaturalist.org/v1/observations?obscuration=obscured,private&id_above=<lo-1>&id_below=<lo+W>&order_by=id&order=asc&per_page=200"
+  },
+  "plants": {
+   "population": 8085391,
+   "filter": {
+    "iconic_taxa": "Plantae",
+    "obscuration": "obscured,private"
+   },
+   "windowIds": 3114,
+   "sampled": 4998,
+   "withNote": 532,
+   "sharePct": 10.6,
+   "shareCi95": [
+    8.6,
+    13.3
+   ],
+   "estimateWithNote": 860630,
+   "estimateCi95": [
+    691449,
+    1074193
+   ],
+   "sampleQuery": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&obscuration=obscured,private&id_above=<lo-1>&id_below=<lo+W>&order_by=id&order=asc&per_page=200"
+  },
+  "allTaxonHidden": {
+   "population": 5228091,
+   "filter": {
+    "taxon_geoprivacy": "obscured_private"
+   },
+   "windowIds": 4816,
+   "sampled": 4855,
+   "withNote": 706,
+   "sharePct": 14.5,
+   "shareCi95": [
+    11.4,
+    18.9
+   ],
+   "estimateWithNote": 760254,
+   "estimateCi95": [
+    593999,
+    990112
+   ],
+   "sampleQuery": "https://api.inaturalist.org/v1/observations?taxon_geoprivacy=obscured_private&id_above=<lo-1>&id_below=<lo+W>&order_by=id&order=asc&per_page=200"
+  },
+  "plantsTaxonHidden": {
+   "population": 1651662,
+   "filter": {
+    "iconic_taxa": "Plantae",
+    "taxon_geoprivacy": "obscured_private"
+   },
+   "windowIds": 15246,
+   "sampled": 4556,
+   "withNote": 463,
+   "sharePct": 10.2,
+   "shareCi95": [
+    8.3,
+    12.4
+   ],
+   "estimateWithNote": 167849,
+   "estimateCi95": [
+    137293,
+    205438
+   ],
+   "sampleQuery": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&taxon_geoprivacy=obscured_private&id_above=<lo-1>&id_below=<lo+W>&order_by=id&order=asc&per_page=200"
+  }
+ },
+ "maxId": 419677243
+}
