@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 // the database client is loaded with the first page that needs it, not with the home page
 const client = () => import('./backend').then(m => m.backend)
 
@@ -18,7 +18,9 @@ export const signedIn = () => user !== null
 export async function signOut() { await (await client()).auth.signOut(); user = null; emit() }
 export function useSession(): { user: User | null; ready: boolean } {
   const [, tick] = useState(0)
-  useEffect(() => { const f = () => tick(x => x + 1); subs.add(f); return () => { subs.delete(f) } }, [])
+  // the session may have arrived between this render and the subscription (a page loaded lazily): check once on subscribing
+  const seen = useRef({ user, ready }); seen.current = { user, ready }
+  useEffect(() => { const f = () => tick(x => x + 1); subs.add(f); if (seen.current.user !== user || seen.current.ready !== ready) f(); return () => { subs.delete(f) } }, [])
   return { user, ready }
 }
 
