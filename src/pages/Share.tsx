@@ -1,5 +1,6 @@
 // Share a find, one thing per step: the photo, the caption, who sees what, and the links.
-// The flow's state lives in this module, so Back and Forward between steps keep it; a reload starts again at the photo.
+// The flow's state lives in this module, so Back and Forward between steps keep it. A reload keeps the draft too: the photo's
+// bytes in IndexedDB, everything else in sessionStorage (this tab only), and the step in the URL is restored with them.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { captionCoverage, rewrite, scanCaption, type Flag } from '../core/caption'
 import { cellOf, type Cell } from '../core/geo'
@@ -33,7 +34,51 @@ interface Flow {
 const blank = (): Flow => ({ photo: null, sample: false, caption: '', original: null, point: null, taxon: null, gaz: null, steps: {}, verdict: null, run: 0, created: null })
 let flow: Flow = blank()
 const subs = new Set<() => void>()
-function set(patch: Partial<Flow>) { flow = { ...flow, ...patch }; subs.forEach(f => f()) }
+function set(patch: Partial<Flow>) { flow = { ...flow, ...patch }; saveDraft(); subs.forEach(f => f()) }
+
+// ---------- the draft, kept across a reload ----------
+const DRAFT = 'ntk:draft'
+function saveDraft() {
+  try {
+    if (!flow.photo) { sessionStorage.removeItem(DRAFT); return }
+    const { sample, caption, original, point, taxon, verdict, created } = flow
+    sessionStorage.setItem(DRAFT, JSON.stringify({ v: 1, sample, caption, original, point, taxon, verdict, created }))
+  } catch {}
+}
+function idb(): Promise<IDBDatabase> {
+  return new Promise((res, rej) => { const r = indexedDB.open('ntk', 1); r.onupgradeneeded = () => r.result.createObjectStore('draft'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
+}
+async function idbDo<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest | void): Promise<T | undefined> {
+  const db = await idb()
+  try {
+    return await new Promise<T | undefined>((res, rej) => {
+      const tx = db.transaction('draft', mode); const r = op(tx.objectStore('draft'))
+      tx.oncomplete = () => res(r ? r.result as T : undefined); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error)
+    })
+  } finally { db.close() }
+}
+/** The photo's own bytes (as dropped, before cleaning), so a reload can read it again; undefined clears it. */
+const keepPhotoBytes = (p?: { bytes: Uint8Array; name: string; type: string }) =>
+  idbDo('readwrite', s => p ? s.put(p, 'photo') : s.delete('photo')).catch(() => {})
+export function clearDraft() { flow = blank(); try { sessionStorage.removeItem(DRAFT) } catch {}; void keepPhotoBytes(); subs.forEach(s => s()) }
+
+let restoring: Promise<void> | null = null
+/** After a reload: the draft of this tab, if there is one, read back (the photo is read and cleaned again from its bytes). */
+export function restoreDraft(): Promise<void> {
+  if (flow.photo) return Promise.resolve()
+  return restoring ??= (async () => {
+    let d: any = null
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null') } catch {}
+    if (!d || d.v !== 1) return
+    const rec = await idbDo<{ bytes: Uint8Array; name: string; type: string }>('readonly', s => s.get('photo')).catch(() => undefined)
+    if (!rec?.bytes || flow.photo) return
+    let ph: Photo
+    try { ph = await readPhoto(new File([rec.bytes as BlobPart], rec.name, { type: rec.type })) } catch { return }
+    flow = { ...blank(), run: flow.run + 1, photo: ph, sample: !!d.sample, caption: d.caption ?? '', original: d.original ?? null, taxon: d.taxon ?? null, created: d.created ?? null }
+    subs.forEach(s => s())
+    if (d.point) { void locate(d.point.lat, d.point.lon); void checkTaxon() }
+  })().finally(() => { restoring = null })
+}
 function useFlow(): Flow {
   const [, tick] = useState(0)
   useEffect(() => { const f = () => tick(x => x + 1); subs.add(f); return () => { subs.delete(f) } }, [])
@@ -65,6 +110,7 @@ export async function startWithFile(f: File, sample = false): Promise<string> {
   try { ph = await readPhoto(f) } catch { return 'This file could not be read as a photo.' }
   const caption = ph.description && !/^(OLYMPUS|SONY|NIKON|CANON|DIGITAL CAMERA)/i.test(ph.description) ? ph.description : ''
   flow = { ...blank(), run: flow.run + 1, photo: ph, sample, caption, taxon: sample ? SAMPLES[0].taxon : null }
+  saveDraft(); void keepPhotoBytes({ bytes: ph.bytes, name: ph.name, type: ph.type })
   subs.forEach(s => s())
   if (ph.gps) { void locate(ph.gps.lat, ph.gps.lon); void checkTaxon() }
   return ''
@@ -78,7 +124,7 @@ export async function startWithSample(): Promise<string> {
 function useCheck(f: Flow) {
   const flags: Flag[] = useMemo(() => !f.gaz || !f.point ? [] : scanCaption({ text: f.caption, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin,
     species: [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[] }), [f.caption, f.gaz, f.point, f.taxon])
-  const clean = useMemo(() => f.gaz ? rewrite(f.caption, flags, f.gaz.admin, f.point ? cellOf(f.point.lat, f.point.lon).id : undefined) : f.caption, [f.caption, flags, f.gaz, f.point])
+  const clean = useMemo(() => f.gaz ? rewrite(f.caption, flags, f.gaz.admin, f.point ? cellOf(f.point.lat, f.point.lon).id : undefined, f.photo?.takenAt) : f.caption, [f.caption, flags, f.gaz, f.point, f.photo])
   const busy = !!f.point && (!f.gaz || Object.values(f.steps).some(s => s?.[0] === 'run'))
   const empty = !f.caption.trim()
   const lookupLate = Object.values(f.steps).some(s => s?.[0] === 'fail' || s?.[0] === 'late')
@@ -94,13 +140,18 @@ function useCheck(f: Flow) {
 
 export function Share() {
   const f = useFlow()
-  const step = (new URLSearchParams(location.search).get('step') as StepId) || 'photo'
-  // a reload loses the photo (it never left the browser): start again at the first step
-  useEffect(() => { if (step !== 'photo' && !f.photo) history.replaceState(null, '', '/share') }, [step, !!f.photo])
-  const at = f.photo ? step : 'photo'
-  const idx = STEPS.findIndex(s => s.id === at)
+  const asked = new URLSearchParams(location.search).get('step') as StepId
+  const step: StepId = STEPS.some(s => s.id === asked) ? asked : 'photo'
+  // after a reload the draft is read back first (photo bytes from IndexedDB, the rest from sessionStorage)
+  const [restored, setRestored] = useState(!!f.photo)
+  useEffect(() => { if (!restored) void restoreDraft().finally(() => setRestored(true)) }, [])
   const ready = { photo: !!f.photo && !!f.point && !!f.taxon, caption: true, people: true, share: true }
+  // a later step needs a photo with its place and species; without them the flow is at the photo step, and the URL says so
+  const at: StepId = !restored ? step : step !== 'photo' && !ready.photo ? 'photo' : step
+  useEffect(() => { if (restored && at !== step) history.replaceState(null, '', at === 'photo' ? '/share' : '/share?step=' + at) }, [restored, at, step])
+  const idx = STEPS.findIndex(s => s.id === at)
   useEffect(() => { window.scrollTo(0, 0) }, [at])
+  if (!restored) return <section class="wrap flow" aria-label="Share a find"><p class="hint" role="status">Reading your draft back…</p></section>
   return (
     <section class="wrap flow" aria-label="Share a find">
       <ol class="steps" aria-label="Steps">
@@ -119,7 +170,7 @@ function Nav(p: { back?: StepId; next?: (() => void) | null; label?: string; why
   return (
     <div class="flow-nav">
       {p.back ? <a class="btn ghost" href={'/share?step=' + p.back} onClick={e => { e.preventDefault(); history.back() }}>Back</a> : <span />}
-      {p.next !== undefined && <div class="next">{p.why && !p.next && <span class="hint">{p.why}</span>}<button class="btn primary" disabled={!p.next} onClick={() => p.next?.()}>{p.label ?? 'Next'}</button></div>}
+      {p.next !== undefined && <div class="next">{p.why && !p.next && <span class="why" role="status">{p.why}</span>}<button class="btn primary" disabled={!p.next} onClick={() => p.next?.()}>{p.label ?? 'Next'}</button></div>}
     </div>
   )
 }
@@ -189,7 +240,7 @@ function PhotoStep(p: { f: Flow; next: (() => void) | null }) {
           </div>
         </div>
       )}
-      <Nav next={p.next} label="Next: the caption" why={ph ? (!f.point ? 'Add where it was taken.' : !f.taxon ? 'Pick the species.' : '') : ''} />
+      <Nav next={p.next} label="Next: the caption" why={ph ? (!f.point ? 'First add where it was taken (above): the check needs its square.' : !f.taxon ? 'First pick the species (above): the app asks iNaturalist whether it hides this species here.' : '') : 'Add a photo, or use the sample.'} />
     </div>
   )
 }
@@ -349,7 +400,7 @@ function ShareStep(p: { f: Flow }) {
             <button class="btn ghost" onClick={() => downloadCard({ image: f.photo!.url, species: f.taxon!.name, common: f.taxon!.commonName, caption: publicCaption, credit: [f.photo!.artist, f.photo!.copyright].filter(Boolean).join(' · '), cell }, 'need-to-know-find.png')}><I.Down />Download the share card</button>
             <a class="btn plain" href={'/p/' + created.id}>Open the find</a>
           </div>
-          <button class="link-btn" onClick={() => { flow = blank(); subs.forEach(s => s()); go('/share') }}>Share another find</button>
+          <button class="link-btn" onClick={() => { clearDraft(); go('/share') }}>Share another find</button>
         </div>
       )}
       {!created && <Nav back="people" />}

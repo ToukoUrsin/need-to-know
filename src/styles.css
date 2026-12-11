@@ -411,6 +411,7 @@ html { scrollbar-color: var(--rule-strong) var(--ground); }
 .flow-h { font-family: var(--display); font-stretch: 68%; font-weight: 800; font-size: clamp(2rem, 1.3rem + 2.6vw, 3.4rem); line-height: 0.95; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
 .flow-nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--rule); margin-top: 0.6rem; }
 .flow-nav .next { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; justify-content: flex-end; }
+.flow-nav .why { color: var(--tape-ink); font-weight: 600; font-size: var(--step--1); max-width: 46ch; text-align: right; }
 .drop.big { min-height: 16rem; max-width: 44rem; }
 .drop.big .btn { pointer-events: none; margin-top: 0.6rem; }
 .or { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }

@@ -11,7 +11,7 @@ export function Species(p: { taxon: Taxon | null; onPick: (t: Taxon) => void }) 
   }, [q])
   return (
     <div class="field">
-      <label class="label" for="sp">What is it?</label>
+      <label class="label" for="sp">What is it? <span class="quiet">(needed: iNaturalist hides some species only)</span></label>
       {p.taxon && <p class="picked-sp">{p.taxon.commonName ? <>{p.taxon.commonName} · </> : null}<i>{p.taxon.name}</i></p>}
       <input id="sp" autocomplete="off" placeholder={p.taxon ? 'Change the species' : 'Start typing a name, e.g. pitcher plant'} value={q}
         onInput={e => { setQ((e.target as HTMLInputElement).value); setOpen(true) }} onFocus={() => setOpen(true)} />
