@@ -57,6 +57,13 @@ const invite = async (l: string) => { const r = await owner.from('find_invites')
 const invFriend = await invite('friend'), invSpare = await invite('spare')
 const acc = await friend.rpc('accept_invite', { invite: invFriend })
 if (acc.error) throw new Error('accept: ' + JSON.stringify(acc.error))
+// a second find of the same owner, with the friend invited too, takes the destructive attempts, so that where a refusal
+// fails (RLS off) the remaining checks still have the first find to work on
+const v = await owner.from('finds').insert({ species: 'Sarracenia purpurea', ...cell, caption: 'live check find 2' }).select('id').single()
+if (v.error) throw new Error('find 2: ' + JSON.stringify(v.error))
+const vid: string = v.data.id
+await owner.from('find_secrets').insert({ find_id: vid, lat: 42.3377, lon: -71.4244, original_caption: 'live check secret caption 2' })
+{ const t = await owner.from('find_invites').insert({ find_id: vid, label: 'friend' }).select('token').single(); await friend.rpc('accept_invite', { invite: t.data.token }) }
 await owner.from('inat_checks').upsert({ inat_login: 'live_check_' + ts, notes_checked: 3, notes_leaking: 1, leaking_ids: [1] })
 
 // --- the people who should see it ---
@@ -81,7 +88,7 @@ await check('signed out', 'read account checks', 'refused', () => anon.from('ina
 await check('signed out', 'accept an invite link', 'refused', () => anon.rpc('accept_invite', { invite: invSpare }))
 await check('signed out', 'save a find', 'refused', () => anon.from('finds').insert({ species: 'x', ...cell }).select('id'))
 await check('signed out', 'add names to the shared names cache', 'refused', () => anon.rpc('remember_places', { cell: '-200:-700', places: [{ source: 'osm', name: 'live check ' + ts, lat: -39.9, lon: -139.9 }] }))
-await check('signed out', 'delete the find', 'refused', () => anon.from('finds').delete().eq('id', id).select('id'))
+await check('signed out', 'delete the find', 'refused', () => anon.from('finds').delete().eq('id', vid).select('id'))
 
 // --- a signed-in stranger ---
 await check('signed-in stranger', 'read the exact point', 'refused', () => stranger.from('find_secrets').select('lat,lon').eq('find_id', id))
@@ -92,22 +99,22 @@ await check('signed-in stranger', 'list who was invited', 'refused', () => stran
 await check('signed-in stranger', 'read who owns the find', 'refused', () => stranger.from('finds').select('owner_id').eq('id', id))
 await check('signed-in stranger', 'owns_find says yes', 'refused', () => stranger.rpc('owns_find', { fid: id }))
 await check('signed-in stranger', "read another account's checks", 'refused', () => stranger.from('inat_checks').select('inat_login'))
-await check('signed-in stranger', "rewrite the public caption", 'refused', () => stranger.from('finds').update({ caption: 'changed' }).eq('id', id).select('id'))
-await check('signed-in stranger', 'make the find private', 'refused', () => stranger.from('finds').update({ is_public: false }).eq('id', id).select('id'))
-await check('signed-in stranger', 'delete the find', 'refused', () => stranger.from('finds').delete().eq('id', id).select('id'))
-await check('signed-in stranger', 'delete the point', 'refused', () => stranger.from('find_secrets').delete().eq('find_id', id).select('find_id'))
+await check('signed-in stranger', "rewrite the public caption", 'refused', () => stranger.from('finds').update({ caption: 'changed' }).eq('id', vid).select('id'))
+await check('signed-in stranger', 'make the find private', 'refused', () => stranger.from('finds').update({ is_public: false }).eq('id', vid).select('id'))
+await check('signed-in stranger', 'delete the point', 'refused', () => stranger.from('find_secrets').delete().eq('find_id', vid).select('find_id'))
 await check('signed-in stranger', "put a second point on another's find", 'refused', () => stranger.from('find_secrets').insert({ find_id: id, lat: 42.3, lon: -71.5 }).select('find_id'))
 await check('signed-in stranger', "make an invite link for another's find", 'refused', () => stranger.from('find_invites').insert({ find_id: id, label: 'mine now' }).select('token'))
 await check('signed-in stranger', 'add itself as a viewer', 'refused', () => stranger.from('find_viewers').insert({ find_id: id, viewer_id: 'x', owner_id: 'x' }).select('find_id'))
-await check('signed-in stranger', 'remove the invited friend', 'refused', () => stranger.from('find_viewers').delete().eq('find_id', id).select('viewer_id'))
+await check('signed-in stranger', 'remove the invited friend', 'refused', () => stranger.from('find_viewers').delete().eq('find_id', vid).select('viewer_id'))
+await check('signed-in stranger', 'delete the find', 'refused', () => stranger.from('finds').delete().eq('id', vid).select('id'))
 await check('signed-in stranger', 'accept a made-up invite', 'refused', () => stranger.rpc('accept_invite', { invite: '00000000-0000-4000-8000-000000000000' }))
 await check('signed-in stranger', 'reuse the friend\'s used invite link', 'refused', () => stranger.rpc('accept_invite', { invite: invFriend }))
 
 // --- the invited friend can look, not change ---
 await check('invited friend', 'list the invite links', 'refused', () => friend.from('find_invites').select('token').eq('find_id', id))
 await check('invited friend', 'make a new invite link', 'refused', () => friend.from('find_invites').insert({ find_id: id, label: 'pass it on' }).select('token'))
-await check('invited friend', 'rewrite the public caption', 'refused', () => friend.from('finds').update({ caption: 'changed' }).eq('id', id).select('id'))
-await check('invited friend', 'delete the point', 'refused', () => friend.from('find_secrets').delete().eq('find_id', id).select('find_id'))
+await check('invited friend', 'rewrite the public caption', 'refused', () => friend.from('finds').update({ caption: 'changed' }).eq('id', vid).select('id'))
+await check('invited friend', 'delete the point', 'refused', () => friend.from('find_secrets').delete().eq('find_id', vid).select('find_id'))
 await check('invited friend', 'see who else was invited', 'refused', () => friend.from('find_viewers').select('viewer_id').eq('find_id', id).neq('viewer_id', '-'),
   r => !r.error && Array.isArray(r.data) && r.data.length > 1)
 
@@ -177,7 +184,7 @@ if (!demoSkip) {
 
 // --- the owner deletes the find: the friend loses the point too ---
 await owner.from('inat_checks').delete().eq('inat_login', 'live_check_' + ts)
-await owner.from('finds').delete().eq('id', id)
+await owner.from('finds').delete().in('id', [id, vid])
 await check('invited friend', 'read the point after the owner deleted the find', 'refused', () => friend.from('find_secrets').select('lat,lon').eq('find_id', id))
 
 const refusals = rows.filter(r => r.expect === 'refused'), allowed = rows.filter(r => r.expect === 'allowed')

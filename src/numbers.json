@@ -662,5 +662,21 @@
       "national park or forest treated as a small site",
       "a flag across a line break"
     ]
+  },
+  "liveChecks": {
+    "checks": 70,
+    "passed": 70,
+    "refusals": 58,
+    "leaked": 0,
+    "allowed": 12,
+    "allowedWorked": 12,
+    "rlsOffChecks": 57,
+    "rlsOffRefusals": 47,
+    "rlsOffLeaked": 15,
+    "races": 3,
+    "raceRoundsOneWinner": 3,
+    "rlsOffWhere": "local stack (a second cloud environment is refused by the account IAM guardrail); deleted after the run",
+    "at": "2026-12-11T03:52:11.586Z",
+    "source": "eval/live-checks.json"
   }
 }
