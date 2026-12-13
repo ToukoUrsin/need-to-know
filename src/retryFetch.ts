@@ -3,7 +3,8 @@
 // cannot do anything twice:
 //  - reads (GET, HEAD) and DELETE;
 //  - the inserts the app makes with its own random id or token (finds, find_secrets, find_invites): a second copy of a row that
-//    already landed is refused by the primary key (HTTP 409, code 23505), and the app reads that as "saved";
+//    already landed is refused by the primary key (HTTP 409 WRITE_CONFLICT), and the app reads the row back and counts it as
+//    saved when it is there (src/actions.ts);
 //  - accept_invite: one invite gives one person one use, so a second copy is refused ("already used"); the row lock that makes
 //    two people racing for one link end with one winner is unchanged (migrations/20261211140000_demo_sandbox.sql);
 //  - the account check upsert (resolution=merge-duplicates), remember_places (on conflict do nothing), owns_find (a read);

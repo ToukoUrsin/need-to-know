@@ -10,13 +10,17 @@ type Drop = 'before' | 'after'   // the request never reached the server, or it 
 function fakeBackend(me: string) {
   const finds = new Map<string, any>(), secrets = new Map<string, any>(), invites = new Map<string, any>(), viewers = new Set<string>()
   const drops: { match: RegExp; how: Drop }[] = []
+  const refuse = { secrets: false }   // a policy refusal: 409 like a duplicate, but no row is there
   const urls: string[] = []
   const json = (status: number, body: unknown) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-  const dup = () => json(409, { code: '23505', message: 'duplicate key value violates unique constraint', details: null, hint: null })
+  // the Data API answers a duplicate key like any refused write (checked on preview, fix-r3.md)
+  const dup = () => json(409, { code: 'WRITE_CONFLICT', message: 'the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it', details: null, hint: null })
+  const eq = (u: URL, k: string) => u.searchParams.get(k)?.replace('eq.', '') ?? ''
   function serve(url: string, init: RequestInit): Response {
     const u = new URL(url), method = (init.method ?? 'GET').toUpperCase(), body = init.body ? JSON.parse(String(init.body)) : null
     const row = Array.isArray(body) ? body[0] : body
     if (method === 'POST' && u.pathname === '/rest/finds') { if (finds.has(row.id)) return dup(); finds.set(row.id, { ...row, expires_at: null }); return json(201, null) }
+    if (method === 'POST' && u.pathname === '/rest/find_secrets' && (refuse.secrets || !finds.has(row.find_id))) return dup()
     if (method === 'POST' && u.pathname === '/rest/find_secrets') { if (secrets.has(row.find_id)) return dup(); secrets.set(row.find_id, row); return json(201, null) }
     if (method === 'POST' && u.pathname === '/rest/find_invites') { if (invites.has(row.token)) return dup(); invites.set(row.token, { ...row, uses_left: 1 }); return json(201, null) }
     if (method === 'POST' && u.pathname === '/rest/rpc/accept_invite') {
@@ -28,7 +32,9 @@ function fakeBackend(me: string) {
       const inv = invites.get(body.invite)
       return json(200, inv && viewers.has(inv.find_id + '|' + me) ? inv.find_id : null)
     }
-    if (method === 'GET' && u.pathname === '/rest/finds') { const id = u.searchParams.get('id')!.replace('eq.', ''); const f = finds.get(id); return json(200, f ? [{ expires_at: f.expires_at }] : []) }
+    if (method === 'GET' && u.pathname === '/rest/finds') { const f = finds.get(eq(u, 'id')); return json(200, f ? [{ id: f.id, expires_at: f.expires_at }] : []) }
+    if (method === 'GET' && u.pathname === '/rest/find_secrets') { const s = secrets.get(eq(u, 'find_id')); return json(200, s ? [{ find_id: s.find_id }] : []) }
+    if (method === 'GET' && u.pathname === '/rest/find_invites') { const i = invites.get(eq(u, 'token')); return json(200, i ? [{ token: i.token }] : []) }
     if (method === 'DELETE' && u.pathname === '/rest/finds') { finds.delete(u.searchParams.get('id')!.replace('eq.', '')); return json(204, null) }
     return json(404, { code: 'PGRST', message: 'not in the fake: ' + method + ' ' + u.pathname })
   }
@@ -44,7 +50,7 @@ function fakeBackend(me: string) {
     return serve(url, init ?? {})
   }
   const db = createClient(URL_, 'test-publishable-key', { global: { fetch: makeRetryFetch(base, async () => {}) }, db: { retry: false } } as any)
-  return { db, finds, secrets, invites, viewers, drop: (match: RegExp, how: Drop, times = 1) => { for (let k = 0; k < times; k++) drops.push({ match, how }) }, calls: (match: RegExp) => urls.filter(u => match.test(u)).length }
+  return { db, refuse, finds, secrets, invites, viewers, drop: (match: RegExp, how: Drop, times = 1) => { for (let k = 0; k < times; k++) drops.push({ match, how }) }, calls: (match: RegExp) => urls.filter(u => match.test(u)).length }
 }
 
 const FIND = { species: 'Sarracenia purpurea', caption: 'Pitcher plants.', cell_id: '178:-396' }
@@ -79,6 +85,17 @@ describe('Create the find, when the network drops', () => {
     const r = await saveFind(b.db, p, FIND, SECRET, false)
     expect(r.id).toBe(p.id)
     expect([b.finds.size, b.secrets.size, b.invites.size]).toEqual([1, 1, 1])
+  })
+})
+
+describe('a 409 that is not our own earlier copy', () => {
+  it('a refused point (409, and no row when read back) is a refusal: not saved, and the public half is taken back', async () => {
+    const b = fakeBackend('owner')
+    b.refuse.secrets = true
+    const e = await saveFind(b.db, newPending(), FIND, SECRET, false).catch(x => x)
+    expect(e).toBeInstanceOf(ActionError)
+    expect(e.kind).toBe('refused')
+    expect([b.finds.size, b.secrets.size, b.invites.size]).toEqual([0, 0, 0])
   })
 })
 

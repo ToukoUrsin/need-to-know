@@ -1,5 +1,5 @@
 // Live checks of the two database changes that make a resent write safe (migrations/20261213030000_retry_safe_invites.sql):
-//  - an invite insert with the app's own token: allowed once, a second copy refused as a duplicate key (no second link);
+//  - a find, its point and an invite with the app's own id or token: allowed once, a second copy refused (HTTP 409), one row;
 //  - invite_opened_by_me: the find id for the account that used the invite, nothing for anyone else;
 //  - accept_invite unchanged: a used invite still refuses another account, and the same account's second accept is refused too.
 // Usage: npx tsx scripts/retry-checks.ts <backendUrl> <publishableKey>
@@ -26,15 +26,17 @@ const id = crypto.randomUUID()
 const f = await owner.from('finds').insert({ id, species: 'Sarracenia purpurea', ...cell, caption: 'retry check find' })
 rec('owner', 'save a find with the app\'s own id', !f.error, f)
 const f2 = await owner.from('finds').insert({ id, species: 'Sarracenia purpurea', ...cell, caption: 'retry check find' })
-rec('owner', 'the same find again: refused as a duplicate (23505)', f2.error?.code === '23505', f2)
+// the Data API answers a duplicate key with 409 WRITE_CONFLICT; the app then reads the row back (src/actions.ts)
+const dupe = (r: any) => r.status === 409 && !!r.error
+rec('owner', 'the same find again: refused (409), one row there', dupe(f2) && (await owner.from('finds').select('id').eq('id', id)).data?.length === 1, f2)
 const s = await owner.from('find_secrets').insert({ find_id: id, lat: 42.31, lon: -71.52, original_caption: 'retry check' })
 const s2 = await owner.from('find_secrets').insert({ find_id: id, lat: 42.31, lon: -71.52, original_caption: 'retry check' })
-rec('owner', 'the same point again: refused as a duplicate (23505)', !s.error && s2.error?.code === '23505', s2)
+rec('owner', 'the same point again: refused (409), one row there', !s.error && dupe(s2) && (await owner.from('find_secrets').select('find_id').eq('find_id', id)).data?.length === 1, s2)
 const token = crypto.randomUUID()
 const i1 = await owner.from('find_invites').insert({ find_id: id, label: 'retry', token })
 rec('owner', 'make an invite with the app\'s own token', !i1.error, i1)
 const i2 = await owner.from('find_invites').insert({ find_id: id, label: 'retry', token })
-rec('owner', 'the same invite again: refused as a duplicate (23505), no second link', i2.error?.code === '23505', i2)
+rec('owner', 'the same invite again: refused (409), no second link', dupe(i2), i2)
 const list = await owner.from('find_invites').select('token').eq('find_id', id)
 rec('owner', 'one invite link for the find', !list.error && list.data.length === 1, list)
 const before = await friend.rpc('invite_opened_by_me', { invite: token })
