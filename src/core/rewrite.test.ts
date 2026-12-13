@@ -137,7 +137,8 @@ describe('rewrite leaves a sentence a person would post', () => {
   })
   it('r9 test captions', () => {
     const scan = (text: string, places: any[] = []) => scanCaption({ text, lat: 35.28, lon: -82.73, places, admin: { names: ['North Carolina', 'United States'] } }).map(f => f.text)
-    expect(scan('Ginseng on the cove slope, maybe ten minutes up from the Big Ivy picnic area.')).toContain('Big Ivy picnic area')
+    // since 13.12 the distance to it goes with the name ("the" before the name no longer stops the distance rule)
+    expect(scan('Ginseng on the cove slope, maybe ten minutes up from the Big Ivy picnic area.')).toContain('maybe ten minutes up from the Big Ivy picnic area')
     expect(scan("Grass pinks in the wet ditch, across from the Lowe's in Tallahassee.")).toContain("the Lowe's")
     expect(scan('Fairy slippers just past the old lookout spur off SR 14.')).toContain('the old lookout spur')
     expect(scan('Christmas fern and maidenhair on the trail.')).toEqual([])

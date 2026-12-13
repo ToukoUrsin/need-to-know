@@ -47,8 +47,11 @@ export interface Flag {
 export interface Hint { start: number; end: number; text: string }
 
 // Buildings with a name ("the John Oliver Cabin", "Elkmont Chapel"): one spot, whether or not a map has it
+const LODGING = ['Inn', 'Hotel', 'Motel', 'Resort', 'Hostel', 'Guest House', 'Guesthouse', 'Information Center', 'Information Centre', 'Visitors Centre', 'Picnic Area', 'General Store']
 const BUILDING_AFTER = ['Cabin', 'Cabins', 'Hut', 'Shelter', 'Lodge', 'Chapel', 'Church', 'Mill', 'Gristmill', 'Bridge', 'Dam', 'Cemetery', 'Homestead', 'Barn',
-  'Schoolhouse', 'School House', 'Lighthouse', 'Tower', 'Fire Tower', 'Lookout Tower', 'Ranger Station', 'Visitor Center', 'Visitors Center', 'Visitor Centre', 'Homeplace', 'Home Place']
+  'Schoolhouse', 'School House', 'Lighthouse', 'Tower', 'Fire Tower', 'Lookout Tower', 'Ranger Station', 'Visitor Center', 'Visitors Center', 'Visitor Centre', 'Homeplace', 'Home Place',
+  // lodging and visitor points: "the National Park Inn", "Paradise Lodge", "Elkmont Campground", "Sunrise Visitor Center" are one spot
+  ...LODGING]
 
 // Feature words: a capitalised name next to one of these is a site, not a region.
 const FEATURE_AFTER = [
@@ -76,7 +79,7 @@ const FEATURE_BEFORE = [
 const COARSE_WORDS = /\b(?:County|Co\.?|Cnty\.?|Parish|Borough|Province|Provincia|Region|Département|Departement|Department|Kreis|Landkreis|Bezirk|Okres|Kraj|State(?! (?:Park|Natural|Nature|Preserve|Game|Wildlife|Recreation|Beach|Reserve|University|College|Hospital))|Commonwealth|Prefecture|Wilderness|National Forest|State Forest|National Grassland|Bioregion|Ecoregion|Mountains|Range|Plateau|Peninsula|Coast|Highlands|Lowlands|Piedmont|Appalachians|Alps|Pyrenees|Carpathians|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|National Recreation Area|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|NP|N\.P\.|NF|N\.F\.)(?![\p{L}\p{N}])/u
 
 // Right after a name, these make it a county, a big forest or a range: "Washington Co.", "White Mountain National Forest".
-const COARSE_NEXT = /^[ \t]+(?:County|Co\.?|Cnty\.?|Parish|Shire|NP|NF|National Forest|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|State Forest|Wilderness|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|Mountains|Range)(?![\p{L}\p{N}])(?![ \t]+(?:Area|Park|Preserve|Trail|Trailhead|Road|Rd|Campground|Sanctuary|Lake|Pond|Creek|Station|Fairgrounds|Airport))/u
+const COARSE_NEXT = /^[ \t]+(?:County|Co\.?|Cnty\.?|Parish|Shire|NP|NF|National Forest|Nat'?l\.? For(?:est|\.)?|Nat\. For(?:est|\.)?|State Forest|Wilderness|National Park|Nat'?l\.? Park|Nat\. Park|National Lakeshore|National Seashore|Mountains|Range)(?![\p{L}\p{N}])(?![ \t]+(?:Area|Park|Preserve|Trail|Trailhead|Road|Rd|Campground|Sanctuary|Lake|Pond|Creek|Station|Fairgrounds|Airport|Inn|Lodge|Hotel|Motel|Resort|Hostel|Visitors?|Information|Ranger|Picnic|General Store|Cabins?|Chapel)(?![\p{L}]))/u
 // "suburban Springfield", "near Springfield": words that narrow a city down to part of it
 const NARROW_BEFORE = /(?:\b(?:near|nr\.?|outside(?:\s+of)?|suburban|downtown|uptown|outskirts\s+of|edge\s+of|(?:just\s+|right\s+)?(?:north|south|east|west|N|S|E|W|NE|NW|SE|SW)\s+of))\s+$/i
 const SETTLEMENT = /^(?:city|town|village|hamlet|suburb|neighbourhood|quarter|locality|isolated_dwelling|administrative|census|place)$/
@@ -266,7 +269,7 @@ export function isCoarsePlace(p: Place, cell: Cell): boolean {
 
 function overlaps(flags: Flag[], s: number, e: number): boolean { return flags.some(f => s < f.end && e > f.start) }
 
-const SITE_END = new RegExp('(?:' + FEATURE_AFTER.filter(w => !/^(Wood|Woods|Common|Down|Downs|Head|Key|Branch|Fork|Rain)$/.test(w)).map(escapeRe).join('|') + ")(?:'s)?$")
+const SITE_END = new RegExp('(?:' + [...FEATURE_AFTER, ...BUILDING_AFTER].filter(w => !/^(Wood|Woods|Common|Down|Downs|Head|Key|Branch|Fork|Rain)$/.test(w)).map(escapeRe).join('|') + ")(?:'s)?$")
 function isCoarseName(name: string, admin: Admin): boolean {
   const n = norm(name)
   if (SITE_END.test(name.trim()) && !/\b(?:Wilderness|National Forest|State Forest|National Park|Nat'?l\.? Park|Nat\. Park)$/.test(name.trim())) return false
@@ -626,7 +629,8 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
     // the pattern is case-blind, so the name ends at the first word not written with a capital
     const p0 = pieces(m[2])[0]
     const ws = m[2].slice(0, p0[1]).split(/(?=\s)/)
-    const name = ws.slice(0, Math.max(0, ws.findIndex(w => !/^\s*\p{Lu}/u.test(w))) || ws.length).join('').replace(/[.,;:]+$/, '')
+    const lower = ws.findIndex(w => !/^\s*\p{Lu}/u.test(w))
+    const name = ws.slice(0, lower < 0 ? ws.length : lower).join('').replace(/[.,;:]+$/, '')
     if (!name || !/^\p{Lu}/u.test(name)) continue
     const first = name.split(/\s+/)[0]
     if (!distSmall(m[1]) || STOP_CAPS.has(first) || MONTH_NAME.test(first) || speciesWords.has(norm(first))) continue
@@ -811,7 +815,7 @@ const UNIT = String.raw`(?:km|kms|kilomet(?:er|re)s?|klicks?|mi|miles?|m|met(?:e
 const MODE = String.raw`(?:['’]?s?[\s-]*(?:walk|walking|drive|driving|hike|hiking|ride|bike\s+ride|paddle|stroll|by\s+car|on\s+foot))?`
 const DIST_PHRASE = String.raw`(?:(?:just|about|around|roughly|approximately|approx\.?|some|only|maybe|less\s+than|under|nearly|almost|~)\s*)?(?:${NUM_W}[\s-]*${UNIT}${MODE}|(?:a|one)\s+mile${MODE}|half\s+an\s+hour${MODE}|a\s+half[\s-]hour${MODE}|a\s+(?:short|quick|little|brief|easy|nice|few\s+minutes['’]?)\s+(?:walk|drive|hike|ride|way|distance|paddle|bike\s+ride|stroll)|a\s+stone['’]?s\s+throw|minutes)`
 const DIST_DIR = String.raw`(?:\s+(?:due\s+)?(?:north|south|east|west|north-?east|north-?west|south-?east|south-?west|northeast|northwest|southeast|southwest|[NSEW]|NE|NW|SE|SW|NNE|NNW|ENE|ESE|SSE|SSW|WSW|WNW|upstream|downstream|uphill|downhill|up(?:-|\s)?river|down(?:-|\s)?river|inland|out|outside|away))?`
-const DIST_FROM = new RegExp(String.raw`(?<![\p{L}\p{N}])(${DIST_PHRASE})${DIST_DIR}\s+(?:from|of|outside(?:\s+of)?|out\s+of|past|beyond|away\s+from|short\s+of|before|after|up\s+from|down\s+from|west\s+of|east\s+of|north\s+of|south\s+of)\s+(?:(?:the\s+)?(?:town|village|city|centre|center)\s+of\s+|downtown\s+|central\s+)?((?:${WORD})(?:[ \t]+${WORD}){0,3})`, 'giu')
+const DIST_FROM = new RegExp(String.raw`(?<![\p{L}\p{N}])(${DIST_PHRASE})${DIST_DIR}\s+(?:from|of|outside(?:\s+of)?|out\s+of|past|beyond|away\s+from|short\s+of|before|after|up\s+from|down\s+from|west\s+of|east\s+of|north\s+of|south\s+of)\s+(?:(?:the\s+)?(?:town|village|city|centre|center)\s+of\s+|downtown\s+|central\s+|the\s+(?:(?:old|historic|main|big|little|upper|lower|new)\s+)?)?((?:${WORD})(?:[ \t]+${WORD}){0,3})`, 'giu')
 const MONTH_NAME = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?$/
 const LONG_SITE_WHY = 'a trail or river longer than the square, named with a site on it, narrows the search to that stretch'
 const LINEAR = /^(?:path|footway|track|trail|route|hiking|bridleway|cycleway|river|stream|canal)$/
