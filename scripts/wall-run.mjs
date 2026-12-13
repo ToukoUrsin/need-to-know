@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The film wall: the real /posted check run on many real public iNaturalist accounts, one after another, stranger view.
+// The 30-account study: the real /posted check run on many real public iNaturalist accounts, one after another, stranger view.
 //
 //   node scripts/wall-run.mjs pick   --out DIR [--seed 20261208] [--n 30] [--spare 8]
 //   node scripts/wall-run.mjs run    --out DIR [--from 0] [--to 38] [--url https://preview-rgpj--need-to-know.amplify.app]
