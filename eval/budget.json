@@ -1,0 +1,61 @@
+{
+  "fetchedAt": "2026-12-13T21:07:06Z",
+  "note": "Read-only API reads by the app's author. The budget filters on the AWS Amplify service, so it covers every Amplify app on the account, this one included. IncludeCredit is true: credits count against the spend.",
+  "budget": {
+    "command": "aws budgets describe-budget --account-id ACCOUNT --budget-name hk-amplify-1usd",
+    "response": {
+      "BudgetName": "hk-amplify-1usd",
+      "BudgetLimit": {
+        "Amount": "1.0",
+        "Unit": "USD"
+      },
+      "CostFilters": {
+        "Service": [
+          "AWS Amplify"
+        ]
+      },
+      "CostTypes": {
+        "IncludeTax": true,
+        "IncludeSubscription": true,
+        "UseBlended": false,
+        "IncludeRefund": true,
+        "IncludeCredit": true,
+        "IncludeUpfront": true,
+        "IncludeRecurring": true,
+        "IncludeOtherSubscription": true,
+        "IncludeSupport": true,
+        "IncludeDiscount": true,
+        "UseAmortized": false
+      },
+      "TimeUnit": "MONTHLY",
+      "TimePeriod": {
+        "Start": "2026-12-01T00:00:00+00:00",
+        "End": "2087-06-15T00:00:00+00:00"
+      },
+      "CalculatedSpend": {
+        "ActualSpend": {
+          "Amount": "0.0",
+          "Unit": "USD"
+        },
+        "ForecastedSpend": {
+          "Amount": "0.0",
+          "Unit": "USD"
+        }
+      },
+      "BudgetType": "COST",
+      "LastUpdatedTime": "2026-12-13T14:21:19.247000+00:00",
+      "HealthStatus": {
+        "Status": "HEALTHY",
+        "LastUpdatedTime": "2026-12-13T14:21:18.293000+00:00"
+      }
+    }
+  },
+  "costExplorer": {
+    "command": "aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-14 --granularity MONTHLY --metrics UnblendedCost --filter '{\"Dimensions\":{\"Key\":\"SERVICE\",\"Values\":[\"AWS Amplify\"]}}' --group-by Type=DIMENSION,Key=RECORD_TYPE",
+    "start": "2026-12-01",
+    "endExclusive": "2026-12-14",
+    "estimated": true,
+    "usageUsd": "0.0001554749",
+    "creditUsd": "-0.0001554788"
+  }
+}

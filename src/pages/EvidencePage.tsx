@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import N from '../numbers.json'
 import LC from '../../eval/live-checks.json'
+import BUDGET from '../../eval/budget.json'
 import { backend } from '../backend'
 import { Evidence } from '../ui/Evidence'
 
@@ -52,9 +53,38 @@ function PlaceCount() {
   )
 }
 
+/** The size of the whole database, read now: pg_database_size through the db_stats view */
+function DbSize() {
+  const [s, setS] = useState<{ db_bytes: number; read_at: string } | null | 'error'>(null)
+  useEffect(() => {
+    backend.from('db_stats').select('db_bytes, read_at').maybeSingle()
+      .then((r: any) => setS(r.error || !r.data ? 'error' : r.data), () => setS('error'))
+  }, [])
+  if (s === null) return <p class="stat"><span class="stat-n num">…</span> <span class="stat-l">reading the database size</span></p>
+  if (s === 'error') return <p class="stat"><span class="stat-l">The database did not answer just now; reload to read its size.</span></p>
+  const b = Number(s.db_bytes)
+  return (
+    <p class="stat"><span class="stat-n num">{Math.round(b / 1e6).toLocaleString('en-US')} MB</span> <span class="stat-l">the whole database, place names included ({b.toLocaleString('en-US')} bytes). Read live from the database's <code>db_stats</code> view (<code>pg_database_size</code>) at {utc(new Date(s.read_at).toISOString())}.</span></p>
+  )
+}
+
+/** The AWS budget reading saved in eval/budget.json: fetched by API, dated */
+function Budget() {
+  const B = BUDGET as any, bu = B.budget.response, ce = B.costExplorer
+  const usd = (x: string, d = 2) => '$' + Number(x).toFixed(d)
+  const month = new Date(B.fetchedAt).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const lastDay = new Date(Date.parse(ce.endExclusive) - 864e5).getUTCDate()
+  return (
+    <>
+      <p class="stat"><span class="stat-n num">{usd(bu.CalculatedSpend.ActualSpend.Amount)}</span> <span class="stat-l">actual and {usd(bu.CalculatedSpend.ForecastedSpend.Amount)} forecast for {month}, on the AWS Budgets alarm <code>{bu.BudgetName}</code> ({usd(bu.BudgetLimit.Amount)} a month on the {bu.CostFilters.Service.join(', ')} service, credits counted). Fetched by API on {utc(B.fetchedAt)}; AWS last updated it at {utc(new Date(bu.LastUpdatedTime).toISOString())}.</span></p>
+      <p class="fine">Before credits, Cost Explorer shows {usd(ce.usageUsd, 4)} of Amplify usage for 1–{lastDay} {month} ({usd(ce.creditUsd, 4)} in credits). Both readings cover every Amplify app on the account, this one included. As AWS returned them: <a href={src('eval/budget.json')}>eval/budget.json</a>.</p>
+    </>
+  )
+}
+
 export function EvidencePage() {
   const h = (N as any).heldout, d = (N as any).dev, w = (N as any).wild, fw = (N as any).filmWall
-  const sr = w?.secondRater, hr = h?.secondRater, sa = (N as any).searchAttack, ts = (N as any).inatScale, af = (N as any).afterFreeze, cost = (N as any).cost
+  const sr = w?.secondRater, hr = h?.secondRater, sa = (N as any).searchAttack, ts = (N as any).inatScale, af = (N as any).afterFreeze
   const pv = (LC as any).preview, off = (LC as any).rlsOff
   const offRefusals: LogRow[] = off.rows.filter((r: LogRow) => r.expect === 'refused')
   const offSorted = [...offRefusals.filter(r => r.got), ...offRefusals.filter(r => !r.got)]
@@ -123,11 +153,10 @@ export function EvidencePage() {
         <h2>More to check</h2>
         <h3 class="h3">Stored place names</h3>
         <PlaceCount />
+        <DbSize />
         <p class="fine">So a US check reads its square's names from Postgres instead of waiting on the volunteer map servers. How they were built: <a href={src('ops/seed')}>ops/seed</a>.</p>
-        {cost && <>
-          <h3 class="h3">Running cost</h3>
-          <p class="stat"><span class="stat-n num">${cost.actualUsd.toFixed(2)}</span> <span class="stat-l">actual and ${cost.forecastUsd.toFixed(2)} forecast, read from the {cost.budgetAlert} on {cost.readOn}. {cost.plan}.</span></p>
-        </>}
+        <h3 class="h3">Running cost</h3>
+        <Budget />
         <h3 class="h3">Built with the AWS Agent Toolkit</h3>
         <p>Claude Code built the app with the Agent Toolkit's <code>aws-amplify</code> skill installed: the install log (2026-12-08) and its screenshot, the skill's metadata and the skill files the agent read are in <a href={src('docs/agent-toolkit')}>docs/agent-toolkit</a>.</p>
       </section>

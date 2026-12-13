@@ -1,5 +1,7 @@
 # Need to Know
 
+> **This branch, `share`, is the current version** (the app on the live link, the share flow, the numbers below). It stays the current version until it is merged into `main`; `main` still holds the older version.
+
 iNaturalist hides where rare plants grow. The words people write don't: **a search box finds the plant within 1 km for 44 of 135 public photos of hidden species once the GPS is removed, and for 10 after Need to Know's rewrite** (no AI in that test: the caption's phrases in OpenStreetMap's search, inside the public square; [eval/search](eval/search), rerun with `npm run eval:search`). In a random sample of 600 notes on hidden plant observations in the United States, **157 (26.2%) name a trail, a pond, a preserve or a town inside the hidden square** ([eval/wild](eval/wild)). Those labels are by Claude, an AI rater with one written rule, not a botanist; a second Claude agent, blind to the first, agreed on 196 of 200 notes (Cohen's kappa 0.94). Need to Know checks the notes you already posted, and the photo and caption you are about to post, and flags every word that leads to the spot.
 
 Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted · Demo video: https://youtu.be/vOoSrWq7VeM
@@ -70,7 +72,7 @@ The account check at /posted shows a stranger one number per account: how many n
 
 ## Evidence
 
-Numbers are in `src/numbers.json`. The site's /evidence page leads with the search-box test and shows the logs behind the other claims: the 70 live access checks and the 47 refusals with row level security off (`eval/live-checks.json`), the stored place names counted live from the database (`place_stats`), the budget reading and the Agent Toolkit proof.
+Numbers are in `src/numbers.json`. The site's /evidence page leads with the search-box test and shows the logs behind the other claims: the 70 live access checks and the 47 refusals with row level security off, run on the Amplify local stack because a second cloud environment was not available (`eval/live-checks.json`), the stored place names and the database size, both read live from the database (`place_stats`, `db_stats`), the AWS budget reading (`eval/budget.json`) and the Agent Toolkit proof.
 
 **A digger with a search box (no AI in the loop).** Pasting each capitalised phrase of a held-out caption into OpenStreetMap's Nominatim and Photon, searched inside the public square, puts a top-5 result within 1 km of the plant for **44 of the 135 photos once the GPS is removed (32.6%, 25.3–40.9%) and 10 after Need to Know's rewrite as the share page publishes it (7.4%, 4.1–13.1%)**, against about 5 by luck with random pins (within 500 m: 34 → 7; within 2 km: 51 → 18). 6 of the 10 come through a state or country name the photographer wrote, which finds places named after the state inside the square, such as the Minnesota State Capitol; the other 4 are names the rules keep, such as "Smithsonian". The attack also showed that a state the rewrite appended on its own was a search word ("Georgia" finds "Georgia's Living Wetlands" at the nature centre the caption named), so the rewrite now adds back only area names the caption had: 16 → 11. Keeping plant and animal names, but flagging one that a mapped place within 2 km carries, cut "Pitcher Plant" (the Pitcher Plant Trail is 220 m from that photo): 11 → 10 (17 on the rules at 5f07dc8; `searchAttack` and its `history` in `src/numbers.json`, method and per-photo results in `eval/search/`, with no coordinates). Rerun on 2026-12-13 with the rules at 8803756 (the National Park Inn fix, under What it does), on the geocoder answers saved on 2026-12-11: the same counts.
 
@@ -85,7 +87,7 @@ Elsewhere the check asks the volunteer servers, and each square stops at 10 s wh
 
 **Re-derive it.** `eval/wild/collect.py` draws a fresh random sample from the public iNaturalist API, `eval/wild/rater.md` is the labelling rule, and `eval/wild/score.ts` scores the checker against your labels.
 
-**Cost.** Amplify free plan. The AWS Budgets alert on Amplify read $0.00 actual and $0.00 forecast on 2026-12-08.
+**Cost.** The AWS Budgets alarm `hk-amplify-1usd` ($1 a month on the AWS Amplify service, credits counted) read $0.00 actual and $0.00 forecast for December 2026, fetched by API on 2026-12-13 (`eval/budget.json`, shown on /evidence). Before credits, Cost Explorer shows $0.0002 of Amplify usage for 1–13 December; both readings cover every Amplify app on the account. /evidence also reads the database's size live from the `db_stats` view (`pg_database_size`).
 
 **Captions (held-out test).** We collected 135 Wikimedia Commons photos of species that iNaturalist hides, each with the place it was taken. They were gathered after the caption rules were frozen (`caption.ts` sha1 `da5ff2c07f`). The labels are by Claude, an AI rater: one Claude agent, which never saw the tool's output, marked the words in each title and description that lead to the spot (`eval/heldout/labels.json`). A second Claude agent, blind to the first labels and to the tool, labelled all 135 again and agreed on 132 of 135 on whether a photo leads to the spot (Cohen's kappa 0.95; `heldout.secondRater` in `src/numbers.json`, labels in `eval/heldout/labels-rater2.json`). No botanist checked either set.
 
@@ -113,9 +115,9 @@ On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 afte
 | | Requests | Should be refused | Refused | Should work | Worked |
 |---|---|---|---|---|---|
 | Row level security on (Amplify cloud preview) | 70 | 58 | 58 | 12 | 12 |
-| Same tables, row level security off (Amplify local stack) | 57 | 47 | 32 | 10 | 10 |
+| Same tables, row level security off (Amplify local stack: no second cloud environment was available) | 57 | 47 | 32 | 10 | 10 |
 
-In 3 rounds two accounts accepted one invite link at the same moment, and each time exactly one got in. With row level security off, a signed-in stranger reads the point and the original caption, lists the invites and viewers, rewrites or deletes someone else's find, and the invited friend can make new invites. The signed-out refusals hold in both runs, because the anonymous role has no grant on those tables. The run with row level security off used the Amplify local stack: a second cloud environment needs a new IAM role, which this AWS account does not allow. The stack was deleted right after the run. The demo-account checks ran on the preview only.
+In 3 rounds two accounts accepted one invite link at the same moment, and each time exactly one got in. With row level security off (a run on the Amplify local stack, because a second cloud environment was not available; details below), a signed-in stranger reads the point and the original caption, lists the invites and viewers, rewrites or deletes someone else's find, and the invited friend can make new invites. The signed-out refusals hold in both runs, because the anonymous role has no grant on those tables. The run with row level security off used the Amplify local stack: a second cloud environment needs a new IAM role, which this AWS account does not allow. The stack was deleted right after the run. The demo-account checks ran on the preview only.
 
 The home page can also load a real JPEG with a GPS position and a caption in its EXIF (a CC0 Commons photo, set to the public garden), so the whole file path can be tried without your own photo.
 

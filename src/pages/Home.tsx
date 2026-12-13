@@ -58,6 +58,13 @@ export function Home() {
         </div>
       </section>
 
+      <section class="wrap witness" aria-label="A nature photographer on how photos give a spot away">
+        <blockquote cite="https://greatlakesecho.org/2017/01/18/in-pursuit-of-plants-poaching-orchids/">
+          <p>“When you post photographs on the internet, people can track the area you’re in by seeing the flora and plants in the habitat around the orchid — it’s like CSI orchid edition.”</p>
+        </blockquote>
+        <p class="witness-who">Mark Carlson, nature photographer, Laingsburg, Michigan. He never posts exact locations; people found his lady's-slipper bog anyway. Source: <a href="https://greatlakesecho.org/2017/01/18/in-pursuit-of-plants-poaching-orchids/">Great Lakes Echo, 18 Jan 2017</a>.</p>
+      </section>
+
       <section class="wrap demo-strip">
         <p><b>Try the three audiences</b> on this sample: as a stranger, as a signed-in stranger and as the invited friend. Each button sends the real database query.</p>
         <a class="btn plain" href={'/p/' + S.id}>Open the sample find</a>
