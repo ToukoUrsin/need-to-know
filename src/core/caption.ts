@@ -972,6 +972,24 @@ function monthYear(when?: string): string {
   return m && +m[2] >= 1 && +m[2] <= 12 ? MONTHS[+m[2] - 1] + ' ' + m[1] : ''
 }
 
+const MONTH_RE = '(?:' + MONTHS.map(m => m + '|' + m.slice(0, 3) + (m === 'September' ? '|Sept' : '')).join('|') + ')\\.?'
+// a year on its own ("seen in 2026"), not a height or a count ("1950 m", "2000 ft", "1200 plants")
+const YEAR_RE = '(?<![\\p{L}\\p{N}#])(?:1[89]|20)\\d\\d(?![\\p{L}\\p{N}])(?!\\s*(?:m|ft|feet|foot|metres?|meters?|km|mi|miles?|yards?|yds?|plants?|stems?|flowers?|steps)(?![\\p{L}]))'
+const DATE_IN = new RegExp([
+  YEAR_RE,
+  '(?<![\\p{L}])' + MONTH_RE + '(?![\\p{L}])\\s+\\d{1,2}(?:st|nd|rd|th)?\\b', // "June 14", "Jun 3rd"
+  '\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?' + MONTH_RE + '(?![\\p{L}])', // "14 June", "3rd of Jun."
+  '\\b\\d{1,4}[./-]\\d{1,2}[./-]\\d{2,4}\\b', // 6/14/26, 14.6.2026, 2026-06-14
+].join('|'), 'u')
+/** The text already says when: a date or a year in any form, or the very month of `when` ("in June"). Then the rewrite adds
+ * no month of its own: a caption that ends ", June 2026." stays that way instead of ending "June 2026. June 2026." */
+export function hasDate(text: string, when?: string): boolean {
+  if (DATE_IN.test(text)) return true
+  const m = when?.match(/^\d{4}-(\d{2})/)
+  const name = m ? MONTHS[+m[1] - 1] : undefined
+  return !!name && new RegExp('(?<![\\p{L}])(?:' + name + '|' + name.slice(0, 3) + '\\.?)(?![\\p{L}])', 'u').test(text)
+}
+
 /** Remove each flagged name with the rest of its clause (what follows a place name in the same clause is about the place:
  * "the Boiling Spring Lakes fire tower", "the Arden Valley Road lot"), and the little words before it ("just past the"),
  * then add the coarse area once, if the caption named it. */
@@ -1031,7 +1049,8 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
   if (broad.length === 1 && broad[0] === 'United States') broad = []
   const area = broad.slice(0, 2).join(', ')
   const bare = !out
-  const month = monthYear(when)
+  // the month is added once, and only when what is left of the caption does not already say when
+  const month = hasDate(out, when) ? '' : monthYear(when)
   if ((area && ![...admin.names, ...(states ?? [])].some(n => norm(out).includes(norm(n)))) || (!area && month)) {
     const line = [area, month].filter(Boolean).join(', ')
     out = !out ? line : `${/[.!?]["'”’)]*$/.test(out) ? out : out + '.'} ${line}.`
