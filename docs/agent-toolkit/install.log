@@ -1,0 +1,35 @@
++ date -u
+Tue Dec  8 05:30:28 AM UTC 2026
++ /home/ubuntu/.local/aws-cli-latest/bin/aws --version
+aws-cli/2.43.3 Python/3.14.10 Linux/6.8.0-149-generic exe/x86_64.ubuntu.24
++ /home/ubuntu/.local/aws-cli-latest/bin/aws agent-toolkit add-skill --skill-name aws-amplify --agent claude-code --region us-east-1
+  Installed aws-amplify (v3) to Claude Code — ~/.claude/skills.
++ echo EXIT=0
+EXIT=0
++ /home/ubuntu/.local/aws-cli-latest/bin/aws agent-toolkit list-installed-skills --region us-east-1
+{
+    "skills": [
+        {
+            "agent": "Claude Code",
+            "name": "aws-amplify",
+            "path": "/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills/aws-amplify/SKILL.md"
+        }
+    ]
+}
+
++ find /bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home -maxdepth 4
++ head -50
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.aws
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.aws/cli
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.aws/cli/cache
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.aws/cli/cache/session.db
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills/.aws-cli-skills.lock
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills/aws-amplify
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills/aws-amplify/.aws-skill-metadata
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills/aws-amplify/SKILL.md
+/bulk2/runs/hackathons-pipeline/events/aws-amplify-your-ideas/toolkit-home/.claude/skills/aws-amplify/references
++ date -u
+Tue Dec  8 05:30:31 AM UTC 2026

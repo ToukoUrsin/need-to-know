@@ -129,7 +129,7 @@ export function EvidencePage() {
           <p class="stat"><span class="stat-n num">${cost.actualUsd.toFixed(2)}</span> <span class="stat-l">actual and ${cost.forecastUsd.toFixed(2)} forecast, read from the {cost.budgetAlert} on {cost.readOn}. {cost.plan}.</span></p>
         </>}
         <h3 class="h3">Built with the AWS Agent Toolkit</h3>
-        <p>Claude Code built the app with the Agent Toolkit's <code>aws-amplify</code> skill installed: the install log, the skill's metadata and a screenshot are in <a href={src('docs/agent-toolkit')}>docs/agent-toolkit</a>.</p>
+        <p>Claude Code built the app with the Agent Toolkit's <code>aws-amplify</code> skill installed: the install log (2026-12-08) and its screenshot, the skill's metadata and the skill files the agent read are in <a href={src('docs/agent-toolkit')}>docs/agent-toolkit</a>.</p>
       </section>
 
       <section class="wrap sect" id="heldout">
