@@ -4,7 +4,7 @@
   "label": "preview",
   "backend": "source-upload-173b5f--need-to-know.backend.amplify.app",
   "rlsOff": false,
-  "at": "2026-12-13T03:40:03.232Z",
+  "at": "2026-12-13T10:13:54.978Z",
   "checks": 70,
   "passed": 70,
   "refusals": 58,
@@ -523,7 +523,7 @@
     "what": "accept one invite link at the same moment (round 2)",
     "expect": "refused",
     "status": null,
-    "code": "ok / P0001",
+    "code": "P0001 / ok",
     "rows": 1,
     "got": false,
     "pass": true,
@@ -535,7 +535,7 @@
     "what": "accept one invite link at the same moment (round 3)",
     "expect": "refused",
     "status": null,
-    "code": "P0001 / ok",
+    "code": "ok / P0001",
     "rows": 1,
     "got": false,
     "pass": true,
@@ -547,7 +547,7 @@
     "what": "accept one invite link twice at the same moment",
     "expect": "refused",
     "status": null,
-    "code": "ok / P0001",
+    "code": "P0001 / ok",
     "rows": 1,
     "got": false,
     "pass": true,
@@ -821,7 +821,7 @@
     "pass": true
    }
   ],
-  "commit": "892bea0"
+  "commit": "d635ea2"
  },
  "rlsOff": {
   "label": "local-rls-off",
