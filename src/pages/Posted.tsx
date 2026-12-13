@@ -13,6 +13,8 @@ import { backend } from '../backend'
 import { useSession } from '../session'
 import { SAMPLES, sampleGazetteer } from '../samples'
 import { SignIn } from '../ui/SignIn'
+import { NetRetry } from '../ui/NetRetry'
+import { isNetworkFailure, NETWORK_MSG, serverMsg, worthRetry } from '../netError'
 import N from '../numbers.json'
 import * as I from '../ui/icons'
 
@@ -74,7 +76,7 @@ export function Posted() {
   const [proving, setProving] = useState(false)
   const [proofMsg, setProofMsg] = useState('')
   const [askSignIn, setAskSignIn] = useState(false)
-  const [saved, setSaved] = useState('')
+  const [saved, setSaved] = useState(''); const [saveNet, setSaveNet] = useState('')
   const [note, setNote] = useState('')
   const [cut, setCut] = useState(0)
   const run = useRef(0)
@@ -205,8 +207,10 @@ export function Posted() {
     if (!who || demo) return
     if (!signedIn) { setAskSignIn(true); return }
     const leaking = rows.filter(r => r.flags.length)
-    const { error } = await backend.from('inat_checks').upsert({ inat_login: who.login, checked_at: new Date().toISOString(), notes_checked: rows.length, notes_leaking: leaking.length, leaking_ids: leaking.map(r => r.obs.id) })
-    setSaved(error ? 'Could not save: ' + error.message : 'Saved to your account. Only you can read it.')
+    setSaveNet(''); setSaved('')
+    const r: any = await backend.from('inat_checks').upsert({ inat_login: who.login, checked_at: new Date().toISOString(), notes_checked: rows.length, notes_leaking: leaking.length, leaking_ids: leaking.map(r => r.obs.id) })
+    if (r.error && worthRetry(r.error, r.status)) { setSaveNet(isNetworkFailure(r) ? NETWORK_MSG : serverMsg(r.error, r.status)); return }
+    setSaved(r.error ? 'Not saved. ' + serverMsg(r.error, r.status) : 'Saved to your account. Only you can read it.')
   }
 
   const leaking = rows.filter(r => r.flags.length)
@@ -281,6 +285,7 @@ export function Posted() {
               Open each post below on iNaturalist and replace its notes with the rewritten text. The flagged words stay readable on old copies and in search engines for a while, so the sooner the better.
               {!demo && <div class="row-btns" style={{ marginTop: '0.6rem' }}><button class="btn ghost" onClick={() => save()}><I.Lock />Keep this list in my account</button></div>}
               {saved && <p class="fine">{saved}</p>}
+              {saveNet && <NetRetry msg={saveNet} onRetry={() => save(true)} />}
               {askSignIn && !user && <div style={{ marginTop: '0.8rem' }}><SignIn why="The list of posts to fix is saved where only you can read it." onDone={() => { setAskSignIn(false); save(true) }} /></div>}
             </div>
           )}

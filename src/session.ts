@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { isNetworkFailure, NETWORK_MSG, serverMsg } from './netError'
 // the database client is loaded with the first page that needs it, not with the home page
 const client = () => import('./backend').then(m => m.backend)
 
@@ -32,9 +33,14 @@ export async function startSandbox(): Promise<string> {
   const c = await client()
   const email = 'ntk-sandbox-' + crypto.randomUUID() + '@example.com'
   const password = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('')
-  const r: any = await c.auth.signUp.email({ email, password, name: 'Demo' })
-  if (r.error) return r.error.status === 0 ? 'Cannot reach the server. Check your connection and try again.' : 'Could not start the demo: ' + (r.error.message ?? r.error.code)
-  if (!r.data?.session) { const s: any = await c.auth.signIn.email({ email, password }); if (s.error) return 'Could not start the demo: ' + (s.error.message ?? s.error.code) }
-  await refreshSession()
+  const fail = (e: any) => isNetworkFailure(e) ? NETWORK_MSG : 'Could not start the demo. ' + serverMsg(e, e?.status)
+  try {
+    let r: any = await c.auth.signUp.email({ email, password, name: 'Demo' })
+    // the address is new and random: "already exists" means a resent sign-up found the account the first one made
+    if (r.error?.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') r = { data: null }
+    if (r.error) return fail(r.error)
+    if (!r.data?.session) { const s: any = await c.auth.signIn.email({ email, password }); if (s.error) return fail(s.error) }
+    await refreshSession()
+  } catch (e) { return fail(e) }
   return ''
 }

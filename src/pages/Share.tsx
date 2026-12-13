@@ -10,6 +10,9 @@ import { checkSensitivity, type Taxon, type Verdict } from '../core/sensitivity'
 import { CHECK_LIMIT_MS, download, lookupCell, parseCoords, readPhoto, shareCopy, type Photo, type Step, type StepState } from '../check'
 import { lookupFetch } from '../net'
 import { backend } from '../backend'
+import { ActionError, newPending, saveFind, type Pending } from '../actions'
+import { serverMsg } from '../netError'
+import { NetRetry } from '../ui/NetRetry'
 import { useSession, isSandboxEmail } from '../session'
 import { DemoStart } from '../ui/DemoStart'
 import { go } from '../router'
@@ -393,42 +396,41 @@ function ShareStep(p: { f: Flow }) {
   const { f } = p
   const { user, ready } = useSession()
   const { publicCaption, partly, busy } = useCheck(f)
-  const [err, setErr] = useState(''); const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState(''); const [saving, setSaving] = useState(false); const [netErr, setNetErr] = useState(false)
   const inFlight = useRef(false)
   const isDemo = !!user?.email && [DEMO.stranger.email, DEMO.friend.email].includes(user.email.toLowerCase())
   const sandbox = isSandboxEmail(user?.email)
+  // the find's id and first invite token, kept across a Retry so a second try finds what a first one saved
+  const pending = useRef<Pending | null>(null)
   async function create() {
     // one find per press, however often it is pressed
     if (inFlight.current || busy || flow.created || !f.photo || !f.point || !f.taxon) return
-    inFlight.current = true; setSaving(true); setErr('')
-    let id = ''
+    inFlight.current = true; setSaving(true); setErr(''); setNetErr(false)
     try {
       const c = cellOf(f.point.lat, f.point.lon)
       const img = await shareCopy(f.photo.url)
       const credit = [f.photo.artist, f.photo.copyright].filter(Boolean).join(' · ')
       // the id is made here, so the insert needs no read-back (owner_id is not readable through the API)
-      id = crypto.randomUUID()
-      const r = await backend.from('finds').insert({
-        id, taxon_id: f.taxon.id, species: f.taxon.name, common_name: f.taxon.commonName ?? null, cell_id: c.id,
+      const p = (pending.current ??= newPending())
+      const saved = await saveFind(backend, p, {
+        taxon_id: f.taxon.id, species: f.taxon.name, common_name: f.taxon.commonName ?? null, cell_id: c.id,
         cell_south: c.south, cell_west: c.west, cell_north: c.north, cell_east: c.east,
         caption: publicCaption, credit, image_mime: img.mime, image_b64: img.b64,
         sensitive: f.verdict ? f.verdict.sensitive : true, sensitivity_basis: f.verdict?.basis ?? 'lookup-failed',
-      })
-      if (r.error) throw new Error(r.error.message)
-      const s = await backend.from('find_secrets').insert({ find_id: id, lat: f.point.lat, lon: f.point.lon, original_caption: f.original ?? f.caption, taken_at: f.photo.takenAt ?? null })
-      if (s.error) { await backend.from('finds').delete().eq('id', id); throw new Error(s.error.message) }
-      const inv = await backend.from('find_invites').insert({ find_id: id, label: 'first link' }).select('token').single()
-      let expiresAt: string | null = null
-      if (sandbox) { const e = await backend.from('finds').select('expires_at').eq('id', id).maybeSingle(); expiresAt = (e.data as any)?.expires_at ?? null }
-      set({ created: { id, token: inv.error ? null : (inv.data as any).token, expiresAt } })
+      }, { lat: f.point.lat, lon: f.point.lon, original_caption: f.original ?? f.caption, taken_at: f.photo.takenAt ?? null }, sandbox)
+      pending.current = null
+      set({ created: saved })
     } catch (e) {
-      const m = (e as Error).message
+      if (!(e instanceof ActionError)) { setErr('The photo could not be prepared for sharing. Try again, or start over with the photo.'); return }
+      if (e.kind === 'network') { setNetErr(true); return }
+      if (e.kind === 'refused') pending.current = null   // nothing of it was kept: the next press starts a new find
+      const m = e.raw
       setErr(m.includes('demo_account_read_only') ? 'This is a shared demo account: it can look, not save. Sign out and create your own account to share a find.'
         : m.includes('text_has_no_coordinates') ? 'Not saved: the public caption or credit still has coordinates in it, and the database refuses those.'
         : m.includes('image_has_no_metadata') ? 'Not saved: the public photo still carried a metadata block, and the database refuses those. Try again.'
         : m.includes('sandbox_expired') ? 'Not saved: this demo account is more than 24 hours old. Sign out and start a new demo.'
         : m.includes('too_many_rows') ? (sandbox ? 'Not saved: a demo account saves at most 3 finds, and at most 300 demo finds live at once. Create your own account to share more.' : 'Not saved: this account has shared 30 finds today, the daily limit.')
-        : 'Could not save: ' + m)
+        : 'Not saved. ' + serverMsg({ code: e.code }, e.status))
     } finally { inFlight.current = false; setSaving(false) }
   }
   if (!f.point || !f.taxon || !f.photo) return null
@@ -450,6 +452,7 @@ function ShareStep(p: { f: Flow }) {
           {isDemo && <p class="err">You are signed in as a shared demo account. It can look, not save: sign out and create your own account.</p>}
           <button class="btn primary" disabled={saving || isDemo || busy} onClick={create}><I.Lock />{saving ? 'Creating the find…' : busy ? 'Checking the caption…' : 'Create the find'}</button>
           {err && <p class="err" role="alert">{err}</p>}
+          {netErr && <NetRetry onRetry={create} busy={saving} />}
         </div>
       )}
       {created && (
