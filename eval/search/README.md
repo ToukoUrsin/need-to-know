@@ -14,7 +14,7 @@ An attack on the 135 held-out photos with no AI anywhere in the loop. The true p
 
 ## Result (2026-12-11, current rules)
 
-Rules: commit ca87dc3, 2026-12-11, "a plant's or an animal's name is not a place, unless the map has it near the photo" (see `src/numbers.json` `searchAttack.captionSha1`).
+Rules: commit ca87dc3, 2026-12-11, "a plant's or an animal's name is not a place, unless the map has it near the photo" (see `src/numbers.json` `searchAttack.captionSha1`). Rerun 2026-12-13 with the rules at 8803756 ("about 200 m past the National Park Inn" is one flag; named inns, lodges, campgrounds, visitor centers and trailheads are sites): the same counts in every row below, on the answers cached on 2026-12-11 (the rerun sent no new phrase). One command: `npm run eval:search`.
 
 | Square known, Nominatim or Photon, top 5 | GPS removed | After Need to Know |
 |---|---|---|

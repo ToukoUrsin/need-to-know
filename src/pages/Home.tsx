@@ -27,7 +27,7 @@ export function Home() {
     setBusy(false)
     if (e) setErr(e); else go('/share')
   }
-  const w = (N as any).wild
+  const w = (N as any).wild, sa = (N as any).searchAttack
   return (
     <>
       <section class="wrap hero">
@@ -67,11 +67,12 @@ export function Home() {
         <div class="cols">
           <div>
             <h2>Removing the GPS is not enough</h2>
+            {sa && <p class="lead-num"><b>A search box finds the plant within 1 km for {sa.within1km.strip} of {sa.n} public photos once the GPS is removed, and for {sa.within1km.rewrite} after Need to Know's rewrite.</b> No AI in that test: only the caption's words and OpenStreetMap's search.</p>}
             <p>iNaturalist hides the exact spot of species that poachers want. Camera apps can remove GPS from a file. Neither reads the words. "Pitcher plants on the boardwalk at the north end of the cranberry bog" finds the plant as well as coordinates do.</p>
             <p>Need to Know looks up every named place inside the 0.2° square the public map shows, from OpenStreetMap and Wikipedia, and marks caption words that name something smaller: a bog, a trail, a creek, a hamlet. County and state names stay. The lookups carry only the square, never your point.</p>
-            {w && <p class="already"><a href="/posted"><b>Already posted?</b> {w.leakPct}% of {w.checked} random notes on hidden plants on iNaturalist name the spot (labelled by an AI rater). Check your old observations <span aria-hidden="true">→</span></a></p>}
+            {w && <p class="already"><a href="/posted"><b>Already posted?</b> {w.leakPct}% of {w.checked} random notes on hidden plants on iNaturalist name the spot (labels by Claude, an AI rater). Check your old observations <span aria-hidden="true">→</span></a></p>}
           </div>
-          <Evidence />
+          <Evidence wild={false} />
         </div>
       </section>
     </>

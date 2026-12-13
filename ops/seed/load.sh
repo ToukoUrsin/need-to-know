@@ -16,3 +16,5 @@ for f in $(ls "$LOAD"/*.sql | sort); do
   $AWS amplifygen3 db query --env production "vacuum (analyze) public.cell_places" > /dev/null
   touch "$f.done"; echo "$(basename "$f") loaded: database $(size) MB"
 done
+# the count the /evidence page shows (migration 20261213100000)
+$AWS amplifygen3 db query --env production "select public.refresh_place_stats()" > /dev/null
