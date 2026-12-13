@@ -77,7 +77,7 @@ function Budget() {
   return (
     <>
       <p class="stat"><span class="stat-n num">{usd(bu.CalculatedSpend.ActualSpend.Amount)}</span> <span class="stat-l">actual and {usd(bu.CalculatedSpend.ForecastedSpend.Amount)} forecast for {month}, on the AWS Budgets alarm <code>{bu.BudgetName}</code> ({usd(bu.BudgetLimit.Amount)} a month on the {bu.CostFilters.Service.join(', ')} service, credits counted). Fetched by API on {utc(B.fetchedAt)}; AWS last updated it at {utc(new Date(bu.LastUpdatedTime).toISOString())}.</span></p>
-      <p class="fine">Before credits, Cost Explorer shows {usd(ce.usageUsd, 4)} of Amplify usage for 1–{lastDay} {month} ({usd(ce.creditUsd, 4)} in credits). Both readings cover every Amplify app on the account, this one included. As AWS returned them: <a href={src('eval/budget.json')}>eval/budget.json</a>.</p>
+      <p class="fine">Before credits, Cost Explorer shows {usd(ce.usageUsd, 4)} of Amplify usage for 1–{lastDay} {month}, and {usd(String(Math.abs(Number(ce.creditUsd))), 4)} in credits against it. Both readings cover every Amplify app on the account, this one included. As AWS returned them: <a href={src('eval/budget.json')}>eval/budget.json</a>.</p>
     </>
   )
 }
