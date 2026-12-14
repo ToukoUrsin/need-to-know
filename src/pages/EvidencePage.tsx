@@ -85,7 +85,7 @@ function Budget() {
 export function EvidencePage() {
   const h = (N as any).heldout, d = (N as any).dev, w = (N as any).wild, fw = (N as any).filmWall
   const sr = w?.secondRater, hr = h?.secondRater, sa = (N as any).searchAttack, ts = (N as any).inatScale, af = (N as any).afterFreeze
-  const pv = (LC as any).preview, off = (LC as any).rlsOff
+  const pv = (LC as any).production, off = (LC as any).rlsOff
   const offRefusals: LogRow[] = off.rows.filter((r: LogRow) => r.expect === 'refused')
   const offSorted = [...offRefusals.filter(r => r.got), ...offRefusals.filter(r => !r.got)]
   return (
@@ -138,10 +138,10 @@ export function EvidencePage() {
 
       <section class="wrap sect" id="access">
         <h2>Who can read the exact spot</h2>
-        <p>The exact point lives in its own table, and row level security in the Amplify database decides who reads it. A script (<a href={src('scripts/live-checks.ts')}>scripts/live-checks.ts</a>) signs up an owner, an invited friend, a stranger and two more accounts, and sends {pv.checks} requests to the cloud preview through the public Data API: as each of them, signed out, and as the two shared demo accounts.</p>
-        <p class="stat"><span class="stat-n num">{pv.passed}/{pv.checks}</span> <span class="stat-l">as expected on {utc(pv.at)} (app at {commit(pv.commit)}): {pv.refusedAsExpected} of {pv.refusals} refusals held, {pv.allowedWorked} of {pv.allowedChecks} allowed requests worked.</span></p>
-        <Log rows={pv.rows} label={`All ${pv.checks} requests of the run on ${utc(pv.at)}`} />
-        <p class="fine">The whole log, as the script wrote it: <a href={src('eval/live-checks.json')}>eval/live-checks.json</a> (<code>preview</code>).</p>
+        <p>The exact point lives in its own table, and row level security in the Amplify database decides who reads it. A script (<a href={src('scripts/live-checks.ts')}>scripts/live-checks.ts</a>) signs up an owner, an invited friend, a stranger and two more accounts, and sends {pv.checks} requests to the production app through the public Data API: as each of them, signed out, and as the two shared demo accounts.</p>
+        <p class="stat"><span class="stat-n num">{pv.passed}/{pv.checks}</span> <span class="stat-l">as expected on production, {utc(pv.at)} (app at {commit(pv.commit)}): {pv.refusedAsExpected} of {pv.refusals} refusals held, {pv.allowedWorked} of {pv.allowedChecks} allowed requests worked.</span></p>
+        <Log rows={pv.rows} label={`All ${pv.checks} requests of the production run on ${utc(pv.at)}`} />
+        <p class="fine">The whole log, as the script wrote it: <a href={src('eval/live-checks.json')}>eval/live-checks.json</a> (<code>production</code>; the same 70/70 on the cloud preview before it is under <code>preview</code>).</p>
 
         <h3 class="h3">Row level security off: {off.leaked} of {off.refusals} refusals leaked</h3>
         <p>The same script with row level security turned off on the same five tables (grants, constraints and functions unchanged), on {utc(off.at)}. That run used the Amplify local stack, because the AWS account does not allow a second cloud environment, and the stack was deleted right after. The {off.leaked} leaks are listed first.</p>

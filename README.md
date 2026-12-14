@@ -108,14 +108,14 @@ The table above stays the frozen result. `npm run eval` re-runs it from a stored
 
 On the 37 photos the rules were tuned on, 15 leaked after GPS removal and 0 after the rewrite.
 
-**Access (the Amplify feature, with and without).** `scripts/live-checks.ts` signs up an owner, an invited friend, a stranger and two more accounts, and sends 70 requests to the cloud preview through the public Data API as each of them, as a signed-out client and as the two shared demo accounts: read the point, list invites and viewers, write to someone else's find, accept one invite from two accounts at the same moment, put coordinates in the public half, and more. Every answer is in `eval/live-checks.json`.
+**Access (the Amplify feature, with and without).** `scripts/live-checks.ts` signs up an owner, an invited friend, a stranger and two more accounts, and sends 70 requests to the production app through the public Data API as each of them, as a signed-out client and as the two shared demo accounts: read the point, list invites and viewers, write to someone else's find, accept one invite from two accounts at the same moment, put coordinates in the public half, and more. Every answer is in `eval/live-checks.json`.
 
 | | Requests | Should be refused | Refused | Should work | Worked |
 |---|---|---|---|---|---|
-| Row level security on (Amplify cloud preview) | 70 | 58 | 58 | 12 | 12 |
+| Row level security on (Amplify production, 2026-12-14; the cloud preview gave the same before) | 70 | 58 | 58 | 12 | 12 |
 | Same tables, row level security off (Amplify local stack: no second cloud environment was available) | 57 | 47 | 32 | 10 | 10 |
 
-In 3 rounds two accounts accepted one invite link at the same moment, and each time exactly one got in. With row level security off (a run on the Amplify local stack, because a second cloud environment was not available; details below), a signed-in stranger reads the point and the original caption, lists the invites and viewers, rewrites or deletes someone else's find, and the invited friend can make new invites. The signed-out refusals hold in both runs, because the anonymous role has no grant on those tables. The run with row level security off used the Amplify local stack: a second cloud environment needs a new IAM role, which this AWS account does not allow. The stack was deleted right after the run. The demo-account checks ran on the preview only.
+In 3 rounds two accounts accepted one invite link at the same moment, and each time exactly one got in. With row level security off (a run on the Amplify local stack, because a second cloud environment was not available; details below), a signed-in stranger reads the point and the original caption, lists the invites and viewers, rewrites or deletes someone else's find, and the invited friend can make new invites. The signed-out refusals hold in both runs, because the anonymous role has no grant on those tables. The run with row level security off used the Amplify local stack: a second cloud environment needs a new IAM role, which this AWS account does not allow. The stack was deleted right after the run. The demo-account checks ran on the preview and on production.
 
 The home page can also load a real JPEG with a GPS position and a caption in its EXIF (a CC0 Commons photo, set to the public garden), so the whole file path can be tried without your own photo.
 
