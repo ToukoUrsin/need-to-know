@@ -1,7 +1,5 @@
 # Need to Know
 
-> **This branch, `share`, is the current version** (the app on the live link, the share flow, the numbers below). It stays the current version until it is merged into `main`; `main` still holds the older version.
-
 iNaturalist hides where rare plants grow. The words people write don't: **a search box finds the plant within 1 km for 44 of 135 public photos of hidden species once the GPS is removed, and for 10 after Need to Know's rewrite** (no AI in that test: the caption's phrases in OpenStreetMap's search, inside the public square; [eval/search](eval/search), rerun with `npm run eval:search`). In a random sample of 600 notes on hidden plant observations in the United States, **157 (26.2%) name a trail, a pond, a preserve or a town inside the hidden square** ([eval/wild](eval/wild)). Those labels are by Claude, an AI rater with one written rule, not a botanist; a second Claude agent, blind to the first, agreed on 196 of 200 notes (Cohen's kappa 0.94). Need to Know checks the notes you already posted, and the photo and caption you are about to post, and flags every word that leads to the spot.
 
 Live: https://need-to-know.amplify.app · Check an account: https://need-to-know.amplify.app/posted · Demo video: https://youtu.be/vOoSrWq7VeM
