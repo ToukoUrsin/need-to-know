@@ -4,17 +4,19 @@ import { cellOf, type Cell } from './core/geo'
 
 const API = 'https://api.inaturalist.org/v2'
 let lastAt = 0
-async function get(url: string): Promise<any> {
+async function get(url: string, deadline = Infinity): Promise<any> {
   const wait = lastAt + 1100 - Date.now(); lastAt = Math.max(Date.now(), lastAt + 1100)
   if (wait > 0) await new Promise(r => setTimeout(r, wait))
-  // a busy or rate-limited API gets two more tries, 4 s and 12 s later
+  // a busy or rate-limited API gets two more tries, 4 s and 12 s later (not past the caller's deadline)
   for (let tries = 0; ; tries++) {
     let r: Response | null = null
-    try { r = await fetch(url) } catch { r = null }
+    const left = deadline - Date.now()
+    try { r = await fetch(url, Number.isFinite(left) ? { signal: AbortSignal.timeout(Math.max(1000, left)) } : undefined) } catch { r = null }
     if (r && (r.status === 404 || r.status === 422)) throw new Error('not-found')
     if (r && r.ok) return r.json()
-    if (tries >= 2) throw new Error(r ? 'inat-' + r.status : 'no-answer')
-    await new Promise(res => setTimeout(res, tries ? 12000 : 4000))
+    const pause = tries ? 12000 : 4000
+    if (tries >= 2 || Date.now() + pause > deadline) throw new Error(r ? 'inat-' + r.status : 'no-answer')
+    await new Promise(res => setTimeout(res, pause))
     lastAt = Date.now()
   }
 }
@@ -40,8 +42,8 @@ export function parseTarget(s: string): { login: string } | { obs: number | stri
   return m ? { login: m[1] } : null
 }
 
-export async function getUser(login: string, fresh = false): Promise<InatUser> {
-  const j = await get(API + '/users/' + encodeURIComponent(login) + '?fields=id,login,description' + (fresh ? '&nocache=' + Date.now() : ''))
+export async function getUser(login: string, fresh = false, deadline = Infinity): Promise<InatUser> {
+  const j = await get(API + '/users/' + encodeURIComponent(login) + '?fields=id,login,description' + (fresh ? '&nocache=' + Date.now() : ''), deadline)
   const u = j.results?.[0]
   if (!u) throw new Error('not-found')
   return { id: u.id, login: u.login, description: u.description ?? '' }
@@ -55,9 +57,9 @@ function toObs(o: any): Obs | null {
 }
 
 /** One observation and its observer's login. */
-export async function getObservation(id: number | string): Promise<{ obs: Obs | null; login: string }> {
+export async function getObservation(id: number | string, deadline = Infinity): Promise<{ obs: Obs | null; login: string }> {
   // v2 takes a number only as a filter (?id=), and a share link's uuid as the path
-  const j = await get(API + '/observations' + (typeof id === 'number' ? '?id=' + id + '&' : '/' + id + '?') + 'fields=' + FIELDS)
+  const j = await get(API + '/observations' + (typeof id === 'number' ? '?id=' + id + '&' : '/' + id + '?') + 'fields=' + FIELDS, deadline)
   const o = j.results?.[0]
   if (!o) throw new Error('not-found')
   return { obs: toObs(o), login: o.user?.login ?? '' }
@@ -66,11 +68,13 @@ export async function getObservation(id: number | string): Promise<{ obs: Obs | 
 /** The account's observations whose public map position is hidden, newest posted first, up to `max` that carry notes.
  * Reads at most 1,000 observations a call; `below` continues from where the last call stopped. `read` is how many hidden
  * observations this call looked at, and `next` is the cursor for the rest (null when the account has no more). */
-export async function hiddenWithNotes(userId: number, max = 60, onPage?: (seen: number, total: number) => void, below?: number): Promise<{ obs: Obs[]; hidden: number; read: number; next: number | null }> {
+export async function hiddenWithNotes(userId: number, max = 60, onPage?: (seen: number, total: number) => void, below?: number, deadline = Infinity): Promise<{ obs: Obs[]; hidden: number; read: number; next: number | null }> {
   const out: Obs[] = []
   let hidden = 0, read = 0, last = below ?? 0, more = true
   for (let page = 0; page < 5 && out.length < max && more; page++) {
-    const j = await get(API + '/observations?user_id=' + userId + '&obscuration=obscured&order_by=id&order=desc&per_page=200' + (last ? '&id_below=' + last : '') + '&fields=' + FIELDS)
+    // past half the time, the notes already read are checked instead of reading more
+    if (page > 0 && Date.now() > deadline - 10000) break
+    const j = await get(API + '/observations?user_id=' + userId + '&obscuration=obscured&order_by=id&order=desc&per_page=200' + (last ? '&id_below=' + last : '') + '&fields=' + FIELDS, deadline)
     if (page === 0) hidden = j.total_results ?? 0
     const res = j.results ?? []
     let used = 0

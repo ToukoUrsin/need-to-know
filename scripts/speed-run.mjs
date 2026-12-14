@@ -35,7 +35,7 @@ try {
       await page.goto(base.replace(/\/$/, '') + '/posted?u=' + encodeURIComponent(login), { waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => /Checked in [\d.]+ s\./.test(document.body.innerText) || !!document.querySelector('.err'), null, { timeout: LIMIT, polling: 250 })
       const text = await page.evaluate(() => document.body.innerText)
-      const sq = /Place names looked up for each public square\s*(\d+)\/(\d+)(?:; a source failed for\s*(\d+))?/.exec(text)
+      const sq = /Place names looked up for each public square\s*(\d+)\/(\d+)\s*(?:; a source failed for\s*(\d+))?/.exec(text)
       row = { ...row, ok: /Checked in/.test(text), pageS: Number(/Checked in ([\d.]+) s\./.exec(text)?.[1] ?? NaN), wallS: (Date.now() - t0) / 1000,
         notes: Number(/with notes(?: \(newest 40 checked\))?\s*(\d+)/.exec(text)?.[1] ?? NaN),
         squares: sq ? +sq[2] : 0, failedSquares: sq?.[3] ? +sq[3] : 0, error: /Checked in/.test(text) ? undefined : (await page.locator('.err').first().innerText().catch(() => '')).slice(0, 200) }

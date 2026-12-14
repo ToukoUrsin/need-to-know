@@ -46,7 +46,7 @@ async function worker() {
       if (old.errors.some((e: string) => e.startsWith('Area'))) errors.push(...old.errors.filter((e: string) => e.startsWith('Area')))
       g = { admin: old.admin, errors, places }
     } else g = await gazetteerFor(c, f as any)
-    snap[c.id] = { admin: g.admin, errors: g.errors, places: g.places.map((p: any) => ({ name: p.name, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), ...(p.bbox ? { bbox: p.bbox.map((x: number) => +x.toFixed(5)) } : {}), kind: p.kind, source: p.source })) }
+    snap[c.id] = { admin: g.admin, errors: g.errors, places: g.places.map((p: any) => ({ name: p.name, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5), ...(p.bbox ? { bbox: p.bbox.map((x: number) => +x.toFixed(5)) } : {}), kind: p.kind, source: p.source, ...(p.population ? { population: p.population } : {}), ...(p.wtype ? { wtype: p.wtype } : {}) })) }
     if (++done % 10 === 0) { save(); console.error(done, 'cells', new Date().toISOString()) }
   }
 }

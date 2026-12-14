@@ -10,7 +10,7 @@ export function usePath(): string {
 export function interceptLinks() {
   document.addEventListener('click', e => {
     const a = (e.target as Element).closest?.('a') as HTMLAnchorElement | null
-    if (!a || a.target || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    if (e.defaultPrevented || !a || a.target || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
     const u = new URL(a.href, location.href)
     if (u.origin !== location.origin || u.hash && u.pathname === location.pathname) return
     e.preventDefault(); go(u.pathname + u.search)

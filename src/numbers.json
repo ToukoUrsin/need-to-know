@@ -4,7 +4,7 @@
   "asPublished": 135,
   "afterStrip": 58,
   "afterNtk": 22,
-  "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen and labelled by a separate rater. 95% interval for \"GPS removed and caption flagged\": 11–24%.",
+  "summary": "135 Wikimedia Commons photos of species iNaturalist hides, collected after the rules were frozen; the labels are by Claude, an AI rater (a second Claude agent agreed on 132 of 135, kappa 0.95). 95% interval for \"GPS removed and caption flagged\": 11–24%.",
   "heldout": {
     "what": "Wikimedia Commons photos of species iNaturalist obscures, with page coordinates; collected and labelled blind after the caption rules were frozen",
     "rulesSha1": "da5ff2c07f",
@@ -37,7 +37,20 @@
     "flagPrecisionPct": 48.3,
     "cleanCaptions": 77,
     "cleanCaptionsWithAFlag": 17,
-    "bootstrap": "10,000 resamples of cases, seeded"
+    "bootstrap": "10,000 resamples of cases, seeded",
+    "secondRater": {
+      "what": "A second, independent rater (a fresh Claude agent) labelled all 135 held-out photos from the title and description only, blind to the first labels and to the checker, with the wild rule plus one paragraph for photo pages (eval/heldout/rater2-rule.md). Agreement is on whether a photo leads to the spot after GPS removal.",
+      "n": 135,
+      "rater1Leaks": 58,
+      "rater2Leaks": 59,
+      "agree": 132,
+      "agreePct": 97.8,
+      "kappa": 0.95,
+      "onlyRater1": 1,
+      "onlyRater2": 2,
+      "labels": "eval/heldout/labels-rater2.json",
+      "date": "2026-12-11"
+    }
   },
   "dev": {
     "n": 37,
@@ -118,20 +131,20 @@
   "afterFreeze": {
     "note": "Rules added on 2026-12-08 after the held-out result was taken: ordinary one-word names (colours, common nouns) and lower-case one-word names are not flagged; later, numbered roads (NC 211, Hwy 12, I-95) and street names are flagged. The held-out numbers above are from the frozen rules. Re-run with npm run eval.",
     "date": "2026-12-08",
-    "captionSha1": "9054dde0c3",
-    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns",
-    "leakAfterNtk": 22,
-    "recall": 72.1,
+    "captionSha1": "50f80bec52",
+    "recheckedAt": "bb9fdbb: credits, county abbreviations, national forests/parks and cities about as large as the square are not flagged; no flag crosses a sentence end. Held-out recall fell because 5 phrases naming large cities (Raleigh, Las Vegas, Washington DC) are no longer flagged. 4d035d3: US cities take their Census area, so a city under a quarter of the square (Framingham) is flagged again while Raleigh, Las Vegas and Washington stay coarse; more road and landmark patterns. ba5bdd1: a distance or direction to a named place (\"ten minutes from Hillsborough\") goes with the name, \"the Cherwell\" after by/along counts as the mapped river, a town right after a flagged site goes with it, squares two or more US states cover name those states, and a name shared by a town and a Wikipedia article gets the town reason: 21 photos still lead to the spot (was 22), recall 72.9%, precision 57.1%; f81f243, 4aea677 (captionSha1 89d6b47471): names inside Japanese/Chinese/Thai text, inflected names (Jyrävän), short forms (NNR, Ln, Trl, Mtn) both ways, city size outside the US from OpenStreetMap population, a long trail next to a flagged site, a road named after a place in one word (Walchenseestraße): 21 photos still lead to the spot, recall 73.6%, precision 57.9% 1190f0f (captionSha1 05e9595cfe): site words after a mapped name, nearest piece of a line: held-out unchanged. f1d2893 (captionSha1 2488147acc): a town right after a site is its own chip and the two go in one cut (the Cherwell and Oxford are now two flags, one of them a name the rater did not mark), building words (Cabin, Mill, Church, Lodge) after a name, names no map has are a soft warning that is not counted: 21 photos still lead to the spot, recall 73.6%, precision 57.0%, 15 of 77. ca87dc3 (captionSha1 94ddc76696): names of plants and animals from iNaturalist (public/species-names.json.gz) are not places, and a place name inside one (\"Laguna Beach liveforever\", \"Tiburon mariposa lily\") is not flagged unless the caption names the place on its own too; a plant or animal name that a mapped place within 2 km carries (\"Pitcher Plant\", the Pitcher Plant Trail 220 m away) is flagged: 21 photos still lead to the spot, recall 73.6%, precision 64.2% (was 57.0%), 7 of 77 (was 15). 8803756 (captionSha1 50f80bec52): \"about 200 m past the National Park Inn\" (judge r4) is one flag, and a named inn, hotel, lodge, campground, visitor center or trailhead is a site even with \"National Park\" in its name: held-out unchanged, 21 photos still lead to the spot, recall 73.6%, precision 64.2%, 7 of 77.",
+    "leakAfterNtk": 21,
+    "recall": 73.6,
     "recallCI": [
-      62.4,
-      80.6
+      64.3,
+      82.2
     ],
-    "precision": 56,
+    "precision": 64.2,
     "precisionCI": [
-      46.8,
-      65.6
+      55.8,
+      72.9
     ],
-    "harmlessFlagged": "15/77"
+    "harmlessFlagged": "7/77"
   },
   "wild": {
     "what": "Notes on public iNaturalist observations of plant species iNaturalist hides, United States, research grade; random sample",
@@ -151,32 +164,32 @@
     "estimatePosts": 15407,
     "estimateNote": "population x share with notes x share of notes that name the spot",
     "checker": {
-      "commit": "5a06159",
-      "captionSha1": "c542fcd5fe",
-      "caught": 138,
-      "missed": 19,
+      "commit": "8803756",
+      "captionSha1": "50f80bec52",
+      "caught": 139,
+      "missed": 18,
       "falseFlags": 19,
-      "recallPct": 87.9,
+      "recallPct": 88.5,
       "recallCi95": [
-        81.1,
-        93.8
+        81.8,
+        94.4
       ],
-      "precisionPct": 87.9,
+      "precisionPct": 88,
       "precisionCi95": [
-        83.3,
-        92.4
+        83.5,
+        92.5
       ],
-      "f1Pct": 87.9,
+      "f1Pct": 88.3,
       "f1Ci95": [
-        83.7,
-        91.5
+        84.1,
+        91.8
       ],
       "falseAlarmPct": 4.3,
       "falseAlarmCi95": [
         2.4,
         6.3
       ],
-      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged"
+      "history": "bb9fdbb: 137 caught, 20 false flags (precision 87.3%); 4d035d3: US city sizes from the Census (a city covering under a quarter of the square is a town) and the r7/r8 rules: 137 caught, 19 false flags; 0f8f890: a capitalised name before a lower-case site word, shops by name: 138 caught, 19 false flags; 3463472 (captionSha1 9054dde0c3): more landmark and building patterns, same 138 caught and 19 false flags; held-out unchanged; ba5bdd1 (captionSha1 d64a362c70): a distance from a named place goes with the name, \"the <river>\" after by/along, mixed-state squares name their states, one reason per name whatever the source: same 138 caught and 19 false flags; f81f243 and 4aea677 (captionSha1 89d6b47471): names in scripts without spaces, inflected names, short forms both ways, city size outside the US, long trails next to a site: 139 caught (was 138), 19 false flags; 1190f0f (captionSha1 05e9595cfe): \"<Name> campground/preserve\" is one site, distance to the nearest piece of a line, rewrite ends \"State, Month Year.\": same 139 caught and 19 false flags; held-out unchanged (21, 73.6%, 57.9%, 15 of 77); f1d2893 (captionSha1 2488147acc): a town after a site is its own chip, building words after a name, names no map has are a soft warning: same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77; 721e13f (captionSha1 ac29479223): the rewrite adds back only area names the caption named (the search-box attack found added states): same 139 caught and 19 false flags; held-out 21, 73.6%, 57.0%, 15 of 77; ca87dc3 (captionSha1 94ddc76696): names of plants and animals are not places, the map wins within 2 km: same 139 caught and 19 false flags; held-out 21, 73.6%, 64.2%, 7 of 77; 8803756 (captionSha1 50f80bec52): a distance past \"the <Name>\" goes with the name, a named inn, lodge, campground, visitor center or trailhead is one spot: same 139 caught and 19 false flags; held-out 21, 73.6%, 64.2%, 7 of 77"
     },
     "baseline": {
       "what": "regex: a capitalised name ending in a place word, \"near/at/by/in + Name\", or coordinates (no gazetteer, no size test)",
@@ -204,30 +217,30 @@
         11.6
       ]
     },
-    "f1DiffPts": 13.6,
+    "f1DiffPts": 13.9,
     "f1DiffCi95": [
-      7.3,
-      21.2
+      7.6,
+      21.7
     ],
     "gazetteerFailures": 41,
     "checkerWhereLookupsComplete": {
       "notes": 559,
       "leaks": 147,
-      "recallPct": 87.1,
-      "precisionPct": 87.1
+      "recallPct": 87.8,
+      "precisionPct": 87.2
     },
     "kindsCaught": [
       [
         "named-place",
-        111
+        126
       ],
       [
         "named-feature",
-        61
+        57
       ],
       [
         "near-place",
-        10
+        7
       ],
       [
         "coordinates",
@@ -269,6 +282,25 @@
       "onlyRater2": 0,
       "ruleFile": "eval/wild/rater.md",
       "date": "2026-12-08"
+    },
+    "unmapped": {
+      "what": "Names the checker does not flag but a reader might still use: runs of capitalised words, and names after past, near, by, at, behind, below, above, beyond or beside, that no map or rule knows. The share page lists them as \"Not on our maps: check this yourself\" and leaves them out of the rewrite until the user says \"Not a place\"; they are not flags and are not counted in recall or precision.",
+      "commit": "ca87dc3",
+      "captionSha1": "94ddc76696",
+      "script": "eval/private/hint-rate.ts (on the private wild labels)",
+      "cleanNotes": 424,
+      "cleanNotesWithWarning": 8,
+      "cleanNotesWithWarningPct": 1.9,
+      "missedLeaks": 18,
+      "missedLeaksWithWarning": 8,
+      "ifCountedAsFlags": {
+        "caught": 147,
+        "falseFlags": 27,
+        "recallPct": 93.6,
+        "precisionPct": 84.5
+      },
+      "why": "Counted as flags they would lift recall from 88.5% to 93.6% and drop precision from 88.0% to 84.5%, more than the 2-point budget, so they stay a soft warning.",
+      "history": "f1d2893 (captionSha1 2488147acc): 9 of 424 clean notes (2.1%) with a warning; 28 false flags if counted. ca87dc3: plant and animal names are no longer warnings (one clean note fewer, \"Sidalcea\")."
     }
   },
   "filmCell": {
@@ -662,5 +694,1195 @@
       "national park or forest treated as a small site",
       "a flag across a line break"
     ]
+  },
+  "liveChecks": {
+    "checks": 70,
+    "passed": 70,
+    "refusals": 58,
+    "leaked": 0,
+    "allowed": 12,
+    "allowedWorked": 12,
+    "rlsOffChecks": 57,
+    "rlsOffRefusals": 47,
+    "rlsOffLeaked": 15,
+    "races": 3,
+    "raceRoundsOneWinner": 3,
+    "rlsOffWhere": "local stack (a second cloud environment is refused by the account IAM guardrail); deleted after the run",
+    "at": "2026-12-11T04:12:30.420Z",
+    "source": "eval/live-checks.json",
+    "leakRows": [
+      {
+        "attempt": "signed-in stranger: read the exact point",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: read every point",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: read the original caption",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: list the invite links",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: list who was invited",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: read another account's checks",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: rewrite the public caption",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: make the find private",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: delete the point",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: make an invite link for another's find",
+        "withRls": "409 WRITE_CONFLICT",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: remove the invited friend",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "signed-in stranger: delete the find",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "invited friend: list the invite links",
+        "withRls": "200 no rows",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "invited friend: make a new invite link",
+        "withRls": "409 WRITE_CONFLICT",
+        "withoutRls": "leaked"
+      },
+      {
+        "attempt": "owner: a secret point outside the public square",
+        "withRls": "409 WRITE_CONFLICT",
+        "withoutRls": "leaked"
+      }
+    ],
+    "rerun": {
+      "commit": "f1d2893",
+      "backend": "preview",
+      "at": "2026-12-11T10:01:07.436Z",
+      "checks": 70,
+      "passed": 70,
+      "leaked": 0
+    }
+  },
+  "checkCap": {
+    "what": "the share flow on the preview, a fresh browser per place, seconds from entering the location until every place lookup had answered or been stopped",
+    "limitS": 10,
+    "commit": "8c5d130",
+    "at": "2026-12-11T04:19:45.112Z",
+    "runs": [
+      {
+        "where": "near Hillsborough, NC (stored square)",
+        "s": 2.6,
+        "result": "One word gives the spot away"
+      },
+      {
+        "where": "Oxford, England (live lookups)",
+        "s": 10.1,
+        "result": "Partly checked"
+      },
+      {
+        "where": "Wengen, Switzerland (live lookups)",
+        "s": 10.1,
+        "result": "Partly checked"
+      },
+      {
+        "where": "Framingham, MA, typed location (stored square)",
+        "s": 6.1,
+        "result": "4 words give the spot away"
+      },
+      {
+        "where": "Framingham, MA, sample photo (stored square)",
+        "s": 5.6,
+        "result": "4 words give the spot away"
+      }
+    ]
+  },
+  "filmBench2": {
+    "what": "The photo bench on production with the CC0 sample photo (a public garden, not an observation), screen-recorded for film v8 (CDP screencast, real time)",
+    "recordedAt": "2026-12-08T22:10:02Z",
+    "url": "https://need-to-know.amplify.app",
+    "distances": {
+      "lostPondTrailM": 450,
+      "gardenInTheWoodsM": 150,
+      "hopBrookKm": 1.5,
+      "framinghamKm": 6.5
+    },
+    "publicAreaKm": [
+      22,
+      16
+    ],
+    "cellNames": {
+      "countyAndState": 3,
+      "openStreetMap": 5596,
+      "wikipedia": 455
+    },
+    "gpsRemoved": [
+      42.3376,
+      -71.4243
+    ],
+    "download": "pitcher-gps-clean.jpg",
+    "note": "Values as on screen in the v8 recording; the lead tag distance (450 m) is unchanged from filmBench."
+  },
+  "filmFacts": {
+    "what": "Sourced facts the film states (not measured by this project)",
+    "canhii": {
+      "species": "Paphiopedilum canhii",
+      "claim": "Within a year of being described, more than 99% of its plants were taken by collectors",
+      "pctTakenAtLeast": 99,
+      "withinYears": 1,
+      "source": "National Geographic, 2017 (\"more than 99 percent of its population was wiped out ... within a year of being described\")"
+    },
+    "knersvlakte": {
+      "place": "Knersvlakte Nature Reserve, Western Cape, South Africa",
+      "year": 2015,
+      "inBackpacks": 49,
+      "inRoomOver": 2000,
+      "claim": "A ranger stopped two visitors with 49 rare succulents in their backpacks and over 2,000 more in their room; the trip was planned online, including photos from the citizen-science site iSpot and hundreds of tabulated GPS waypoints for rare plant locations apparently downloaded from the Internet",
+      "source": "Adam Welz, Unnatural Surveillance: How Online Data Is Putting Species at Risk, Yale Environment 360, 6 Sep 2017",
+      "url": "https://e360.yale.edu/features/unnatural-surveillance-how-online-data-is-putting-species-at-risk"
+    }
+  },
+  "postedSpeed": {
+    "what": "The /posted account check on the preview, stranger view, the page's own \"Checked in N s\", two runs per account, one fresh headless Chromium page per run, from a Fly machine in Amsterdam",
+    "url": "https://preview-rgpj--need-to-know.amplify.app/posted",
+    "commit": "9774306",
+    "deployedAt": "2026-12-11T10:00Z",
+    "at": "2026-12-11T10:12:01.146Z",
+    "capS": 20,
+    "script": "scripts/speed-run.mjs",
+    "runs": [
+      {
+        "account": "kueda",
+        "squares": 17,
+        "squaresOutsideUS": 1,
+        "notes": 40,
+        "seconds": [
+          8.7,
+          12.6
+        ],
+        "failedSquares": [
+          1,
+          1
+        ]
+      },
+      {
+        "account": "loarie",
+        "squares": 14,
+        "squaresOutsideUS": 5,
+        "notes": 40,
+        "seconds": [
+          15.4,
+          13.8
+        ],
+        "failedSquares": [
+          5,
+          5
+        ]
+      },
+      {
+        "account": "a judge-picked account, 12 squares (a judge saw \"Checking…\" with 5 of 12 squares at 16 s)",
+        "squares": 12,
+        "notes": 40,
+        "seconds": [
+          11.4,
+          7.8
+        ],
+        "failedSquares": [
+          0,
+          0
+        ]
+      },
+      {
+        "account": "a judge-picked account, 19 squares (a judge saw 17 of 19 squares at 10 s)",
+        "squares": 19,
+        "notes": 40,
+        "seconds": [
+          8.5,
+          6.3
+        ],
+        "failedSquares": [
+          0,
+          0
+        ]
+      }
+    ],
+    "rangeS": [
+      6.3,
+      15.4
+    ],
+    "medianS": 11.4,
+    "failedNote": "every failed square is outside the US (one in Japan for kueda, five for loarie): those wait on the public Overpass and Wikipedia servers, which answered 504 or refused during the run (maps.mail.ru 504). Every US square read its stored names.",
+    "speedUp": "The caption check of each note runs on the main thread; f1d2893 precomputes each name's normal form and skips names whose first word is not in the note, so a 6,192-name square takes 0.34 s per note instead of 3.7 s.",
+    "measuredBy": "the page's own \"Checked in N s\", headless Chromium on the box (Helsinki), two runs per account; the account names of the judge-picked accounts are kept out of the repo",
+    "earlier": {
+      "commit": "5d1fb55",
+      "at": "2026-12-11T08:09:56.970Z",
+      "runs": [
+        {
+          "account": "kueda",
+          "squares": 17,
+          "squaresOutsideUS": 1,
+          "notes": 40,
+          "seconds": [
+            14.1,
+            12.5
+          ],
+          "failedSquares": [
+            1,
+            1
+          ]
+        },
+        {
+          "account": "loarie",
+          "squares": 14,
+          "squaresOutsideUS": 5,
+          "notes": 40,
+          "seconds": [
+            15.5,
+            13.7
+          ],
+          "failedSquares": [
+            5,
+            5
+          ]
+        },
+        {
+          "account": "random active US account 1",
+          "squares": 13,
+          "squaresOutsideUS": 0,
+          "notes": 34,
+          "seconds": [
+            9.4,
+            7.6
+          ],
+          "failedSquares": [
+            0,
+            0
+          ]
+        },
+        {
+          "account": "random active US account 2",
+          "squares": 1,
+          "squaresOutsideUS": 0,
+          "notes": 1,
+          "seconds": [
+            2.3,
+            1.8
+          ],
+          "failedSquares": [
+            0,
+            0
+          ]
+        }
+      ],
+      "randomPick": "two observers drawn (seed 20261211) from the users of the 200 newest research-grade hidden-location plant observations with notes in the US created since 2026-11-01; names withheld",
+      "before": {
+        "commit": "a9af278",
+        "note": "US squares first, then the rest, six at a time",
+        "kuedaS": [
+          20,
+          17.7
+        ],
+        "loarieS": [
+          18.7,
+          17.4
+        ]
+      }
+    }
+  },
+  "searchAttack": {
+    "what": "A digger with a search box, no AI in the loop: each held-out caption (GPS removed; after Need to Know's rewrite, as the share page publishes it: flagged names and names no map has cut) is cut into phrases by a fixed extractor (whole text, title, every run of capitalised words; eval/search/extract.ts, independent of src/core/caption.ts), each phrase is sent to Nominatim and Photon inside the public 0.2 degree square, and the caption leaks when any of the top 5 results lies within 1 km of the photo's page coordinates.",
+    "method": "eval/search/README.md",
+    "script": "eval/search/attack.ts",
+    "results": "eval/search/results.json (per photo, no coordinates)",
+    "date": "2026-12-13",
+    "commit": "8803756",
+    "rulesCommit": "8803756",
+    "captionSha1": "50f80bec52",
+    "rewriteState": "what the share page publishes by default (eval/run.ts field \"published\"): flagged names cut, names no map has cut too, area names only when the caption named them; names of plants and animals kept (public/species-names.json.gz) unless a mapped place within 2 km of the photo carries them",
+    "geocoders": [
+      "https://nominatim.openstreetmap.org/search (limit 5, viewbox + bounded=1)",
+      "https://photon.komoot.io/api (limit 5, bbox)"
+    ],
+    "intervals": "Wilson score 95%",
+    "n": 135,
+    "asPublished": 135,
+    "within1km": {
+      "strip": 44,
+      "stripPct": 32.6,
+      "stripCi95": [
+        25.3,
+        40.9
+      ],
+      "rewrite": 10,
+      "rewritePct": 7.4,
+      "rewriteCi95": [
+        4.1,
+        13.1
+      ],
+      "stoppedByRewrite": 34,
+      "newAfterRewrite": 0
+    },
+    "within500m": {
+      "strip": 34,
+      "stripPct": 25.2,
+      "stripCi95": [
+        18.6,
+        33.1
+      ],
+      "rewrite": 7,
+      "rewritePct": 5.2,
+      "rewriteCi95": [
+        2.5,
+        10.3
+      ],
+      "stoppedByRewrite": 27,
+      "newAfterRewrite": 0
+    },
+    "within2km": {
+      "strip": 51,
+      "stripPct": 37.8,
+      "stripCi95": [
+        30,
+        46.2
+      ],
+      "rewrite": 18,
+      "rewritePct": 13.3,
+      "rewriteCi95": [
+        8.6,
+        20.1
+      ],
+      "stoppedByRewrite": 33,
+      "newAfterRewrite": 0
+    },
+    "nominatimOnly1km": {
+      "strip": 36,
+      "stripPct": 26.7,
+      "stripCi95": [
+        19.9,
+        34.7
+      ],
+      "rewrite": 5,
+      "rewritePct": 3.7,
+      "rewriteCi95": [
+        1.6,
+        8.4
+      ],
+      "stoppedByRewrite": 31,
+      "newAfterRewrite": 0
+    },
+    "photonOnly1km": {
+      "strip": 44,
+      "stripPct": 32.6,
+      "stripCi95": [
+        25.3,
+        40.9
+      ],
+      "rewrite": 10,
+      "rewritePct": 7.4,
+      "rewriteCi95": [
+        4.1,
+        13.1
+      ],
+      "stoppedByRewrite": 34,
+      "newAfterRewrite": 0
+    },
+    "oneGuessNominatim1km": {
+      "strip": 28,
+      "stripPct": 20.7,
+      "stripCi95": [
+        14.8,
+        28.3
+      ],
+      "rewrite": 2,
+      "rewritePct": 1.5,
+      "rewriteCi95": [
+        0.4,
+        5.2
+      ],
+      "stoppedByRewrite": 26,
+      "newAfterRewrite": 0
+    },
+    "withoutSquare1km": {
+      "strip": 35,
+      "stripPct": 25.9,
+      "stripCi95": [
+        19.3,
+        33.9
+      ],
+      "rewrite": 2,
+      "rewritePct": 1.5,
+      "rewriteCi95": [
+        0.4,
+        5.2
+      ],
+      "stoppedByRewrite": 33,
+      "newAfterRewrite": 0
+    },
+    "chanceLevel1km": {
+      "strip": 7.5,
+      "rewrite": 4.7,
+      "note": "expected captions hit by the same number of pins dropped at random in the square"
+    },
+    "pinsPerCaption": {
+      "median": 2,
+      "max": 49
+    },
+    "preciseCoordinates": {
+      "n": 121,
+      "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
+      "strip": 42,
+      "rewrite": 10
+    },
+    "residual": {
+      "total": 10,
+      "viaStateOrCountryName": 6,
+      "other": 4,
+      "note": "state or country names the photographer wrote and the rewrite keeps: North Carolina, Florida, Texas (Texas Freshwater Fisheries Center 0.3 km), United States x2, Minnesota (Minnesota State Capitol); 3 of the 6 are Photon hits at 0.5-1 km, about chance. The other 4: Smithsonian, Raleigh / \"State Capitol Protest\" (a city about the size of the square, kept on purpose), and \"SupremeCourt\" inside a file-name title (x2). \"Pitcher Plant\" (h082) is now cut: the Pitcher Plant Trail is 220 m from the photo, so the map wins over the plant name."
+    },
+    "vsAiRater": {
+      "note": "GPS removed, square known, either geocoder, 1 km, against the first AI rater (eval/heldout/labels.json)",
+      "raterLeakAttackHit": 38,
+      "raterLeakNoHit": 20,
+      "raterCleanAttackHit": 6,
+      "raterCleanNoHit": 71
+    },
+    "history": {
+      "ca87dc3": {
+        "captionSha1": "94ddc76696",
+        "date": "2026-12-11",
+        "within1km": {
+          "strip": 44,
+          "rewrite": 10
+        },
+        "within500m": {
+          "strip": 34,
+          "rewrite": 7
+        },
+        "within2km": {
+          "strip": 51,
+          "rewrite": 18
+        }
+      },
+      "721e13f": {
+        "captionSha1": "ac29479223",
+        "rewriteState": "what the share page publishes by default (eval/run.ts field \"published\"): flagged names cut, names no map has cut too, area names only when the caption named them",
+        "within500m": {
+          "strip": 34,
+          "stripPct": 25.2,
+          "stripCi95": [
+            18.6,
+            33.1
+          ],
+          "rewrite": 8,
+          "rewritePct": 5.9,
+          "rewriteCi95": [
+            3,
+            11.3
+          ],
+          "stoppedByRewrite": 26,
+          "newAfterRewrite": 0
+        },
+        "within1km": {
+          "strip": 44,
+          "stripPct": 32.6,
+          "stripCi95": [
+            25.3,
+            40.9
+          ],
+          "rewrite": 11,
+          "rewritePct": 8.1,
+          "rewriteCi95": [
+            4.6,
+            14
+          ],
+          "stoppedByRewrite": 33,
+          "newAfterRewrite": 0
+        },
+        "within2km": {
+          "strip": 51,
+          "stripPct": 37.8,
+          "stripCi95": [
+            30,
+            46.2
+          ],
+          "rewrite": 18,
+          "rewritePct": 13.3,
+          "rewriteCi95": [
+            8.6,
+            20.1
+          ],
+          "stoppedByRewrite": 33,
+          "newAfterRewrite": 0
+        },
+        "nominatimOnly1km": {
+          "rewrite": 6
+        },
+        "photonOnly1km": {
+          "rewrite": 11
+        },
+        "oneGuessNominatim1km": {
+          "rewrite": 4
+        },
+        "withoutSquare1km": {
+          "rewrite": 2
+        },
+        "chanceLevel1km": 4.6,
+        "preciseRewrite": 11,
+        "residual": {
+          "total": 11,
+          "viaStateOrCountryName": 6,
+          "other": 5,
+          "note": "state or country names the photographer wrote and the rewrite keeps: North Carolina, Florida, Texas (Texas Freshwater Fisheries Center 0.3 km), United States x2, Minnesota (Minnesota State Capitol); 3 of the 6 are Photon hits at 0.5-1 km, about chance. The other 5: the common name \"Pitcher Plant\" (also a trail 110 m away), Smithsonian, Raleigh / \"State Capitol Protest\" (a city about the size of the square, kept on purpose), and \"SupremeCourt\" inside a file-name title (x2)"
+        }
+      },
+      "c5134a1": {
+        "captionSha1": "2488147acc",
+        "rewriteState": "as the share page publishes it (unmapped names cut, split chips); the rewrite still added the state",
+        "within500m": {
+          "rewrite": 13,
+          "rewritePct": 9.6,
+          "rewriteCi95": [
+            5.7,
+            15.8
+          ],
+          "stoppedByRewrite": 23,
+          "newAfterRewrite": 2
+        },
+        "within1km": {
+          "rewrite": 16,
+          "rewritePct": 11.9,
+          "rewriteCi95": [
+            7.4,
+            18.4
+          ],
+          "stoppedByRewrite": 30,
+          "newAfterRewrite": 2
+        },
+        "within2km": {
+          "rewrite": 24,
+          "rewritePct": 17.8,
+          "rewriteCi95": [
+            12.2,
+            25.1
+          ],
+          "stoppedByRewrite": 29,
+          "newAfterRewrite": 2
+        },
+        "chanceLevel1km": 7.6,
+        "preciseRewrite": 16,
+        "note": "5 of the 16 found only through a state name the rewrite added: Mississippi (from inside the cut University of Mississippi Field Station), Georgia x2 (Georgia's Living Wetlands), New Hampshire, \"Virginia, District of Columbia or Maryland\""
+      },
+      "5f07dc8": {
+        "what": "A digger with a search box, no AI in the loop: each held-out caption (GPS removed; after Need to Know's rewrite) is cut into phrases by a fixed extractor (whole text, title, every run of capitalised words; eval/search/extract.ts, independent of src/core/caption.ts), each phrase is sent to Nominatim and Photon inside the public 0.2 degree square, and the caption leaks when any of the top 5 results lies within 1 km of the photo's page coordinates.",
+        "method": "eval/search/README.md",
+        "script": "eval/search/attack.ts",
+        "results": "eval/search/results.json (per photo, no coordinates)",
+        "date": "2026-12-11",
+        "commit": "b163b0e",
+        "rulesCommit": "5f07dc8",
+        "captionSha1": "05e9595cfe",
+        "geocoders": [
+          "https://nominatim.openstreetmap.org/search (limit 5, viewbox + bounded=1)",
+          "https://photon.komoot.io/api (limit 5, bbox)"
+        ],
+        "intervals": "Wilson score 95%",
+        "n": 135,
+        "asPublished": 135,
+        "within1km": {
+          "strip": 44,
+          "stripPct": 32.6,
+          "stripCi95": [
+            25.3,
+            40.9
+          ],
+          "rewrite": 17,
+          "rewritePct": 12.6,
+          "rewriteCi95": [
+            8,
+            19.2
+          ],
+          "stoppedByRewrite": 28,
+          "newAfterRewrite": 1
+        },
+        "within500m": {
+          "strip": 34,
+          "stripPct": 25.2,
+          "stripCi95": [
+            18.6,
+            33.1
+          ],
+          "rewrite": 13,
+          "rewritePct": 9.6,
+          "rewriteCi95": [
+            5.7,
+            15.8
+          ],
+          "stoppedByRewrite": 22,
+          "newAfterRewrite": 1
+        },
+        "within2km": {
+          "strip": 51,
+          "stripPct": 37.8,
+          "stripCi95": [
+            30,
+            46.2
+          ],
+          "rewrite": 24,
+          "rewritePct": 17.8,
+          "rewriteCi95": [
+            12.2,
+            25.1
+          ],
+          "stoppedByRewrite": 28,
+          "newAfterRewrite": 1
+        },
+        "nominatimOnly1km": {
+          "strip": 36,
+          "stripPct": 26.7,
+          "stripCi95": [
+            19.9,
+            34.7
+          ],
+          "rewrite": 12,
+          "rewritePct": 8.9,
+          "rewriteCi95": [
+            5.2,
+            14.9
+          ],
+          "stoppedByRewrite": 24,
+          "newAfterRewrite": 0
+        },
+        "photonOnly1km": {
+          "strip": 44,
+          "stripPct": 32.6,
+          "stripCi95": [
+            25.3,
+            40.9
+          ],
+          "rewrite": 15,
+          "rewritePct": 11.1,
+          "rewriteCi95": [
+            6.8,
+            17.5
+          ],
+          "stoppedByRewrite": 30,
+          "newAfterRewrite": 1
+        },
+        "oneGuessNominatim1km": {
+          "strip": 28,
+          "stripPct": 20.7,
+          "stripCi95": [
+            14.8,
+            28.3
+          ],
+          "rewrite": 6,
+          "rewritePct": 4.4,
+          "rewriteCi95": [
+            2.1,
+            9.4
+          ],
+          "stoppedByRewrite": 22,
+          "newAfterRewrite": 0
+        },
+        "withoutSquare1km": {
+          "strip": 35,
+          "stripPct": 25.9,
+          "stripCi95": [
+            19.3,
+            33.9
+          ],
+          "rewrite": 5,
+          "rewritePct": 3.7,
+          "rewriteCi95": [
+            1.6,
+            8.4
+          ],
+          "stoppedByRewrite": 30,
+          "newAfterRewrite": 0
+        },
+        "chanceLevel1km": {
+          "strip": 7.5,
+          "rewrite": 7.3,
+          "note": "expected captions hit by the same number of pins dropped at random in the square"
+        },
+        "pinsPerCaption": {
+          "median": 4,
+          "max": 49
+        },
+        "preciseCoordinates": {
+          "n": 121,
+          "note": "photos whose page coordinates carry 3+ decimals (about 100 m or better)",
+          "strip": 42,
+          "rewrite": 17
+        },
+        "residual": {
+          "total": 17,
+          "viaStateOrCountryName": 10,
+          "other": 7,
+          "note": "state or country names the rewrite keeps or adds find facilities named after the state inside the square (University of Mississippi Field Station, Texas Freshwater Fisheries Center, Minnesota State Capitol), some by luck; the other 7 are names the rules do not flag (Kew Gardens, Smithsonian, US Supreme Court x2, Raleigh State Capitol, Broadstone visitor centre) and the common name \"Pitcher Plant\", also a trail 110 m away"
+        },
+        "vsAiRater": {
+          "note": "GPS removed, square known, either geocoder, 1 km, against the first AI rater (eval/heldout/labels.json)",
+          "raterLeakAttackHit": 38,
+          "raterLeakNoHit": 20,
+          "raterCleanAttackHit": 6,
+          "raterCleanNoHit": 71
+        }
+      }
+    },
+    "geocoderAnswers": "cached on 2026-12-11 (eval/cache/search, not committed); the 2026-12-13 rerun sent no new phrase, so it used only those answers",
+    "rerun": "npm run eval:search",
+    "geocoderAnswersDate": "2026-12-11"
+  },
+  "inatScale": {
+    "what": "iNaturalist observations with a hidden location (obscured or private), worldwide, and the share that carries a note (description)",
+    "method": "eval/scale/README.md: counts are total_results from the public API; the note share is estimated from 80 random windows of consecutive observation ids per set (seed 20261211), every matching observation read, bootstrap 95% interval over windows",
+    "script": "eval/scale/inat-scale.py",
+    "data": "eval/scale/inat-scale.json (every query URL)",
+    "date": "2026-12-11T09:21:27Z",
+    "commit": "b163b0e",
+    "queries": {
+      "hidden": "https://api.inaturalist.org/v1/observations?obscuration=obscured,private&per_page=0",
+      "hiddenPlants": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&obscuration=obscured,private&per_page=0",
+      "taxonHidden": "https://api.inaturalist.org/v1/observations?taxon_geoprivacy=obscured_private&per_page=0",
+      "taxonHiddenPlants": "https://api.inaturalist.org/v1/observations?iconic_taxa=Plantae&taxon_geoprivacy=obscured_private&per_page=0"
+    },
+    "observations": 404743905,
+    "plantObservations": 164915328,
+    "hidden": 25583476,
+    "hiddenPlants": 8085391,
+    "taxonHidden": 5228091,
+    "taxonHiddenPlants": 1651662,
+    "userHidden": 20996830,
+    "userHiddenPlants": 6702596,
+    "withNote": {
+      "all": {
+        "sampled": 5049,
+        "withNote": 792,
+        "sharePct": 15.7,
+        "shareCi95": [
+          12.3,
+          20.1
+        ],
+        "estimate": 4013094,
+        "estimateCi95": [
+          3140077,
+          5148363
+        ]
+      },
+      "plants": {
+        "sampled": 4998,
+        "withNote": 532,
+        "sharePct": 10.6,
+        "shareCi95": [
+          8.6,
+          13.3
+        ],
+        "estimate": 860630,
+        "estimateCi95": [
+          691449,
+          1074193
+        ]
+      },
+      "allTaxonHidden": {
+        "sampled": 4855,
+        "withNote": 706,
+        "sharePct": 14.5,
+        "shareCi95": [
+          11.4,
+          18.9
+        ],
+        "estimate": 760254,
+        "estimateCi95": [
+          593999,
+          990112
+        ]
+      },
+      "plantsTaxonHidden": {
+        "sampled": 4556,
+        "withNote": 463,
+        "sharePct": 10.2,
+        "shareCi95": [
+          8.3,
+          12.4
+        ],
+        "estimate": 167849,
+        "estimateCi95": [
+          137293,
+          205438
+        ]
+      }
+    }
+  },
+  "demoSandbox": {
+    "what": "Try sharing as a demo: a throwaway account (ntk-sandbox-<uuid>@example.com, random password, no e-mail sent); everything it saves lives at most 24 h",
+    "migrations": [
+      "migrations/20261211140000_demo_sandbox.sql",
+      "migrations/20261211150000_invites_hide_with_expired_find.sql"
+    ],
+    "how": "a trigger sets expires_at = now() + 24 h on the find; its point and viewers carry the same expiry and its invites never outlive it; RESTRICTIVE policies hide expired rows from everyone; beat() deletes them (no pg_cron); a demo guest opens only demo invites; demo accounts add no names, keep no account checks, save at most 3 finds; the auth rows of old demo accounts stay (the app role cannot delete from auth) and hold nothing",
+    "script": "scripts/sandbox-checks.ts",
+    "commit": "3ed638e",
+    "at": "2026-12-11T10:04:09.605Z",
+    "checks": 19,
+    "passed": 19,
+    "firstRun": "the first run (f1d2893) failed one check: the owner still listed the invites of an expired demo find, because the policy looked the find up through the owner's own (already filtered) view; fixed in 3ed638e",
+    "rows": [
+      {
+        "who": "demo owner",
+        "what": "save a find; it gets expires_at within 24 h",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "save the exact point; it expires with the find",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "make an invite link; it expires no later than the find",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "real owner",
+        "what": "save a find; it gets no expiry",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "open the demo invite",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "read the exact point after opening it",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "the guest's viewer row expires with the find",
+        "expect": "allowed",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "open an invite to a real find",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "keep an account check",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "add names to the shared names cache",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "remove the expiry from its find",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "save a 4th find",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "read its find after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "read the point after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo guest",
+        "what": "read the point after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "signed out",
+        "what": "read the public half after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "demo owner",
+        "what": "list its invite links after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "another demo guest",
+        "what": "open the unused invite after 24 h",
+        "expect": "refused",
+        "pass": true
+      },
+      {
+        "who": "beat()",
+        "what": "delete the expired find, point, invites and viewers",
+        "expect": "allowed",
+        "pass": true
+      }
+    ],
+    "endToEnd": {
+      "what": "on the preview in Chromium: share the sample as a demo, open the invite in a second browser (390 px) with \"Open as a demo guest\", look at the find signed out",
+      "commit": "fb9c599",
+      "steps": 4,
+      "passed": 4,
+      "seconds": 20.4
+    }
+  },
+  "coldLoad": {
+    "what": "cold load of the preview in headless Chromium on the box (fast network, empty cache, one fresh context per run); medians; networkIdle = until no request for 500 ms, so it includes the map tiles and the heartbeat",
+    "script": "eval/private/a11y-load.mjs (copied in the write-up)",
+    "before": {
+      "commit": "5f07dc8",
+      "at": "2026-12-11T09:41:56.695Z",
+      "pages": {
+        "desktop /": {
+          "runs": 3,
+          "networkIdleMs": 1742,
+          "fcpMs": 240,
+          "transferKB": 926
+        },
+        "mobile /": {
+          "runs": 3,
+          "networkIdleMs": 1488,
+          "fcpMs": 304,
+          "transferKB": 926
+        },
+        "desktop /share": {
+          "runs": 3,
+          "networkIdleMs": 1827,
+          "fcpMs": 572,
+          "transferKB": 609
+        },
+        "mobile /share": {
+          "runs": 3,
+          "networkIdleMs": 1635,
+          "fcpMs": 512,
+          "transferKB": 609
+        },
+        "desktop /p/<sample>": {
+          "runs": 3,
+          "networkIdleMs": 2221,
+          "fcpMs": 516,
+          "transferKB": 571
+        },
+        "mobile /p/<sample>": {
+          "runs": 3,
+          "networkIdleMs": 2327,
+          "fcpMs": 504,
+          "transferKB": 571
+        }
+      },
+      "entryJsKB": 464
+    },
+    "after": {
+      "commit": "9774306",
+      "at": "2026-12-11T10:21:09.945Z",
+      "pages": {
+        "desktop /": {
+          "runs": 5,
+          "networkIdleMs": 1751,
+          "fcpMs": 308,
+          "transferKB": 410
+        },
+        "mobile /": {
+          "runs": 5,
+          "networkIdleMs": 1166,
+          "fcpMs": 336,
+          "transferKB": 410
+        },
+        "desktop /share": {
+          "runs": 5,
+          "networkIdleMs": 1551,
+          "fcpMs": 536,
+          "transferKB": 596
+        },
+        "mobile /share": {
+          "runs": 5,
+          "networkIdleMs": 1362,
+          "fcpMs": 484,
+          "transferKB": 596
+        },
+        "desktop /p/<sample>": {
+          "runs": 5,
+          "networkIdleMs": 2254,
+          "fcpMs": 500,
+          "transferKB": 327
+        },
+        "mobile /p/<sample>": {
+          "runs": 5,
+          "networkIdleMs": 2187,
+          "fcpMs": 472,
+          "transferKB": 327
+        }
+      },
+      "entryJsKB": 61
+    },
+    "changes": "routes, the database client and sign-in load on demand (entry JS 464 KB -> 61 KB raw); a 65 KB hero image instead of the 324 KB sample photo; preconnect to the tile server",
+    "notCut": "Amplify Gen3 hosting has no custom headers (not in amplify.jsonc, the CLI or the API model), so hashed assets keep max-age=3 in browsers (s-maxage one year at the CDN) and are served without gzip or brotli"
+  },
+  "a11y": {
+    "what": "axe-core 4.10.2 on 8 pages x desktop and 390 px, after the page drew its h1",
+    "script": "eval/private/a11y-load.mjs",
+    "before": {
+      "commit": "5f07dc8",
+      "pageViewsWithViolations": 15,
+      "violations": {
+        "desktop /": [
+          "color-contrast (1)",
+          "nested-interactive (2)"
+        ],
+        "desktop /share": [
+          "color-contrast (3)"
+        ],
+        "desktop /posted": [
+          "color-contrast (1)",
+          "landmark-complementary-is-top-level (1)"
+        ],
+        "desktop /evidence": [
+          "page-has-heading-one (1)"
+        ],
+        "desktop /signin": [
+          "page-has-heading-one (1)"
+        ],
+        "desktop /p/<sample>": [
+          "nested-interactive (1)"
+        ],
+        "desktop /i/not-a-real-token": [
+          "page-has-heading-one (1)"
+        ],
+        "desktop /nope": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /": [
+          "color-contrast (1)",
+          "nested-interactive (2)"
+        ],
+        "mobile /posted": [
+          "color-contrast (1)",
+          "landmark-complementary-is-top-level (1)"
+        ],
+        "mobile /evidence": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /signin": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /p/<sample>": [
+          "nested-interactive (1)"
+        ],
+        "mobile /i/not-a-real-token": [
+          "page-has-heading-one (1)"
+        ],
+        "mobile /nope": [
+          "page-has-heading-one (1)"
+        ]
+      }
+    },
+    "after": {
+      "commit": "9774306",
+      "pageViews": 16,
+      "pageViewsWithViolations": 0
+    },
+    "menu390": {
+      "before": [
+        "Share a find",
+        "Sign in"
+      ],
+      "after": [
+        "Share a find",
+        "Already posted?",
+        "Evidence",
+        "Sign in"
+      ]
+    },
+    "unnamedButtons": "the find page held a closed \"Invited? Sign in\" box whose hidden form buttons read as nameless; the form now renders only when the box is opened"
+  },
+  "speciesNames": {
+    "what": "Names of living things the caption check reads before calling a capitalised name a place: iNaturalist English preferred common names and genera",
+    "file": "public/species-names.json.gz",
+    "script": "scripts/species-names.ts",
+    "doc": "scripts/species-names.md",
+    "built": "2026-12-11",
+    "taxa": 69189,
+    "commonNames": 47737,
+    "genera": 15929,
+    "gzipBytes": 296760,
+    "jsonBytes": 801911,
+    "sets": {
+      "hidden by iNaturalist": 47276,
+      "plants": 15000,
+      "birds": 6000,
+      "reptiles": 3000,
+      "amphibians": 2000,
+      "mammals": 800,
+      "insects": 500,
+      "genera": 3000,
+      "families": 1000
+    },
+    "mapWinsKm": 2,
+    "commit": "ca87dc3"
+  },
+  "cost": {
+    "plan": "Amplify free plan",
+    "budgetAlert": "AWS Budgets alert on Amplify",
+    "actualUsd": 0,
+    "forecastUsd": 0,
+    "readOn": "2026-12-08"
   }
 }

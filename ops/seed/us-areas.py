@@ -1,8 +1,9 @@
 # Builds src/core/us-areas.json from US Census files (public domain):
 #  bigCities: incorporated places of 60 km2 or more, by state, with their area (land + water, km2). A city node in OpenStreetMap
 #    carries no outline, so the caption rules use this to tell a city about as large as the grid square (coarse) from a smaller one.
-#  mixedCells: 0.2-degree cells in the lower 48 and Hawaii that more than one state covers (each by at least 1% of the cell), so a
-#    rewrite there names only the country, not the state read at the cell's centre.
+#  mixedCells: 0.2-degree cells in the lower 48 and Hawaii that more than one state covers (each by at least 1% of the cell), with
+#    the states that cover each, largest share first ({"198:-379": ["Delaware", "Pennsylvania"]}): the state read at the cell's
+#    centre may not be the photo's, so a rewrite there names the covering states ("Delaware or Pennsylvania"), not just one.
 # Run on a build machine: bash ops/seed/us-areas.sh
 import csv, io, json, math, re, sys, urllib.request, zipfile
 import shapefile
@@ -41,17 +42,20 @@ for row in rows[1:]:
     st = usps2name.get(d['USPS'])
     if not st: continue
     nm = SUFFIX.sub('', d['NAME']).strip()
+    # Massachusetts town-form cities are listed as "Amherst Town city": the name is Amherst (Maine's Old Town keeps its "Town")
+    if d['USPS'] == 'MA': nm = re.sub(r'\s+Town$', '', nm)
     big.setdefault(st, {})[nm] = round(area)
 
 tree = STRtree(geoms)
-mixed = []
+mixed = {}
 for i in range(int(18.8 / 0.2), int(49.6 / 0.2) + 1):
     for j in range(int(math.floor(-160.4 / 0.2)), int(math.floor(-66.8 / 0.2)) + 1):
         c = box(j * 0.2, i * 0.2, (j + 1) * 0.2, (i + 1) * 0.2)
         hits = [k for k in tree.query(c) if geoms[k].intersects(c)]
         if len(hits) < 2: continue
-        cov = {names[k] for k in hits if geoms[k].intersection(c).area >= 0.01 * c.area}
-        if len(cov) >= 2: mixed.append(f'{i}:{j}')
+        share = {names[k]: geoms[k].intersection(c).area for k in hits}
+        cov = sorted((n for n, a in share.items() if a >= 0.01 * c.area), key=lambda n: (-share[n], n))
+        if len(cov) >= 2: mixed[f'{i}:{j}'] = cov
 
 out = {'source': 'US Census 2023 Gazetteer places and cartographic state boundaries (public domain)', 'bigCityMinKm2': 60,
        'bigCities': big, 'mixedCells': mixed}

@@ -1,0 +1,7 @@
+# never upload private evaluation files, secrets or seed batches
+eval/private/
+eval/cache/
+.secrets/
+ops/seed/load/
+ops/seed/work/
+*.tmp.json
