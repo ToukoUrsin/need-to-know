@@ -543,3 +543,7 @@ code, .cmd { font-family: var(--mono); font-size: 0.82em; }
   .log td.exp { color: var(--ink-3); }
   .log td.exp::before { content: 'expected '; }
 }
+
+/* "No species to pick? Name it yourself" on the photo step */
+.own-open { margin-top: .5rem; }
+.own-name { display: grid; gap: .45rem; margin-top: .75rem; }

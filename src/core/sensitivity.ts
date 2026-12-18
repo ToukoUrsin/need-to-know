@@ -25,7 +25,8 @@ export const WATCHLIST: WatchEntry[] = [
 
 export interface Verdict {
   sensitive: boolean
-  basis: 'inaturalist' | 'watchlist' | 'lookup-failed' | 'not-listed'
+  /** not-identified: the owner named the find in their own words, so there was no taxon to look up (treated as sensitive) */
+  basis: 'inaturalist' | 'watchlist' | 'lookup-failed' | 'not-listed' | 'not-identified'
   reasons: string[]
   checkedPlaces: string[]
 }

@@ -18,7 +18,8 @@ function lines(g: CanvasRenderingContext2D, text: string, width: number, max: nu
   return out
 }
 
-export interface CardInput { image: string; species: string; common?: string | null; caption: string; credit?: string; cell: Cell }
+/** named: the owner named the find ("osprey nest"); there is no scientific name to print under the title */
+export interface CardInput { image: string; species: string; common?: string | null; named?: boolean; caption: string; credit?: string; cell: Cell }
 
 export async function shareCardPng(o: CardInput): Promise<Blob> {
   try { await Promise.all(['800 64px Archivo', '500 34px Archivo', 'italic 400 30px Archivo', '400 22px "Martian Mono"'].map(f => document.fonts.load(f))) } catch {}
@@ -36,9 +37,9 @@ export async function shareCardPng(o: CardInput): Promise<Blob> {
   fill(g, C.tape); g.fillRect(0, ph, W, 10)
   let y = ph + 10 + 78
   fill(g, C.ink); g.font = '800 64px Archivo, sans-serif'; g.textBaseline = 'alphabetic'
-  const title = o.common ? o.common[0].toUpperCase() + o.common.slice(1) : o.species
+  const title = o.common ? o.common[0].toUpperCase() + o.common.slice(1) : o.named ? o.species[0].toUpperCase() + o.species.slice(1) : o.species
   g.fillText(lines(g, title, W - P * 2 - 250, 1)[0], P, y)
-  y += 44; fill(g, C.ink2); g.font = 'italic 400 30px Archivo, sans-serif'; g.fillText(o.species, P, y)
+  if (!o.named) { y += 44; fill(g, C.ink2); g.font = 'italic 400 30px Archivo, sans-serif'; g.fillText(o.species, P, y) }
   y += 64; fill(g, C.ink); g.font = '500 34px Archivo, sans-serif'
   for (const l of lines(g, o.caption || 'No caption.', W - P * 2 - 250, 5)) { g.fillText(l, P, y); y += 46 }
   // the public square, drawn small at the right

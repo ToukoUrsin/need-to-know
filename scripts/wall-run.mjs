@@ -144,7 +144,7 @@ async function runOne(b, U, a, tag, attempt) {
       return { rows, big, fine: t('.tally .fine'), err: t('.err'), verdict: [...document.querySelectorAll('.verdict b')].map(e => e.textContent) }
     })
     const hid = nums.rows.find(r => r.startsWith('Observations with a hidden location'))
-    const m = hid?.match(/location\s*([\d,]+)(?:; with notes.*?(\d+))?/)
+    const m = hid?.match(/location\s*([\d,]+)(?:\.\s*(\d+) of)?/)
     const cells = nums.rows.find(r => r.startsWith('Place names'))?.match(/(\d+)\/(\d+)/)
     Object.assign(res, {
       hidden: m ? +m[1].replace(/,/g, '') : null,

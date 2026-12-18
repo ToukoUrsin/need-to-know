@@ -88,6 +88,13 @@ describe('fetchOsmPlaces: Overpass servers asked two at a time, first answer win
     const f: Fetch = async (url) => url === OVERPASS[0] ? { ok: true, status: 200, json: async () => ({ remark: 'runtime error: timeout', elements: [] }) } : osmAnswer('Good')
     expect((await fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), parallel: 1, hedgeMs: 5000 })).map(x => x.name)).toEqual(['Good'])
   })
+  it('a 200 that is not JSON (a mirror with its database gone) drops that mirror for the session', async () => {
+    resetOverpassHealth()
+    const f: Fetch = async (url) => { if (url === OVERPASS[0]) throw new SyntaxError('Unexpected token <'); return osmAnswer('Good') }
+    expect((await fetchOsmPlaces(cell, f, { servers: OVERPASS.slice(0, 2), parallel: 1, hedgeMs: 5000 })).map(x => x.name)).toEqual(['Good'])
+    expect(deadOverpass()).toEqual([OVERPASS[0]])
+    resetOverpassHealth()
+  })
   it('every server failing is an error that names the statuses, and a 5xx server is not asked again this session', async () => {
     resetOverpassHealth()
     let n = 0

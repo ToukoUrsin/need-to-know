@@ -22,7 +22,7 @@ import { Editor } from '../ui/Editor'
 import { Tags } from '../ui/Tags'
 import { SignIn } from '../ui/SignIn'
 import { TileMap } from '../ui/TileMap'
-import { Species, SensitivityNote } from '../ui/Species'
+import { Species, SensitivityNote, isNamed } from '../ui/Species'
 import { downloadCard } from '../shareCard'
 import * as I from '../ui/icons'
 
@@ -100,12 +100,14 @@ async function locate(lat: number, lon: number) {
   const run = flow.run + 1
   set({ point: { lat, lon }, gaz: null, steps: {}, run, verdict: null, deadline: Date.now() + CHECK_LIMIT_MS })
   const live = () => flow.run === run
-  const g = await lookupCell(cellOf(lat, lon), (s, st, n) => { if (live()) set({ steps: { ...flow.steps, [s]: [st, n] } }) }, part => { if (live()) set({ gaz: part }) })
+  const g = await lookupCell(cellOf(lat, lon), (s, st, n) => { if (live()) set({ steps: { ...flow.steps, [s]: [st, n] } }) }, part => { if (live()) set({ gaz: part }) }, CHECK_LIMIT_MS, { town: true })
   if (live()) set({ gaz: g })
 }
 
 async function checkTaxon() {
   const { taxon, point, run } = flow
+  // a find named in the owner's own words has no taxon to ask about: it counts as sensitive, as a failed lookup does
+  if (taxon && isNamed(taxon)) { set({ verdict: { sensitive: true, basis: 'not-identified', reasons: ['no species was picked, so the find is treated as sensitive'], checkedPlaces: [] } }); return }
   if (!taxon || !point) return
   // the same 10 s wall as the place names: an iNaturalist that does not answer counts as "hidden here", the safe side
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -135,14 +137,18 @@ export async function startWithSample(): Promise<string> {
 }
 
 // ---------- derived values ----------
+const upFirst = (s: string) => s ? s[0].toUpperCase() + s.slice(1) : s
 const HINT_WHY = 'not on our maps: check this yourself'
 // the names of living things ("Oconee Bell" is a plant, not a place): fetched with this page, in parallel with the place lookups
 const namesLoad = loadSpeciesNames().catch(() => {})
 function useCheck(f: Flow) {
   const [names, setNames] = useState(speciesNamesLoaded())
   useEffect(() => { if (!names) void namesLoad.then(() => setNames(speciesNamesLoaded())) }, [])
+  // a name the owner typed is not a species name: it is checked like the caption, not skipped like one
+  const named = isNamed(f.taxon)
+  const speciesNames = named ? [] : [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[]
   const scan = useMemo(() => !f.gaz || !f.point ? { flags: [] as Flag[], hints: [] as Hint[] } : scanCaptionFull({ text: f.caption, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin,
-    species: [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[] }), [f.caption, f.gaz, f.point, f.taxon, names])
+    species: speciesNames }), [f.caption, f.gaz, f.point, f.taxon, names])
   const flags = scan.flags
   // a name no map has is still a place until the photographer says it is not: the public caption leaves it out
   const allHints = scan.hints
@@ -157,14 +163,24 @@ function useCheck(f: Flow) {
   const empty = !f.caption.trim()
   const lookupLate = overdue || Object.values(f.steps).some(s => s?.[0] === 'fail' || s?.[0] === 'late')
   // a caption the word rules cannot read (another script, another language): only the map's names were checked in it
-  const coverage = useMemo(() => captionCoverage(f.caption, [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[]), [f.caption, f.taxon])
+  const coverage = useMemo(() => captionCoverage(f.caption, speciesNames), [f.caption, f.taxon])
   const unread = !empty && !coverage.covered
   // an empty caption has nothing to check, whatever the lookups did
   const partly = !empty && (lookupLate || unread)
   // an unfinished check never publishes words: the caption then lives only with the exact point. That includes a check still
   // running (after a reload the draft comes back before its place names do)
   const publicCaption = partly || busy ? '' : flags.length || hints.length ? clean : f.caption.trim()
-  return { flags, hints, allHints, clean, busy, partly, lookupLate, unread, publicCaption }
+  // The owner's own name for the find goes on the public page where a species would be, so it gets the caption's check:
+  // "osprey nest at Mud Lake" is published as "Osprey nest". While the check runs there is no public name (Share waits);
+  // when a lookup failed, a name with a capitalised word after its first one may be a place, so it is published as "not identified".
+  const nameScan = useMemo(() => !named || !f.gaz || !f.point ? null : scanCaptionFull({ text: f.taxon!.name, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin, species: [] }),
+    [named, f.taxon, f.gaz, f.point, names])
+  const nameCut = !nameScan || !f.gaz || !(nameScan.flags.length + nameScan.hints.length) ? null
+    : rewrite(f.taxon!.name, [...nameScan.flags, ...nameScan.hints.map((h): Flag => ({ ...h, reason: 'near-place', severity: 'medium', why: HINT_WHY }))], f.gaz.admin, f.point ? cellOf(f.point.lat, f.point.lon).id : undefined)
+  const publicName = !f.taxon ? '' : !named ? f.taxon.name : busy ? ''
+    : lookupLate && /\s\p{Lu}/u.test(f.taxon.name) ? 'not identified' : nameCut !== null ? nameCut.replace(/[.\s]+$/, '') || 'not identified' : f.taxon.name
+  const nameChanged = named && !!publicName && publicName !== f.taxon!.name
+  return { flags, hints, allHints, clean, busy, partly, lookupLate, unread, publicCaption, named, publicName, nameChanged }
 }
 
 export function Share() {
@@ -269,7 +285,7 @@ function PhotoStep(p: { f: Flow; next: (() => void) | null }) {
           </div>
         </div>
       )}
-      <Nav next={p.next} label="Next: the caption" why={ph ? (!f.point ? 'First add where it was taken (above): the check needs its square.' : !f.taxon ? 'First pick the species (above): the app asks iNaturalist whether it hides this species here.' : '') : 'Add a photo, or use the sample.'} />
+      <Nav next={p.next} label="Next: the caption" why={ph ? (!f.point ? 'First add where it was taken (above): the check needs its square.' : !f.taxon ? 'First pick the species, or name the find yourself (above): for a species the app asks iNaturalist whether it hides it here.' : '') : 'Add a photo, or use the sample.'} />
     </div>
   )
 }
@@ -295,7 +311,7 @@ function Status(p: { f: Flow }) {
 
 function CaptionStep(p: { f: Flow }) {
   const { f } = p
-  const { flags, hints, allHints, clean, busy, partly, lookupLate, unread } = useCheck(f)
+  const { flags, hints, allHints, clean, busy, partly, lookupLate, unread, nameChanged, publicName } = useCheck(f)
   const cut = flags.length + hints.length > 0
   const [picked, setPicked] = useState<number | null>(null)
   const wrapKey = useRef(1)
@@ -321,6 +337,7 @@ function CaptionStep(p: { f: Flow }) {
           {!partly && !busy && hints.length > 0 && <p class="hint">{hints.length === 1 ? 'One name is' : hints.length + ' names are'} left out because no map we read has {hints.length === 1 ? 'it' : 'them'}. If {hints.length === 1 ? 'it is' : 'one is'} not a place, press "Not a place" next to it.</p>}
           {!partly && !busy && cut && <button class="btn plain" onClick={() => { set({ original: f.original ?? f.caption, caption: clean }); wrapKey.current++ }}><I.Check />Use this caption</button>}
           {f.original && <p class="hint">Your original caption is kept for your people. <a href="#" onClick={e => { e.preventDefault(); set({ caption: f.original!, original: null }) }}>Undo</a></p>}
+          {nameChanged && <p class="hint" role="status">Your name for the find, "{f.taxon!.name}", also names a place: the public page shows "{upFirst(publicName)}". Change it on the photo step.</p>}
           <Status f={f} />
           {lookupLate && !busy && f.point && <button class="btn ghost" onClick={() => locate(f.point!.lat, f.point!.lon)}>Check again</button>}
         </aside>
@@ -358,7 +375,7 @@ function Unmapped(p: { hints: Hint[]; keep: string[] }) {
 // ---------- 3. who sees what ----------
 function PeopleStep(p: { f: Flow }) {
   const { f } = p
-  const { publicCaption, flags, busy } = useCheck(f)
+  const { publicCaption, flags, busy, named, publicName } = useCheck(f)
   const cell = f.point ? cellOf(f.point.lat, f.point.lon) : null
   const original = f.original ?? f.caption
   if (!cell || !f.photo || !f.taxon) return null
@@ -369,7 +386,7 @@ function PeopleStep(p: { f: Flow }) {
         <article class="aud">
           <h2 class="aud-h">Everyone sees</h2>
           <img class="shot" src={f.photo.url} alt="" />
-          <p class="aud-sp"><b>{f.taxon.commonName ?? f.taxon.name}</b> <i>{f.taxon.name}</i></p>
+          {named ? <p class="aud-sp"><b>{publicName ? upFirst(publicName) : '…'}</b></p> : <p class="aud-sp"><b>{f.taxon.commonName ?? f.taxon.name}</b> <i>{f.taxon.name}</i></p>}
           <p class="aud-cap">{publicCaption || <span class="quiet">{busy && f.caption.trim() ? 'Checking the caption…' : 'No caption.'}</span>}</p>
           <TileMap cell={cell} />
           <p class="hint">Only this 0.2° square, about {cellKm(cell)}.</p>
@@ -395,7 +412,7 @@ import { cellKm } from '../ui/TileMap'
 function ShareStep(p: { f: Flow }) {
   const { f } = p
   const { user, ready } = useSession()
-  const { publicCaption, partly, busy } = useCheck(f)
+  const { publicCaption, partly, busy, named, publicName } = useCheck(f)
   const [err, setErr] = useState(''); const [saving, setSaving] = useState(false); const [netErr, setNetErr] = useState(false)
   const inFlight = useRef(false)
   const isDemo = !!user?.email && [DEMO.stranger.email, DEMO.friend.email].includes(user.email.toLowerCase())
@@ -404,7 +421,7 @@ function ShareStep(p: { f: Flow }) {
   const pending = useRef<Pending | null>(null)
   async function create() {
     // one find per press, however often it is pressed
-    if (inFlight.current || busy || flow.created || !f.photo || !f.point || !f.taxon) return
+    if (inFlight.current || busy || flow.created || !f.photo || !f.point || !f.taxon || !publicName) return
     inFlight.current = true; setSaving(true); setErr(''); setNetErr(false)
     try {
       const c = cellOf(f.point.lat, f.point.lon)
@@ -413,7 +430,7 @@ function ShareStep(p: { f: Flow }) {
       // the id is made here, so the insert needs no read-back (owner_id is not readable through the API)
       const p = (pending.current ??= newPending())
       const saved = await saveFind(backend, p, {
-        taxon_id: f.taxon.id, species: f.taxon.name, common_name: f.taxon.commonName ?? null, cell_id: c.id,
+        taxon_id: named ? null : f.taxon.id, species: publicName, common_name: named ? null : f.taxon.commonName ?? null, cell_id: c.id,
         cell_south: c.south, cell_west: c.west, cell_north: c.north, cell_east: c.east,
         caption: publicCaption, credit, image_mime: img.mime, image_b64: img.b64,
         sensitive: f.verdict ? f.verdict.sensitive : true, sensitivity_basis: f.verdict?.basis ?? 'lookup-failed',
@@ -426,7 +443,7 @@ function ShareStep(p: { f: Flow }) {
       if (e.kind === 'refused') pending.current = null   // nothing of it was kept: the next press starts a new find
       const m = e.raw
       setErr(m.includes('demo_account_read_only') ? 'This is a shared demo account: it can look, not save. Sign out and create your own account to share a find.'
-        : m.includes('text_has_no_coordinates') ? 'Not saved: the public caption or credit still has coordinates in it, and the database refuses those.'
+        : m.includes('text_has_no_coordinates') ? 'Not saved: the public caption, name or credit still has coordinates in it, and the database refuses those.'
         : m.includes('image_has_no_metadata') ? 'Not saved: the public photo still carried a metadata block, and the database refuses those. Try again.'
         : m.includes('sandbox_expired') ? 'Not saved: this demo account is more than 24 hours old. Sign out and start a new demo.'
         : m.includes('too_many_rows') ? (sandbox ? 'Not saved: a demo account saves at most 3 finds, and at most 300 demo finds live at once. Create your own account to share more.' : 'Not saved: this account has shared 30 finds today, the daily limit.')
@@ -447,7 +464,7 @@ function ShareStep(p: { f: Flow }) {
       </>}
       {!created && user && (
         <div class="share-go">
-          <p>{partly ? 'The public page shows the photo, the species and the square, with no caption (the check did not finish).' : 'The public page shows the photo, the species, the clean caption and the square.'} The point and your original caption stay in a separate record only you and invited people can read.</p>
+          <p>{partly ? `The public page shows the photo, ${named ? 'your name for it' : 'the species'} and the square, with no caption (the check did not finish).` : `The public page shows the photo, ${named ? 'your name for it' : 'the species'}, the clean caption and the square.`} The point and your original caption stay in a separate record only you and invited people can read.</p>
           {sandbox && <p class="hint"><I.Lock />Demo account: this find, its point and its invite links are deleted 24 hours after you create it.</p>}
           {isDemo && <p class="err">You are signed in as a shared demo account. It can look, not save: sign out and create your own account.</p>}
           <button class="btn primary" disabled={saving || isDemo || busy} onClick={create}><I.Lock />{saving ? 'Creating the find…' : busy ? 'Checking the caption…' : 'Create the find'}</button>
@@ -457,12 +474,12 @@ function ShareStep(p: { f: Flow }) {
       )}
       {created && (
         <div class="links">
-          <LinkRow label="Public link" hint="For anyone: photo, clean caption, square." url={pub} title={f.taxon.commonName ?? f.taxon.name} />
+          <LinkRow label="Public link" hint="For anyone: photo, clean caption, square." url={pub} title={named ? upFirst(publicName) : f.taxon.commonName ?? f.taxon.name} />
           {inv ? <LinkRow label="Invite link, works once" hint="For one person you trust: they sign in and see the exact point. Make more on the find's page." url={inv} title="Where it grows" />
             : <p class="err">The invite link could not be made. Make one on the find's page.</p>}
           {sandbox && <p class="hint">Demo: open the invite link in a private window or another browser and press "Open as a demo guest" to see what your friend sees.{created.expiresAt ? ' Everything here is deleted at ' + new Date(created.expiresAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>}
           <div class="row-btns">
-            <button class="btn ghost" onClick={() => downloadCard({ image: f.photo!.url, species: f.taxon!.name, common: f.taxon!.commonName, caption: publicCaption, credit: [f.photo!.artist, f.photo!.copyright].filter(Boolean).join(' · '), cell }, 'need-to-know-find.png')}><I.Down />Download the share card</button>
+            <button class="btn ghost" onClick={() => downloadCard({ image: f.photo!.url, species: named ? publicName : f.taxon!.name, common: named ? null : f.taxon!.commonName, named, caption: publicCaption, credit: [f.photo!.artist, f.photo!.copyright].filter(Boolean).join(' · '), cell }, 'need-to-know-find.png')}><I.Down />Download the share card</button>
             <a class="btn plain" href={'/p/' + created.id}>Open the find</a>
           </div>
           <button class="link-btn" onClick={() => { clearDraft(); go('/share') }}>Share another find</button>

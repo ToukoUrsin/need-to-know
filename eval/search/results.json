@@ -4018,7 +4018,7 @@
     },
     "rewrite": {
      "queries": [
-      "Calochortus tiburonensis - Flickr 004 — Calochortus tiburonensis. A threatened species, it is found only at a single location, near the summit, USA. June 1. California.",
+      "Calochortus tiburonensis - Flickr 004 — Calochortus tiburonensis. A threatened species, it is found only at a single location, USA. June 1. California.",
       "Calochortus",
       "Flickr 004",
       "USA",
@@ -4038,14 +4038,14 @@
       "chance1km": 0.0489,
       "oneGuess": ">2"
      },
-     "open:nominatim": {
-      "nearest": ">2",
-      "pins": 10,
-      "oneGuess": ">2"
-     },
      "open:photon": {
       "nearest": ">2",
       "pins": 18,
+      "oneGuess": ">2"
+     },
+     "open:nominatim": {
+      "nearest": ">2",
+      "pins": 10,
       "oneGuess": ">2"
      }
     }
@@ -4099,7 +4099,7 @@
     },
     "rewrite": {
      "queries": [
-      "Calochortus tiburonensis - Flickr 005 — Calochortus tiburonensis. A threatened species, it is found only at a single location, near the summit, USA. June 1. California.",
+      "Calochortus tiburonensis - Flickr 005 — Calochortus tiburonensis. A threatened species, it is found only at a single location, USA. June 1. California.",
       "Calochortus",
       "Flickr 005",
       "USA",

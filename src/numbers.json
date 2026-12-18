@@ -1879,7 +1879,7 @@
     "commit": "ca87dc3"
   },
   "cost": {
-    "plan": "Amplify free plan",
+    "plan": "not shown by any AWS reading we hold; what is shown is the budget alarm below and eval/budget.json (usage before credits)",
     "budgetAlert": "AWS Budgets alert on Amplify",
     "actualUsd": 0,
     "forecastUsd": 0,
