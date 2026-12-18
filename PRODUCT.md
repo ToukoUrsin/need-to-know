@@ -15,7 +15,7 @@ delegated: Vite + Preact + TypeScript static site on AWS Amplify Gen 3 hosting, 
 - Judges of the AWS "Amplify Your Ideas" competition, who will try it cold in a few minutes.
 
 ## Product Purpose
-Check a rare-plant photo before it goes public. Need to Know strips the GPS from the file without re-encoding it, finds the words in the caption that point to the spot (a named bog, trail, creek or "near X"), offers a rewrite that keeps only the county and state, and keeps the exact point in a private record only invited people can open. Success: a photo can be shared with nothing in the file or the text that leads a poacher to the plant.
+Post your find and choose who sees how much: a share card in three styles and a public field journal of every find, with the exact point for invited people only (one find, or a whole journal with one invite). What makes that safe is the check: check a rare-plant photo before it goes public. Need to Know strips the GPS from the file without re-encoding it, finds the words in the caption that point to the spot (a named bog, trail, creek or "near X"), offers a rewrite that keeps only the county and state, and keeps the exact point in a private record only invited people can open. Success: a photo can be shared with nothing in the file or the text that leads a poacher to the plant.
 
 ## Positioning
 GPS stripping and obscured map pins exist (iNaturalist geoprivacy, EXIF removers). The caption is the leak nobody checks: in a test on 37 public photos of sensitive species, 25 leaked the place as published and 15 still leaked after removing the GPS, through words in the title or description. Need to Know checks the words against the real place names around the photo's grid cell.
