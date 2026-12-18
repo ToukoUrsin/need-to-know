@@ -137,6 +137,8 @@ export async function fetchOsmPlaces(c: Cell, f: Fetch, opts: { parallel?: numbe
           open--; if (done) return
           // a fetch that threw without being cancelled here never reached the server: the mirror is down for this session
           if (e instanceof TypeError && !ctl.signal.aborted) { statuses.push(0); dead.add(url) }
+          // an answer that is not JSON at all (a mirror whose database is gone answers 200 with an HTML error page): down too
+          if (e instanceof SyntaxError) { statuses.push(200); dead.add(url) }
           noteHealth(url, false, Date.now() - t0); start()
         })
     }
