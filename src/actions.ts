@@ -62,3 +62,21 @@ export async function acceptInvite(db: any, token: string): Promise<string> {
   }
   throw failOf(r)
 }
+
+/** One more invite link to a whole journal. Same retry rule as makeInvite. */
+export async function makeJournalInvite(db: any, journalId: string, token: string): Promise<string> {
+  const r = await db.from('journal_invites').insert({ journal_id: journalId, label: '', token })
+  if (!await landed(r, () => db.from('journal_invites').select('token').eq('token', token).maybeSingle())) throw failOf(r)
+  return token
+}
+
+export async function acceptJournalInvite(db: any, token: string): Promise<string> {
+  const r = await db.rpc('accept_journal_invite', { invite: token })
+  if (!r.error && typeof r.data === 'string') return r.data
+  if (!r.error) throw new ActionError('refused', 'no journal id came back', null, r.status ?? null)
+  if (!isNetworkFailure(r) && /expired or was already used/.test(String(r.error.message ?? ''))) {
+    const m = await db.rpc('journal_invite_opened_by_me', { invite: token })
+    if (!m.error && typeof m.data === 'string') return m.data
+  }
+  throw failOf(r)
+}

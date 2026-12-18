@@ -794,6 +794,38 @@
       "checks": 70,
       "passed": 70,
       "leaked": 0
+    },
+    "production": {
+      "at": "2026-12-18T22:01:09.609Z",
+      "deployment": "ngtl20w29l",
+      "commit": "3a4ae36",
+      "checks": 70,
+      "passed": 70,
+      "refusals": 58,
+      "leaked": 0,
+      "allowed": 12,
+      "allowedWorked": 12
+    },
+    "journal": {
+      "checks": 53,
+      "passed": 53,
+      "refusals": 42,
+      "refusedAsExpected": 42,
+      "leaked": 0,
+      "allowed": 11,
+      "allowedWorked": 11,
+      "races": 3,
+      "raceRoundsOneWinner": 3,
+      "demoChecks": "ran",
+      "at": "2026-12-18T22:01:09.609Z",
+      "deployment": "ngtl20w29l",
+      "previewRun": {
+        "checks": 53,
+        "passed": 53,
+        "deployment": "227dym227s"
+      },
+      "source": "eval/live-checks.json (production.journal)",
+      "migration": "20261218220000_journals"
     }
   },
   "checkCap": {
@@ -1884,5 +1916,44 @@
     "actualUsd": 0,
     "forecastUsd": 0,
     "readOn": "2026-12-08"
+  },
+  "shareCards": {
+    "styles": [
+      "photo",
+      "fog",
+      "journal"
+    ],
+    "sizes": {
+      "forum": [
+        1200,
+        900
+      ],
+      "chat": [
+        1080,
+        1350
+      ],
+      "square": [
+        1080,
+        1080
+      ]
+    },
+    "pngChunks": [
+      "IHDR",
+      "IDAT",
+      "IEND"
+    ],
+    "checked": "9 cards downloaded from the sample find on production, 2026-12-18: every one at its size with only IHDR, IDAT and IEND chunks (up4-e2e.mjs)",
+    "code": "src/shareCard.ts, src/core/png.ts"
+  },
+  "sampleJournal": {
+    "handle": "sample",
+    "finds": 4,
+    "gardens": [
+      "Garden in the Woods, Framingham, Massachusetts",
+      "Mt. Cuba Center, Hockessin, Delaware",
+      "North Carolina Botanical Garden, Chapel Hill"
+    ],
+    "photos": "Wikimedia Commons: CC0 (2), CC BY 2.0 (2)",
+    "members": 1
   }
 }

@@ -8,8 +8,8 @@ export const NOT_IDENTIFIED = 'not identified'
 export const isNamed = (t?: Taxon | null): boolean => !!t && t.rank === 'named'
 export const namedTaxon = (name: string): Taxon => ({ id: 0, name: name.trim().replace(/\s+/g, ' ').slice(0, 80), rank: 'named' })
 
-export function Species(p: { taxon: Taxon | null; onPick: (t: Taxon) => void }) {
-  const [q, setQ] = useState(''); const [list, setList] = useState<Taxon[]>([]); const [open, setOpen] = useState(false)
+export function Species(p: { taxon: Taxon | null; onPick: (t: Taxon) => void; startQuery?: string }) {
+  const [q, setQ] = useState(p.startQuery ?? ''); const [list, setList] = useState<Taxon[]>([]); const [open, setOpen] = useState(!!p.startQuery)
   const [own, setOwn] = useState(false); const [ownName, setOwnName] = useState('')
   const t = useRef<number | undefined>(undefined)
   useEffect(() => {

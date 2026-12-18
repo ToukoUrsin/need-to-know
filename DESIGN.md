@@ -75,6 +75,17 @@ typography:
     fontWeight: 750
     letterSpacing: "0.005em"
     fontVariation: "'wdth' 90"
+  journal:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.2rem, 1.1rem + 0.45vw, 1.45rem)"
+    fontWeight: 400
+    lineHeight: 1.45
+  journal-title:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.9rem, 1.3rem + 2vw, 2.9rem)"
+    fontWeight: 600
+    lineHeight: 1.02
+    letterSpacing: "-0.01em"
   stamp:
     fontFamily: "'Martian Mono', ui-monospace, monospace"
     fontSize: "0.86rem"
@@ -250,6 +261,7 @@ A near-neutral field-gear palette on one grey-green hue, one cold aluminum famil
 ## Typography
 
 **Display Font:** Archivo, variable width 62 to 125 (with Arial Narrow, sans-serif)
+**Journal Font:** Newsreader 400, 400 italic and 600 (with Georgia, serif): the field journal's entries and the journal card only
 **Body Font:** Archivo (with system-ui, sans-serif)
 **Label/Mono Font:** Martian Mono, variable width 75 to 112.5 (with ui-monospace, monospace)
 
@@ -345,6 +357,19 @@ Lookup progress is a list of small dots (grey waiting, pulsing Soft Graphite run
 
 ### Icons
 One stroke family: 1.6px round-capped strokes on a 24 grid, inline SVG in currentColor.
+
+### Share Cards (signature, up4)
+Drawn on a canvas from the public half only, in three styles and three sizes (forum 1200 × 900, chat 1080 × 1350, square 1080 × 1080). No pink on a card: the cards carry the find, not the tool.
+- **Photo:** the picture edge to edge, a graphite scrim measured to the text block, the name in condensed Archivo 800 in Field Sheet, the Latin name in Newsreader italic, the clean caption in Archivo 500, a mono foot (credit, the public square's edges and size) and the wordmark.
+- **Fog map:** the picture on one side (left on forum, top otherwise), the text column on Weathered Ground, and the fog map: OpenStreetMap tiles around the square (desaturated as on the site), everything outside the square under a ground-coloured fog, the square in a 2px ink rule, "Somewhere in this square" with its edges and size in mono. The tiles depend only on the square.
+- **Field journal:** a field-paper page (oklch(0.955 0.008 115)) with faint ruled lines, a 2px ink rule under the running head (journal title left; entry number and date in mono right). The photo is mounted on a Field Sheet border; the name in Newsreader 600, the Latin name in its italic, the caption in Newsreader 400, every line set on a rule; the fog map mounted small beside it.
+Exported PNGs keep only IHDR, PLTE, tRNS, IDAT and IEND.
+
+### Card Studio
+The card at its true aspect on a Sunk Ground well, beside a rail: Style and Size as chips (1.5px Strong Rule stroke; the chosen one Graphite Ink with Field Sheet text), Download PNG (plain), Share… and Copy image (ghost), one fine line on what the card holds. It opens with a 2px ink rule like the other working areas.
+
+### Field Journal Page
+A display headline (the journal's title), a lede with the count in mono, then one entry per find separated by hairline rules (the first by a 2px ink rule): photo and text side by side (alternating sides on wide screens, stacked under 860px), mono "No. 01 · date", the name in Newsreader 600, the caption in Newsreader, a small tile map of the square with the exact point only for members and the keeper. The keeper's panel (name and address; journal invites) follows the entries.
 
 ## Do's and Don'ts
 

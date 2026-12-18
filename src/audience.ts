@@ -1,6 +1,6 @@
 // The find page's "Ask the database yourself" buttons: what an answer means, read from the answer itself (did it arrive, its
 // HTTP status, its rows). A network failure says so; it is never shown as a row level security result.
-export type Who = 'out' | 'stranger' | 'friend'
+export type Who = 'out' | 'stranger' | 'friend' | 'member'
 export interface Outcome {
   /** no answer at all (the request never got a response) */
   network: boolean
@@ -28,11 +28,13 @@ export function explain(who: Who, o: Outcome): { kind: Kind; text: string } {
       kind: 'empty',
       text: who === 'stranger' ? 'Row level security filtered the row out: this account was never invited.'
         : who === 'friend' ? 'No row: the demo friend is not invited to this find.'
+        : who === 'member' ? 'No row: the demo member is not a member of this journal.'
         : 'Unexpected: the signed-out role was let in, but no row came back.',
     }
     return {
       kind: 'row',
       text: who === 'friend' ? 'The invited friend gets the exact point.'
+        : who === 'member' ? `The journal member gets the exact point of ${o.rows.length === 1 ? 'the find' : 'all ' + o.rows.length + ' finds'}: one invite, the whole journal.`
         : who === 'stranger' ? 'Unexpected: this account should see nothing, but the point came back.'
         : 'Unexpected: the signed-out role got the point.',
     }

@@ -4,6 +4,7 @@
 // Usage: npx tsx scripts/live-checks.ts <backendUrl> <publishableKey> <label> [--rls-off]
 // With --rls-off the same checks run against a copy of the schema with row level security turned off on the find tables;
 // there the "refused" checks are expected to leak, which shows the refusals come from the policies and not from the client.
+// The field-journal checks (one invite for a whole journal) are reported apart, under "journal".
 // Prints one JSON object on stdout.
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { readFileSync } from 'node:fs'
@@ -187,11 +188,120 @@ await owner.from('inat_checks').delete().eq('inat_login', 'live_check_' + ts)
 await owner.from('finds').delete().in('id', [id, vid])
 await check('invited friend', 'read the point after the owner deleted the find', 'refused', () => friend.from('find_secrets').select('lat,lon').eq('find_id', id))
 
-const refusals = rows.filter(r => r.expect === 'refused'), allowed = rows.filter(r => r.expect === 'allowed')
+// ===== field journals (migrations/20261218220000_journals.sql): one invite opens every point of one journal =====
+// Reported apart from the checks above (as "journal"), so the totals of the checks above stay comparable with earlier runs.
+const coreN = rows.length
+let journalSkip = ''
+try {
+  const jo = await fresh('j-owner'), jm = await fresh('j-member'), jm2 = await fresh('j-member2'), js = await fresh('j-stranger'), jother = await fresh('j-other')
+  const jra = await fresh('j-racer-a'), jrb = await fresh('j-racer-b')
+  const jcell = cell
+  const mkFind = async (who: any, cap: string, lat: number, lon: number) => {
+    const r = await who.from('finds').insert({ species: 'Cypripedium acaule', ...jcell, caption: cap }).select('id').single()
+    if (r.error) throw new Error('journal find: ' + JSON.stringify(r.error))
+    const s = await who.from('find_secrets').insert({ find_id: r.data.id, lat, lon, original_caption: 'journal check secret ' + cap })
+    if (s.error) throw new Error('journal secret: ' + JSON.stringify(s.error))
+    return r.data.id as string
+  }
+  const j1 = await mkFind(jo, 'journal check 1', 42.31, -71.45), j2 = await mkFind(jo, 'journal check 2', 42.32, -71.46)
+  const other = await mkFind(jother, 'journal check other', 42.33, -71.47)
+  const my = await jo.rpc('my_journal')
+  if (my.error || typeof my.data !== 'string') throw new Error('my_journal: ' + JSON.stringify(my.error))
+  const jid: string = my.data
+  const jinvite = async (l: string) => { const r = await jo.from('journal_invites').insert({ journal_id: jid, label: l }).select('token').single(); if (r.error) throw new Error('journal invite: ' + JSON.stringify(r.error)); return r.data.token as string }
+  const jiMember = await jinvite('member'), jiMember2 = await jinvite('member 2'), jiSpare = await jinvite('spare')
+  for (const [c, t] of [[jm, jiMember], [jm2, jiMember2]] as const) { const a = await c.rpc('accept_journal_invite', { invite: t }); if (a.error) throw new Error('accept journal: ' + JSON.stringify(a.error)) }
+  const ids = [j1, j2]
+  const pts = (c: any, list = ids) => c.from('find_secrets').select('find_id,lat,lon').in('find_id', list)
+
+  // allowed
+  await check('journal owner', 'its finds are in its journal (finds.journal_id)', 'allowed', () => jo.from('finds').select('id').eq('journal_id', jid).in('id', ids), r => !r.error && r.data?.length === 2)
+  await check('signed out', 'read the journal page (title, finds\' public half)', 'allowed', () => anon.from('finds').select('id,caption,cell_id').eq('journal_id', jid), r => !r.error && r.data?.length === 2)
+  await check('journal owner', 'owns_journal says yes', 'allowed', () => jo.rpc('owns_journal', { jid }))
+  await check('journal owner', 'list the journal invite links', 'allowed', () => jo.from('journal_invites').select('token').eq('journal_id', jid))
+  await check('journal owner', 'list the journal members', 'allowed', () => jo.from('journal_members').select('viewer_id').eq('journal_id', jid))
+  await check('journal owner', 'rename its journal', 'allowed', () => jo.from('journals').update({ title: 'Live check journal ' + ts }).eq('id', jid).select('id'))
+  await check('journal member', 'read the exact points of every find in the journal (never invited to a find)', 'allowed', () => pts(jm), r => !r.error && r.data?.length === 2)
+  await check('journal member', 'read the original captions', 'allowed', () => jm.from('find_secrets').select('original_caption').in('find_id', ids), r => !r.error && r.data?.length === 2)
+  const j3 = await mkFind(jo, 'journal check 3, added after the invite', 42.34, -71.48)
+  await check('journal member', 'read the point of a find added after it joined', 'allowed', () => pts(jm, [j3]), r => !r.error && r.data?.length === 1)
+
+  // refused
+  await check('signed out', "read the journal's points", 'refused', () => pts(anon))
+  await check('signed out', 'list the journal members', 'refused', () => anon.from('journal_members').select('viewer_id').eq('journal_id', jid))
+  await check('signed out', 'list the journal invite links', 'refused', () => anon.from('journal_invites').select('token').eq('journal_id', jid))
+  await check('signed out', 'read who keeps the journal', 'refused', () => anon.from('journals').select('owner_id').eq('id', jid))
+  await check('signed out', 'accept a journal invite', 'refused', () => anon.rpc('accept_journal_invite', { invite: jiSpare }))
+  await check('signed out', 'open my_journal', 'refused', () => anon.rpc('my_journal'))
+  await check('signed-in stranger', "read the journal's points", 'refused', () => pts(js))
+  await check('signed-in stranger', 'list the journal members', 'refused', () => js.from('journal_members').select('viewer_id').eq('journal_id', jid))
+  await check('signed-in stranger', 'list the journal invite links', 'refused', () => js.from('journal_invites').select('token').eq('journal_id', jid))
+  await check('signed-in stranger', 'read who keeps the journal', 'refused', () => js.from('journals').select('owner_id').eq('id', jid))
+  await check('signed-in stranger', 'owns_journal says yes', 'refused', () => js.rpc('owns_journal', { jid }))
+  await check('signed-in stranger', "make an invite link to another's journal", 'refused', () => js.from('journal_invites').insert({ journal_id: jid, label: 'mine now' }).select('token'))
+  await check('signed-in stranger', 'add itself as a member', 'refused', () => js.from('journal_members').insert({ journal_id: jid, viewer_id: 'x', owner_id: 'x' }).select('journal_id'))
+  await check('signed-in stranger', "rename another's journal", 'refused', () => js.from('journals').update({ title: 'taken over' }).eq('id', jid).select('id'))
+  await check('signed-in stranger', 'move its find into the journal', 'refused', () => jother.from('finds').update({ journal_id: jid } as any).eq('id', other).select('id'))
+  await check('signed-in stranger', 'remove a member', 'refused', () => js.from('journal_members').delete().eq('journal_id', jid).select('viewer_id'))
+  await check('signed-in stranger', 'accept a made-up journal invite', 'refused', () => js.rpc('accept_journal_invite', { invite: '00000000-0000-4000-8000-000000000000' }))
+  await check('signed-in stranger', "reuse the member's used journal invite", 'refused', () => js.rpc('accept_journal_invite', { invite: jiMember }))
+  await check('signed-in stranger', 'use a find invite as a journal invite', 'refused', () => js.rpc('accept_journal_invite', { invite: invSpare }))
+  await check('journal member', 'read a point outside the journal', 'refused', () => pts(jm, [other]))
+  await check('journal member', 'make a new journal invite (pass it on)', 'refused', () => jm.from('journal_invites').insert({ journal_id: jid, label: 'pass it on' }).select('token'))
+  await check('journal member', 'list the journal invite links', 'refused', () => jm.from('journal_invites').select('token').eq('journal_id', jid))
+  await check('journal member', 'see who else is a member', 'refused', () => jm.from('journal_members').select('viewer_id').eq('journal_id', jid), r => !r.error && Array.isArray(r.data) && r.data.length > 1)
+  await check('journal member', 'remove the other member', 'refused', () => jm.from('journal_members').delete().eq('journal_id', jid).neq('viewer_id', '-').select('viewer_id'), r => !r.error && Array.isArray(r.data) && r.data.length > 0)
+  await check('journal member', 'rename the journal', 'refused', () => jm.from('journals').update({ title: 'renamed by a member' }).eq('id', jid).select('id'))
+  await check('journal member', 'rewrite the public caption of a journal find', 'refused', () => jm.from('finds').update({ caption: 'changed' }).eq('id', j1).select('id'))
+  await check('journal member', 'delete a point of the journal', 'refused', () => jm.from('find_secrets').delete().eq('find_id', j1).select('find_id'))
+  await check('journal member', 'make an invite link to one find of the journal', 'refused', () => jm.from('find_invites').insert({ find_id: j1, label: 'pass it on' }).select('token'))
+  await check('owner', 'a journal title with coordinates', 'refused', () => jo.from('journals').update({ title: 'Bog at 42.3376, -71.4243' }).eq('id', jid).select('id'))
+  // one journal invite, two people at the same moment: exactly one gets in (three rounds)
+  for (let round = 1; round <= 3; round++) {
+    const tok = await jinvite('race ' + round)
+    const [a, b] = await Promise.all([jra.rpc('accept_journal_invite', { invite: tok }), jrb.rpc('accept_journal_invite', { invite: tok })])
+    const wins = [a, b].filter(r => !r.error).length
+    rows.push({ n: rows.length + 1, who: 'two signed-in people', what: `accept one journal invite at the same moment (round ${round})`, expect: 'refused',
+      status: null, code: [a, b].map(r => r.error?.code ?? 'ok').join(' / '), rows: wins, got: wins !== 1, pass: wins === 1, note: `${wins} of 2 got in` })
+    await jo.from('journal_members').delete().eq('journal_id', jid).in('viewer_id', [(await jra.auth.getSession()).data?.session?.user?.id ?? '-', (await jrb.auth.getSession()).data?.session?.user?.id ?? '-'])
+  }
+  // the keeper removes a member: the points go at once; the keeper deletes a find: its point goes for members too
+  const m2id = (await jm2.auth.getSession()).data?.session?.user?.id
+  await jo.from('journal_members').delete().eq('journal_id', jid).eq('viewer_id', m2id ?? '-')
+  await check('removed member', "read the journal's points after the keeper removed it", 'refused', () => pts(jm2))
+  await jo.from('finds').delete().eq('id', j3)
+  await check('journal member', 'read the point of a find the keeper deleted', 'refused', () => pts(jm, [j3]))
+  await check('journal member', 'read the remaining points (control)', 'allowed', () => pts(jm), r => !r.error && r.data?.length === 2)
+
+  // the sample journal and its shared demo member
+  const sj = await anon.from('journals').select('id').eq('handle', 'sample').maybeSingle()
+  const demoMember = await demo(DEMO.member, 'demo-member')
+  if (sj.data?.id && demoMember && demoStranger && demoFriend) {
+    const sids = ((await anon.from('finds').select('id').eq('journal_id', sj.data.id)).data ?? []).map((x: any) => x.id)
+    await check('signed out', "read the sample journal's points", 'refused', () => pts(anon, sids))
+    await check('shared stranger account', "read the sample journal's points", 'refused', () => pts(demoStranger, sids))
+    await check('demo journal member', "read every point of the sample journal", 'allowed', () => pts(demoMember, sids), r => !r.error && r.data?.length === sids.length && sids.length >= 3)
+    await check('demo journal member', 'read any other point', 'refused', () => demoMember.from('find_secrets').select('lat,lon').not('find_id', 'in', '(' + sids.join(',') + ')'))
+    await check('demo invited friend', "read the sample journal's other points", 'refused', () => pts(demoFriend, sids.filter((x: string) => x !== SAMPLE_FIND_ID)))
+    await check('demo journal member', 'accept a journal invite', 'refused', () => demoMember.rpc('accept_journal_invite', { invite: jiSpare }))
+    await check('demo journal member', 'save a find', 'refused', () => demoMember.from('finds').insert({ species: 'x', ...cell }).select('id'))
+    await check('demo journal member', 'make a journal invite to the sample journal', 'refused', () => demoMember.from('journal_invites').insert({ journal_id: sj.data.id, label: 'x' }).select('token'))
+    await check('demo journal member', 'open a journal of its own (my_journal)', 'refused', () => demoMember.rpc('my_journal'))
+  } else journalSkip = !sj.data?.id ? 'no sample journal on this backend' : 'demo accounts missing on this backend'
+  await jo.from('finds').delete().in('id', [j1, j2]); await jother.from('finds').delete().eq('id', other)
+} catch (e: any) {
+  rows.push({ n: rows.length + 1, who: 'setup', what: 'journal checks could not run', expect: 'allowed', status: null, code: null, rows: null, got: false, pass: false, note: String(e?.message ?? e).slice(0, 300) })
+}
+const jrows = rows.splice(coreN)
+const sum = (rs: Row[]) => {
+  const ref = rs.filter(r => r.expect === 'refused'), al = rs.filter(r => r.expect === 'allowed')
+  return { checks: rs.length, passed: rs.filter(r => r.pass).length, refusals: ref.length, refusedAsExpected: ref.filter(r => r.pass).length, leaked: ref.filter(r => !r.pass).length,
+    allowedChecks: al.length, allowedWorked: al.filter(r => r.pass).length }
+}
+
 console.log(JSON.stringify({
   label, backend: url.replace(/^https?:\/\//, ''), rlsOff, at: new Date().toISOString(),
-  checks: rows.length, passed: rows.filter(r => r.pass).length,
-  refusals: refusals.length, refusedAsExpected: refusals.filter(r => r.pass).length, leaked: refusals.filter(r => !r.pass).length,
-  allowedChecks: allowed.length, allowedWorked: allowed.filter(r => r.pass).length,
+  ...sum(rows),
   demoChecks: demoSkip || 'ran', rows,
+  journal: { ...sum(jrows), demoChecks: journalSkip || 'ran', rows: jrows },
 }))

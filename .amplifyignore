@@ -5,3 +5,5 @@ eval/cache/
 ops/seed/load/
 ops/seed/work/
 *.tmp.json
+ops/cardlab/out/
+ops/samples/

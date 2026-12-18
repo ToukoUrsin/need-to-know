@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/src/styles.css"></head><body><script type="module">
+import { cardPng } from '/src/shareCard.ts'
+import { cellOf } from '/src/core/geo.ts'
+const cases = {
+  pitcher: { image: '/samples/pitcher-hero.jpg', species: 'Sarracenia purpurea', common: 'purple pitcher plant', caption: 'Purple pitcher plants in full bloom. Massachusetts, June 2026.', credit: 'Clump (Wikimedia Commons, CC0)', cell: cellOf(42.3376, -71.4243), journal: 'Sample field journal', entry: 1, date: '2026-12-14T03:37:00Z' },
+  flytrap: { image: '/ops/samples/flytrap.jpg', species: 'Dionaea muscipula', common: 'Venus flytrap', caption: 'Venus flytraps catching the evening light, the traps just open after a week of rain, and three flowers on tall stalks above them. North Carolina, June 2026.', credit: 'NC Orchid (Wikimedia Commons, CC BY 2.0)', cell: cellOf(35.8993, -79.0336), journal: 'Sample field journal', entry: 4 },
+  named: { image: '/ops/samples/slipper.jpg', species: 'osprey nest', named: true, caption: '', credit: '', cell: cellOf(39.7898, -75.6474) },
+}
+window.results = {}
+for (const [k, c] of Object.entries(cases)) for (const st of ['photo', 'fog', 'journal']) for (const sz of ['forum', 'chat', 'square']) {
+  const b = await cardPng(c, st, sz)
+  const u = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b) })
+  window.results[k + '-' + st + '-' + sz] = u
+}
+window.done = true
+</script></body></html>

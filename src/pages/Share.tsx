@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { captionCoverage, norm, rewrite, scanCaptionFull, type Flag, type Hint } from '../core/caption'
 import { cellOf, type Cell } from '../core/geo'
-import { loadSpeciesNames, speciesNamesLoaded } from '../core/speciesNames'
+import { findLivingNames, listedKey, loadSpeciesNames, nameKey, speciesNamesLoaded, variants } from '../core/speciesNames'
 import type { Gazetteer } from '../core/gazetteer'
 import { checkSensitivity, type Taxon, type Verdict } from '../core/sensitivity'
 import { CHECK_LIMIT_MS, download, lookupCell, parseCoords, readPhoto, shareCopy, type Photo, type Step, type StepState } from '../check'
@@ -23,7 +23,8 @@ import { Tags } from '../ui/Tags'
 import { SignIn } from '../ui/SignIn'
 import { TileMap } from '../ui/TileMap'
 import { Species, SensitivityNote, isNamed } from '../ui/Species'
-import { downloadCard } from '../shareCard'
+import { CardStudio } from '../ui/CardStudio'
+import { journalPath, JOURNAL_COLS, type Journal, journalName } from '../journal'
 import * as I from '../ui/icons'
 
 type StepId = 'photo' | 'caption' | 'people' | 'share'
@@ -324,6 +325,7 @@ function CaptionStep(p: { f: Flow }) {
           <div class="stage-head"><span class="label">Your caption</span><span class="meta">{f.sample ? 'from the sample photo' : f.photo?.description ? 'from the photo' : ''}</span></div>
           <Editor value={f.caption} onInput={v => set({ caption: v, original: null })} flags={flags} picked={picked} wrapKey={wrapKey.current} label="Caption" />
           {!f.caption.trim() && <p class="hint">Write the caption you would post. Or leave it empty and share the photo without one.</p>}
+          <NameLine f={f} />
           {flags.length > 0 && <Tags flags={flags} picked={picked} onPick={setPicked} />}
           {!busy && allHints.length > 0 && <Unmapped hints={allHints} keep={f.keep} />}
         </div>
@@ -345,6 +347,41 @@ function CaptionStep(p: { f: Flow }) {
       <Nav back="photo" next={busy ? null : () => go('/share?step=people')} label="Next: who sees what" why={busy ? 'Waiting for the place names.' : ''} />
     </div>
   )
+}
+
+/** What the public page and the card call the find, changeable here: a caption edited to name another plant should not keep
+ *  the sample's species. A living thing's name in the caption that is not the picked one is pointed out. */
+function NameLine(p: { f: Flow }) {
+  const { f } = p
+  const [open, setOpen] = useState(false)
+  const [, tick] = useState(0)
+  useEffect(() => { if (!speciesNamesLoaded()) void namesLoad.then(() => tick(x => x + 1)) }, [])
+  if (!f.taxon) return null
+  const named = isNamed(f.taxon)
+  const shown = named ? upFirst(f.taxon.name) : upFirst(f.taxon.commonName ?? f.taxon.name)
+  const other = otherLivingName(f.caption, f.taxon)
+  return (
+    <div class={'name-line' + (other ? ' ask' : '')}>
+      <p>{other ? <>Your caption names <b>{other}</b>, but the public page and the card say <b>{shown}</b>{!named && f.taxon.commonName ? <> (<i>{f.taxon.name}</i>)</> : null}. Is that the find?</>
+        : <>The public page and the card call it <b>{shown}</b>{!named && f.taxon.commonName ? <> (<i>{f.taxon.name}</i>)</> : null}.</>}
+        {' '}<button type="button" class="link-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? 'Keep this name' : other ? 'Change the name' : 'Change'}</button></p>
+      {open && <Species taxon={f.taxon} startQuery={other ?? ''} onPick={t => { set({ taxon: t, verdict: null }); void checkTaxon(); setOpen(false) }} />}
+    </div>
+  )
+}
+/** The first name of a living thing in the caption (two words or more, or a scientific name) that is not the picked one. */
+export function otherLivingName(caption: string, taxon: Taxon): string | null {
+  if (isNamed(taxon)) return null
+  const mine = [taxon.name, taxon.commonName ?? ''].filter(Boolean).flatMap(n => variants(nameKey(n)))
+  const genus = nameKey(taxon.name).split(' ')[0]
+  for (const n of findLivingNames(caption)) {
+    if (n.words < 2) continue
+    const k = n.key
+    if (k.split(' ')[0] === genus) continue
+    if (mine.some(m => m === k || m.includes(k) || k.includes(m)) || mine.includes(listedKey(k) ?? '')) continue
+    return caption.slice(n.start, n.end)
+  }
+  return null
 }
 
 /** Names no rule flagged and no map has: left out of the public caption unless the photographer says they are not places. */
@@ -419,6 +456,18 @@ function ShareStep(p: { f: Flow }) {
   const sandbox = isSandboxEmail(user?.email)
   // the find's id and first invite token, kept across a Retry so a second try finds what a first one saved
   const pending = useRef<Pending | null>(null)
+  // the journal the new find went into (the database puts every find in its owner's journal)
+  const [journal, setJournal] = useState<{ j: Journal; entry: number } | null>(null)
+  useEffect(() => {
+    const id = f.created?.id
+    if (!id) { setJournal(null); return }
+    backend.from('finds').select('journal_id').eq('id', id).maybeSingle().then(async (r: any) => {
+      const jid = r.data?.journal_id
+      if (!jid) return
+      const [j, l]: any[] = await Promise.all([backend.from('journals').select(JOURNAL_COLS).eq('id', jid).maybeSingle(), backend.from('finds').select('id').eq('journal_id', jid).order('created_at', { ascending: true })])
+      if (j.data) setJournal({ j: j.data, entry: Math.max(1, ((l.data ?? []) as any[]).findIndex(x => x.id === id) + 1) })
+    }, () => {})
+  }, [f.created?.id])
   async function create() {
     // one find per press, however often it is pressed
     if (inFlight.current || busy || flow.created || !f.photo || !f.point || !f.taxon || !publicName) return
@@ -456,7 +505,7 @@ function ShareStep(p: { f: Flow }) {
   const pub = created ? location.origin + '/p/' + created.id : ''
   const inv = created?.token ? location.origin + '/i/' + created.token : ''
   return (
-    <div class="flow-body narrow">
+    <div class="flow-body share-body">
       <h1 class="flow-h">{created ? 'Shared' : 'Share it'}</h1>
       {!created && ready && !user && <>
         <DemoStart title="Try sharing as a demo" button="Try sharing as a demo" why="No e-mail and no password: a throwaway account. The find, its exact point and its invite links are deleted after 24 hours, and nothing is sent to anyone." />
@@ -478,14 +527,17 @@ function ShareStep(p: { f: Flow }) {
           {inv ? <LinkRow label="Invite link, works once" hint="For one person you trust: they sign in and see the exact point. Make more on the find's page." url={inv} title="Where it grows" />
             : <p class="err">The invite link could not be made. Make one on the find's page.</p>}
           {sandbox && <p class="hint">Demo: open the invite link in a private window or another browser and press "Open as a demo guest" to see what your friend sees.{created.expiresAt ? ' Everything here is deleted at ' + new Date(created.expiresAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>}
+          {journal && <LinkRow label="Your field journal" hint={`This find is No. ${String(journal.entry).padStart(2, '0')} in it. Everyone sees the journal; one journal invite opens every exact point in it.`} url={location.origin + journalPath(journal.j)} title={journalName(journal.j)} />}
           <div class="row-btns">
-            <button class="btn ghost" onClick={() => downloadCard({ image: f.photo!.url, species: named ? publicName : f.taxon!.name, common: named ? null : f.taxon!.commonName, named, caption: publicCaption, credit: [f.photo!.artist, f.photo!.copyright].filter(Boolean).join(' · '), cell }, 'need-to-know-find.png')}><I.Down />Download the share card</button>
             <a class="btn plain" href={'/p/' + created.id}>Open the find</a>
+            {journal && <a class="btn ghost" href={journalPath(journal.j)}>Open your journal</a>}
           </div>
           <button class="link-btn" onClick={() => { clearDraft(); go('/share') }}>Share another find</button>
         </div>
       )}
       {!created && <Nav back="people" />}
+      {!busy && publicName && <CardStudio heading={created ? 'Post it your way' : 'Your card, ready to post'} card={{ image: f.photo.url, species: named ? publicName : f.taxon.name, common: named ? null : f.taxon.commonName,
+        named, caption: publicCaption, credit: [f.photo.artist, f.photo.copyright].filter(Boolean).join(' · '), cell, journal: journal ? journalName(journal.j) : undefined, entry: journal?.entry }} />}
     </div>
   )
 }

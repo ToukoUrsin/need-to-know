@@ -1,36 +1,35 @@
 // A find, read like a post: the photo, the clean caption, the species, the credit and the public square on a map.
 // The owner and invited people also get the exact point on the map and the original caption.
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { createClient } from '@aws-amplifygen3/backend-client-js'
-import { backend, BACKEND_URL } from '../backend'
+import { backend } from '../backend'
 import { useSession, isSandboxEmail, signOut } from '../session'
 import { DemoStart } from '../ui/DemoStart'
 import { SignIn } from '../ui/SignIn'
 import { TileMap } from '../ui/TileMap'
 import { go } from '../router'
-import { DEMO } from '../demo'
 import { LinkRow } from '../ui/LinkRow'
-import { downloadCard } from '../shareCard'
-import { retryFetch, RETRY_DELAYS_MS } from '../retryFetch'
-import { explain, statusLine, type Outcome, type Who } from '../audience'
+import { CardStudio } from '../ui/CardStudio'
+import { Probe } from '../ui/Probe'
+import { journalName, type Journal } from '../journal'
 import { ActionError, acceptInvite, makeInvite } from '../actions'
 import { isNetworkFailure, serverMsg, worthRetry, NETWORK_MSG } from '../netError'
 import { NetRetry } from '../ui/NetRetry'
 import * as I from '../ui/icons'
 
 interface Find { id: string; created_at: string; taxon_id: number | null; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
-  caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean; expires_at?: string | null }
+  caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean; expires_at?: string | null; journal_id?: string | null }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
 
-const FIND_COLS = 'id, created_at, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at'
+const FIND_COLS = 'id, created_at, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at, journal_id'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const KEY = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
 export function FindPage(p: { id: string }) {
   const { user, ready } = useSession()
   const [find, setFind] = useState<Find | null | undefined>(undefined)
   const [secret, setSecret] = useState<Secret | null | undefined>(undefined)
   const [mine, setMine] = useState(false)
+  // the journal the find is in, and its number there (entries count from the oldest)
+  const [journal, setJournal] = useState<{ j: Journal; entry: number } | null>(null)
   // a read that got no answer (or a server fault) says so, with Retry; it is never shown as "no find" or "not invited"
   const [loadFail, setLoadFail] = useState(''); const [secretFail, setSecretFail] = useState(''); const [reload, setReload] = useState(0)
   const failText = (r: any) => isNetworkFailure(r) ? NETWORK_MSG : serverMsg(r?.error, r?.status)
@@ -41,6 +40,12 @@ export function FindPage(p: { id: string }) {
     setLoadFail(''); setSecretFail('')
     backend.from('finds').select(FIND_COLS).eq('id', p.id).maybeSingle().then((r: any) => {
       if (r.error && worthRetry(r.error, r.status)) setLoadFail(failText(r)); else setFind(r.data as any)
+      const jid = (r.data as any)?.journal_id
+      if (jid) Promise.all([backend.from('journals').select('id, handle, title, created_at, expires_at, demo').eq('id', jid).maybeSingle(),
+        backend.from('finds').select('id').eq('journal_id', jid).order('created_at', { ascending: true })]).then(([j, l]: any[]) => {
+        if (j.data) setJournal({ j: j.data, entry: Math.max(1, ((l.data ?? []) as any[]).findIndex(x => x.id === p.id) + 1) })
+      }, () => {})
+      else setJournal(null)
     }, (e: unknown) => setLoadFail(failText(e)))
     // owner_id is not readable through the API; the database answers "is it mine?" instead
     if (user) backend.rpc('owns_find', { fid: p.id }).then(({ data }: any) => setMine(data === true), () => setMine(false)); else setMine(false)
@@ -54,7 +59,7 @@ export function FindPage(p: { id: string }) {
   if (find === undefined) return loadFail
     ? <section class="wrap sect"><h1 class="h2">This find did not load</h1><NetRetry msg={loadFail} onRetry={again} /></section>
     : <section class="wrap post"><p class="fine">Loading…</p></section>
-  if (find === null) return <section class="wrap sect"><h2>No find here</h2><p>This link points to a find that was deleted, or that its owner made private.</p><a class="btn plain" href="/share">Share a find</a></section>
+  if (find === null) return <NotFound what="find" />
   const cell = { id: find.cell_id, south: find.cell_south, west: find.cell_west, north: find.cell_north, east: find.cell_east, centerLat: (find.cell_south + find.cell_north) / 2, centerLon: (find.cell_west + find.cell_east) / 2 }
   const img = find.image_b64 ? `data:${find.image_mime};base64,${find.image_b64}` : ''
   const named = find.taxon_id == null && !find.common_name
@@ -67,6 +72,7 @@ export function FindPage(p: { id: string }) {
           <figcaption>{find.credit ? 'Photo: ' + find.credit + ' · shared ' : 'Shared '}{new Date(find.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</figcaption>
         </figure>
         <div class="post-body">
+          {journal && <p class="in-journal"><a href={'/j/' + (journal.j.handle ?? journal.j.id)}>{journalName(journal.j)}</a> <span class="num">No. {String(journal.entry).padStart(2, '0')}</span></p>}
           <h1>{title}</h1>
           {/* a find named by its owner, not picked from iNaturalist ("osprey nest", "not identified"), has no scientific name */}
           {named ? null : <p class="sci">{find.species}</p>}
@@ -90,7 +96,12 @@ export function FindPage(p: { id: string }) {
           {mine && <Owner find={find} cell={cell} img={img} />}
         </div>
       </article>
-      <Audiences id={find.id} demo={!!find.demo} cell={cell} />
+      {img && (mine || find.demo) && <div class="wrap"><CardStudio heading={mine ? 'Post it your way' : 'Make a card of this sample'} card={{ image: img, species: find.species, common: find.common_name, named,
+        caption: find.caption, credit: find.credit, cell, date: find.created_at, journal: journal ? journalName(journal.j) : undefined, entry: journal?.entry }} /></div>}
+      {find.demo
+        ? <Probe ids={[find.id]} cells={{ [find.id]: cell }} invited="friend" what="this find's exact point" />
+        : <Probe ids={[find.id]} cells={{ [find.id]: cell }} collapsed what="this find's exact point" title="Check what someone else gets"
+            intro={(mine ? 'You see the exact point because this find is yours. ' : '') + "These buttons ask the database for this find's exact point as someone else: signed out, and as a shared account that nobody invited."} />}
     </>
   )
 }
@@ -139,108 +150,11 @@ function Owner(p: { find: Find; cell: any; img: string }) {
       {open.slice(0, 3).map(l => <LinkRow key={l.token} label="Invite link, unused" hint={'Expires ' + new Date(l.expires_at).toLocaleDateString('en-GB')} url={location.origin + '/i/' + l.token} title="Where it grows" />)}
       <div class="row-btns">
         <button class="btn plain" disabled={busy} onClick={make}><I.Link />{busy ? 'Making…' : 'New invite link'}</button>
-        {p.img && <button class="btn ghost" onClick={() => downloadCard({ image: p.img, species: p.find.species, common: p.find.common_name, named: p.find.taxon_id == null && !p.find.common_name, caption: p.find.caption, credit: p.find.credit, cell: p.cell }, 'need-to-know-find.png')}><I.Down />Share card</button>}
       </div>
       {err && <p class="err">{err}</p>}
       {net && <NetRetry msg={net.msg} onRetry={net.retry} busy={busy} />}
       <button class="link-btn danger" onClick={remove}>Delete this find</button>
     </div>
-  )
-}
-
-// ---------- the three audiences, asked for real ----------
-interface Answer { who: Who; o: Outcome; body: string; point?: { lat: number; lon: number } }
-
-/** The signed-out request runs in a worker: the 401 is the answer we want to show, and a worker keeps the page's own console clean.
- *  status 0 means no answer came back at all. */
-function askSignedOut(id: string): Promise<{ status: number; body: string }> {
-  const url = `${BACKEND_URL}/rest/find_secrets?find_id=eq.${id}&select=lat,lon`
-  const src = 'onmessage=async e=>{try{const r=await fetch(e.data.url,{headers:{apikey:e.data.key}});postMessage({status:r.status,body:await r.text()})}catch(x){postMessage({status:0,body:""})}}'
-  return new Promise(res => {
-    try {
-      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })))
-      w.onmessage = e => { res(e.data); w.terminate() }
-      w.onerror = () => { res({ status: 0, body: '' }); w.terminate() }
-      w.postMessage({ url, key: KEY })
-    } catch { retryFetch(url, { headers: { apikey: KEY } }).then(async r => res({ status: r.status, body: await r.text() }), () => res({ status: 0, body: '' })) }
-  })
-}
-// a read, so a request that got no answer is sent again, at most twice (as retryFetch does for every other request)
-async function askSignedOutRetrying(id: string) {
-  for (let attempt = 0; ; attempt++) {
-    const r = await askSignedOut(id)
-    if (r.status !== 0 || attempt >= RETRY_DELAYS_MS.length) return r
-    await new Promise(ok => setTimeout(ok, RETRY_DELAYS_MS[attempt]))
-  }
-}
-
-class DemoSignInFailed extends Error { constructor(public network: boolean, public status: number | null) { super('demo sign-in failed') } }
-const clients: Partial<Record<'stranger' | 'friend', any>> = {}
-async function demoClient(who: 'stranger' | 'friend') {
-  if (clients[who]) return clients[who]
-  // a real account whose session lives only in this page's memory: your own sign-in is untouched
-  const c: any = createClient(BACKEND_URL, KEY, { auth: { authMode: 'token', sessionStore: 'memory', storageKey: 'ntk-demo-' + who, crossTabSync: false }, global: { fetch: retryFetch }, db: { retry: false } } as any)
-  const s = await c.auth.signIn.email(who === 'friend' ? DEMO.friend : DEMO.stranger)
-  if (s.error) throw new DemoSignInFailed(isNetworkFailure(s.error), typeof s.error.status === 'number' && s.error.status > 0 ? s.error.status : null)
-  return (clients[who] = c)
-}
-
-function Audiences(p: { id: string; demo: boolean; cell: any }) {
-  const [ans, setAns] = useState<Answer | null>(null); const [busy, setBusy] = useState<Who | null>(null)
-  async function ask(who: Who) {
-    if (busy) return
-    setBusy(who); setAns(null)
-    const none = '(no response)'
-    try {
-      if (who === 'out') {
-        const r = await askSignedOutRetrying(p.id)
-        const network = r.status === 0
-        let said = network ? none : r.body, rows: unknown[] | null = null, code: string | null = null
-        if (!network) try {
-          const j = JSON.parse(r.body)
-          if (Array.isArray(j)) { rows = j; said = j.length ? JSON.stringify(j) : '[]  (no rows)' }
-          else { code = j.code ?? null; said = [j.code && 'code ' + j.code, j.message].filter(Boolean).join(' · ') }
-        } catch {}
-        setAns({ who, o: { network, status: network ? null : r.status, rows, code }, body: said.slice(0, 200) })
-      } else {
-        let c: any
-        try { c = await demoClient(who) } catch (e) {
-          const f = e instanceof DemoSignInFailed ? e : new DemoSignInFailed(isNetworkFailure(e), null)
-          setAns({ who, o: { network: f.network, status: f.status, rows: null, signInFailed: !f.network }, body: f.network ? none : '(the demo account was not signed in)' })
-          return
-        }
-        const r = await c.from('find_secrets').select('lat,lon').eq('find_id', p.id)
-        const network = isNetworkFailure(r)
-        const rows: any[] | null = !r.error && Array.isArray(r.data) ? r.data : null
-        const row = rows?.[0]
-        const body = network ? none : r.error ? [r.error.code && 'code ' + r.error.code, r.error.message].filter(Boolean).join(' · ') : rows!.length ? JSON.stringify(rows) : '[]  (no rows)'
-        setAns({ who, o: { network, status: network ? null : (r.status ?? null), rows, code: r.error?.code ?? null }, body: body.slice(0, 200), point: row ? { lat: row.lat, lon: row.lon } : undefined })
-      }
-    } catch (e) {
-      setAns({ who, o: { network: isNetworkFailure(e), status: null, rows: null }, body: none })
-    } finally { setBusy(null) }
-  }
-  const AS: Record<Who, string> = { out: 'anyone with the public key, not signed in', stranger: 'shared-stranger@example.com, signed in, never invited', friend: 'demo-invited-friend@example.com, signed in, invited to this find' }
-  const ex = ans && explain(ans.who, ans.o)
-  return (
-    <section class="wrap aud-demo" aria-label="Ask the database as each audience">
-      <h2>Ask the database yourself</h2>
-      <p class="hint">Each button sends the real Data API request for this find's exact point and shows the answer as it came back.{p.demo ? ' The two accounts are shared demo accounts with public passwords; they can read, not save.' : ''}</p>
-      <div class="row-btns">
-        <button class="btn ghost" disabled={!!busy} onClick={() => ask('out')}>{busy === 'out' ? 'Asking…' : 'As a stranger (signed out)'}</button>
-        <button class="btn ghost" disabled={!!busy} onClick={() => ask('stranger')}>{busy === 'stranger' ? 'Asking…' : 'As a signed-in stranger'}</button>
-        {p.demo && <button class="btn ghost" disabled={!!busy} onClick={() => ask('friend')}>{busy === 'friend' ? 'Asking…' : 'As the invited friend'}</button>}
-      </div>
-      {ans && ex && (
-        <div class="answer" aria-live="polite">
-          <pre class="proof">{`GET /rest/find_secrets?find_id=eq.${p.id.slice(0, 8)}…&select=lat,lon\nas: ${AS[ans.who]}\n\n${statusLine(ans.o)}\n${ans.body}`}</pre>
-          <div class="means">
-            {ex.kind === 'network' || ex.kind === 'server' ? <NetRetry msg={ex.text} onRetry={() => ask(ans.who)} busy={!!busy} /> : <p>{ex.text}</p>}
-            {ans.point && <TileMap cell={p.cell} point={ans.point} small label={ans.who === 'friend' ? 'Map: the point the invited friend got back' : 'Map: the point that came back'} />}
-          </div>
-        </div>
-      )}
-    </section>
   )
 }
 
@@ -284,3 +198,6 @@ function SignInMore() {
   const [open, setOpen] = useState(false)
   return <details class="signin-more" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}><summary>Invited? Sign in</summary>{open && <SignIn why="Sign in with the account you used to open the invite." />}</details>
 }
+
+export { NotFound } from '../ui/NotFound'
+import { NotFound } from '../ui/NotFound'
