@@ -98,7 +98,7 @@ function JournalView(p: { id: string }) {
     <>
       <section class="wrap journal-head">
         <h1>{journalName(j)}</h1>
-        <p class="lede">{entries === null ? 'Reading the entries…' : list.length === 0 ? 'No finds yet.' : <><span class="num">{list.length}</span> {list.length === 1 ? 'find' : 'finds'}, each with the photo, a caption that names no place and the 0.2° square it is in. The exact points go only to people the keeper invites.</>}</p>
+        <p class="lede">{entries === null ? 'Reading the entries…' : list.length === 0 ? 'No finds yet.' : <><span class="num">{list.length}</span> {list.length === 1 ? 'find: its photo, a caption that names no place and the 0.2° square it is in.' : 'finds, each with its photo, a caption that names no place and the 0.2° square it is in.'} The exact {list.length === 1 ? 'point goes' : 'points go'} only to people the keeper invites.</>}</p>
         {j.demo && <p class="sample-note"><span class="sample-badge">Sample</span>Made-up finds in public botanical gardens (Garden in the Woods, Massachusetts; North Carolina Botanical Garden; Mt. Cuba Center, Delaware). Photos from Wikimedia Commons, credited on each entry. The exact points are the gardens', shown on purpose.</p>}
         {j.expires_at && <p class="hint demo-note">Demo journal: it and its finds are deleted at {new Date(j.expires_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p>}
         {seen > 0 && <p class="hint"><I.Lock />{mine ? 'You see the exact points because this is your journal.' : `You see ${seen === 1 ? 'the exact point' : 'all ' + seen + ' exact points'} because the keeper made you a member of this journal.`}</p>}

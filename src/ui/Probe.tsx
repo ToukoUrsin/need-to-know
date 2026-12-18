@@ -75,7 +75,7 @@ export function Probe(p: { ids: string[]; cells: Record<string, Cell>; invited?:
           if (Array.isArray(j)) { rows = j; said = j.length ? JSON.stringify(j) : '[]  (no rows)' }
           else { code = j.code ?? null; said = [j.code && 'code ' + j.code, j.message].filter(Boolean).join(' · ') }
         } catch {}
-        setAns({ who, o: { network, status: network ? null : r.status, rows, code }, body: said.slice(0, 300), points: [] })
+        setAns({ who, o: { network, status: network ? null : r.status, rows, code }, body: said.slice(0, 900), points: [] })
       } else {
         let c: any
         try { c = await demoClient(who) } catch (e) {
@@ -88,7 +88,7 @@ export function Probe(p: { ids: string[]; cells: Record<string, Cell>; invited?:
         const network = isNetworkFailure(r)
         const rows: any[] | null = !r.error && Array.isArray(r.data) ? r.data : null
         const body = network ? none : r.error ? [r.error.code && 'code ' + r.error.code, r.error.message].filter(Boolean).join(' · ') : rows!.length ? JSON.stringify(rows) : '[]  (no rows)'
-        setAns({ who, o: { network, status: network ? null : (r.status ?? null), rows, code: r.error?.code ?? null }, body: body.slice(0, 300),
+        setAns({ who, o: { network, status: network ? null : (r.status ?? null), rows, code: r.error?.code ?? null }, body: body.slice(0, 900),
           points: (rows ?? []).map(x => ({ lat: x.lat, lon: x.lon, id: x.find_id })) as any })
       }
     } catch (e) {

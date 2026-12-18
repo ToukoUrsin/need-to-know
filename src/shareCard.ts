@@ -9,7 +9,7 @@ export type CardSize = 'forum' | 'chat' | 'square'
 export const CARD_STYLES: { id: CardStyle; name: string; what: string }[] = [
   { id: 'photo', name: 'Photo', what: 'The photo edge to edge, your caption set over it.' },
   { id: 'fog', name: 'Fog map', what: 'The photo beside the square a stranger may know, the rest of the map in fog.' },
-  { id: 'journal', name: 'Field journal', what: 'A notebook page: photo, name, date, caption and a sketch of the square.' },
+  { id: 'journal', name: 'Field journal', what: 'A notebook page: photo, name, date and caption on ruled lines, with the fog map of the square.' },
 ]
 export const CARD_SIZES: { id: CardSize; name: string; w: number; h: number; for: string }[] = [
   { id: 'forum', name: 'Forum', w: 1200, h: 900, for: 'a forum post or a blog' },
