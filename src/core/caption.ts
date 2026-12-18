@@ -40,6 +40,8 @@ export interface Flag {
   keepAfter?: boolean
   /** the next flag goes with this one ("Rich Mountain Loop Trail" near "Cades Cove"): two chips, one cut in the rewrite */
   link?: boolean
+  /** for a name found after a word ("behind Haltia", "by Kalajärvi"): that word, so the chip says what triggered it */
+  cue?: string
 }
 
 /** A name or a "past the …" phrase that no rule flagged and no map knows: shown as "not on our maps, check this yourself".
@@ -611,16 +613,16 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
   }
 
   // 4. "near X" / "at X" / "bei X" with a capitalised name we do not already know: probably a small place.
-  const reNear = new RegExp(`\\b(?:near|nr\\.?|at|outside|behind|above|below|by|bei|nahe|près de|vers|presso|vicino a|cerca de|u|v|ve|w|nära|lähellä)\\s+((?:${WORD})(?:\\s+${WORD}){0,3})`, 'gu')
+  const reNear = new RegExp(`\\b(near|nr\\.?|at|outside|behind|above|below|by|bei|nahe|près de|vers|presso|vicino a|cerca de|u|v|ve|w|nära|lähellä)\\s+((?:${WORD})(?:\\s+${WORD}){0,3})`, 'gu')
   for (const m of text.matchAll(reNear)) {
-    const p0 = pieces(m[1])[0]
-    const name = m[1].slice(0, p0[1])
-    const s = m.index! + m[0].length - m[1].length, e = s + name.length
+    const p0 = pieces(m[2])[0]
+    const name = m[2].slice(0, p0[1])
+    const s = m.index! + m[0].length - m[2].length, e = s + name.length
     const first = name.split(/\s+/)[0]
     if (STOP_CAPS.has(first) || speciesWords.has(norm(first))) continue
     if (isCoarseName(name, admin) || isCoarseKnown(name) || COARSE_NEXT.test(text.slice(e))) continue
     if (overlaps(flags, s, e)) continue
-    flags.push({ start: s, end: e, text: name, reason: 'near-place', severity: 'medium', why: 'looks like a small place name; a town or hamlet narrows the search to a few km' })
+    flags.push({ start: s, end: e, text: name, reason: 'near-place', severity: 'medium', why: 'looks like a small place name; a town or hamlet narrows the search to a few km', cue: m[1].toLowerCase() })
   }
 
   // 5. A distance or direction from a named place goes with the name: "ten minutes from Hillsborough", "2 km north of Oxford",
@@ -669,7 +671,8 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
     const c = cands.find(x => x.rank < 2 && x.key === norm(town)) ?? cands.find(x => x.key === norm(town))
     f.link = true
     // the town closes the place phrase: what follows it ("…Preserve, Las Vegas eating his favourite food") is about the photo
-    towns.push({ ...(c ? placeFlag(c, s, e) : { start: s, end: e, text: town, reason: 'near-place' as Reason, severity: 'high' as const }), why: TOWN_WITH_SITE_WHY, keepAfter: true })
+    const cue = t![0].replace(t![1], '').replace(/[\s,]+/g, ' ').trim().toLowerCase()
+    towns.push({ ...(c ? placeFlag(c, s, e) : { start: s, end: e, text: town, reason: 'near-place' as Reason, severity: 'high' as const, ...(cue ? { cue } : {}) }), why: TOWN_WITH_SITE_WHY, keepAfter: true })
   }
   flags.push(...towns)
 
@@ -915,6 +918,12 @@ function trimDangling(head: string, describedOnly: boolean): string {
   return lead + words.slice(0, n).join(' ').trimStart()
 }
 
+const OWNED_GAP = /^\s*(?:of|at)\s+(?:the\s+)?$/i
+// "of": the noun is part of the place ("the outflow of", "the shore of"); "at": only a spot on the way there ("past the boat launch
+// at"), not a description of where the plant grows ("under the firs at", "in the woods at" stay)
+const OWNED = /(?:^|[\s,;])(?:(?:just|right)\s+)?(?:past|by|beyond|behind|near|at|off|along|across|below|above|beside|beneath|under|around|toward|towards|over|on|up|down)\s+(?:the|a|an)\s+[\p{Ll}'’-]+(?:\s+[\p{Ll}'’-]+){0,2}\s*$/u
+const OWNED_AT = /(?:^|[\s,;])(?:(?:just|right)\s+)?(?:past|by|beyond|behind|near|off|beside|across|toward|towards)\s+(?:the|a|an)\s+[\p{Ll}'’-]+(?:\s+[\p{Ll}'’-]+){0,2}\s*$/u
+
 function trimLead(head: string): string {
   for (let k = 0; k < 4; k++) {
     const next = head.replace(LEAD, '').replace(CONNECT, '').replace(DIST_ONLY, '')
@@ -1008,6 +1017,9 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
       // "near the old [Orton Plantation gate]" describes the place; "on the ridge, [a short drive from Hillsborough]" does not
       const gap = raw.slice(head.length)
       head = trimDangling(head, f.why !== DIST_WHY && !/[,;—]/.test(gap) && !/\b(?:in|at|on|near|by|from|along|off|of|to|past|around|round|behind|under|beside|above|below|inside|outside|opposite|im|am|an|bei)\b/i.test(gap))
+      // "by the outflow of [Mud Lake]", "past the boat launch at [Pine Ridge Campground]": a lower-case noun that belonged to the place
+      // goes with it, with its preposition, so the rewrite does not leave "by the outflow" pointing at nothing
+      if (OWNED_GAP.test(gap)) { const m = head.match(/^\s*of\b/i.test(gap) ? OWNED : OWNED_AT); if (m) head = head.slice(0, m.index! + (/^[,;]/.test(m[0]) ? 0 : m[0].length - m[0].trimStart().length)) }
       // a later clause or sentence left with only a word or two ("…in the fen, parked", "Delaware. Parked") goes with the place
       let cut = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('—')), keep = 0
       for (const m of head.matchAll(/[.!?](?=\s)/g)) if (m.index! > cut && !(head[m.index!] === '.' && ABBR.test(head.slice(Math.max(0, m.index! - 8), m.index!)))) { cut = m.index!; keep = 1 }

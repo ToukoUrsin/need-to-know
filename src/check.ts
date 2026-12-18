@@ -1,7 +1,7 @@
 // Everything the checker does in the browser. Nothing here sends the exact point anywhere: lookups carry only the grid cell.
 import exifr from 'exifr'
 import { cellOf, type Cell } from './core/geo'
-import { fetchAdmin, fetchOsmPlaces, fetchWikipediaPlaces, wikiLangs, type Fetch, type Gazetteer } from './core/gazetteer'
+import { fetchAdmin, fetchCentreTown, fetchOsmPlaces, fetchWikipediaPlaces, overpassQueryParts, wikiLangs, type Fetch, type Gazetteer } from './core/gazetteer'
 import { isJpeg, removedBlocks, sameImageData, stripLocation } from './core/jpeg'
 import { lookupFetch } from './net'
 import { backend } from './backend'
@@ -79,8 +79,8 @@ export const CHECK_LIMIT_MS = 10000
 
 /** The gazetteer for a cell, source by source, so the page can show each one arriving. The whole lookup takes at most limitMs:
  *  then every open request is aborted, what arrived so far is used and the sources still out count as failed ('late'). */
-export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial?: (g: Gazetteer) => void, limitMs = CHECK_LIMIT_MS): Promise<Gazetteer> {
-  const sofar: Sofar = { saved: [], osm: [], wiki: [], admin: { names: [] } }
+export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial?: (g: Gazetteer) => void, limitMs = CHECK_LIMIT_MS, opts: { town?: boolean } = {}): Promise<Gazetteer> {
+  const sofar: Sofar = { saved: [], osm: [], wiki: [], part: [], admin: { names: [] } }
   const ctl = new AbortController()
   let over = false
   const states: Partial<Record<Step, StepState>> = {}
@@ -88,22 +88,24 @@ export async function lookupCell(cell: Cell, onStep: (s: Step, st: StepState, n?
   const partial = (g: Gazetteer) => { if (!over) onPartial?.(g) }
   // every public lookup of this square shares one abort signal, so the limit really ends the requests
   const capped: Fetch = (url, init) => lookupFetch(url, { ...init, signal: init?.signal && 'any' in AbortSignal ? (AbortSignal as any).any([init.signal, ctl.signal]) : ctl.signal })
-  const work = lookupAll(cell, step, partial, sofar, capped)
+  const work = lookupAll(cell, step, partial, sofar, capped, !!opts.town)
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<Gazetteer>(res => { timer = setTimeout(() => {
     over = true; ctl.abort()
     const open = (['areas', 'osm', 'wikipedia'] as Step[]).filter(s => !states[s] || states[s] === 'run')
     for (const s of open) onStep(s, 'late')
-    res({ places: merge(sofar.saved, sofar.osm, sofar.wiki), admin: { names: sofar.admin.names }, countryCode: sofar.admin.countryCode,
+    // what did arrive is used: the first part of the OpenStreetMap query, the Wikipedia pages that came, the centre town
+    res({ places: merge(sofar.saved, sofar.osm, sofar.wiki, sofar.part), admin: { names: sofar.admin.names }, countryCode: sofar.admin.countryCode,
       errors: open.map(s => s + ' did not answer within ' + Math.round(limitMs / 1000) + ' s') })
   }, limitMs) })
   try { return await Promise.race([work, late]) } finally { clearTimeout(timer); ctl.abort() }
 }
 
-interface Sofar { saved: Place[]; osm: Place[]; wiki: Place[]; admin: { names: string[]; countryCode?: string } }
+/** part: answers that arrived before their source finished (a first OpenStreetMap part, single Wikipedia pages, the centre town) */
+interface Sofar { saved: Place[]; osm: Place[]; wiki: Place[]; part: Place[]; admin: { names: string[]; countryCode?: string } }
 
 async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number) => void, onPartial: ((g: Gazetteer) => void) | undefined,
-    sofar: Sofar, f: Fetch): Promise<Gazetteer> {
+    sofar: Sofar, f: Fetch, town = false): Promise<Gazetteer> {
   const errors: string[] = []
   onStep('areas', 'run'); onStep('osm', 'run'); onStep('wikipedia', 'run')
   // For US squares the area names, the whole OpenStreetMap list and the English Wikipedia articles are stored with the app
@@ -116,14 +118,27 @@ async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number
   const whole = (n: number | null | undefined, src: string) => n != null && saved.ok && count(src) >= Math.floor(n * 0.9)
   const seeded = whole(seed?.osmNames, 'osm')
   const wikiSeeded = whole(seed?.wikiNames, 'wikipedia')
-  const osmRun = seeded ? Promise.resolve(saved.places.filter(x => x.source === 'osm')) : fetchOsmPlaces(cell, f)
+  // Live OpenStreetMap: the query goes in two parts side by side (see overpassQueryParts); each part is raced across two
+  // servers. The small first part usually answers well inside the 10 s, so its names count even when the second part is late.
+  const addPart = (p: Place[]) => { sofar.part.push(...p) }
+  const osmRun = seeded ? Promise.resolve(saved.places.filter(x => x.source === 'osm')) : (() => {
+    const [core, detail] = overpassQueryParts(cell)
+    const a = fetchOsmPlaces(cell, f, { query: core }), b = fetchOsmPlaces(cell, f, { query: detail })
+    a.then(addPart, () => {}); b.then(addPart, () => {})
+    return Promise.all([a, b]).then(([x, y]) => [...x, ...y])
+  })()
   osmRun.catch(() => {})
-  const wikiEn = wikiSeeded ? null : fetchWikipediaPlaces(cell, f, ['en'])
+  const wikiEn = wikiSeeded ? null : fetchWikipediaPlaces(cell, f, ['en'], addPart)
   wikiEn?.catch(() => {})
   let admin: { names: string[]; countryCode?: string } = { names: [] }
   if (seed) { admin = { names: seed.names, countryCode: seed.countryCode }; onStep('areas', 'ok', admin.names.length) }
   else try { admin = await fetchAdmin(cell, f); onStep('areas', 'ok', admin.names.length) } catch (e) { errors.push((e as Error).message); onStep('areas', 'fail') }
   sofar.admin = admin
+  // outside the stored US squares: the town at the square's centre, with its size, so a city as large as the square is not flagged
+  // when the Overpass servers are slow (an extra, not a source: when it fails nothing is lost and nothing is marked partly)
+  // (nothing waits for it: whatever it brought by the time the sources are done is used)
+  // (the share flow asks; the account check, which looks up many squares, does not queue one more Nominatim request per square)
+  if (!seed && town) fetchCentreTown(cell, f).then(addPart, () => {})
   // whichever answer comes first is used straight away, so flags appear before the slower lookup ends
   let first: Place[] | null = null
   const partial = (p: Place[]) => { if (first === null && p.length) { first = p; onPartial?.({ places: p, admin: { names: admin.names }, countryCode: admin.countryCode, errors: [] }) } return p }
@@ -154,9 +169,10 @@ async function lookupAll(cell: Cell, onStep: (s: Step, st: StepState, n?: number
   // English Wikipedia started with OpenStreetMap; the local-language one needs the country, so it starts once the area names are in
   const local = wikiLangs(admin.countryCode).filter(l => l !== 'en')
   const wikiRun = wikiSeeded ? Promise.resolve(saved.places.filter(x => x.source === 'wikipedia'))
-    : Promise.all([wikiEn!, local.length ? fetchWikipediaPlaces(cell, f, local) : Promise.resolve([] as Place[])]).then(([a, b]) => [...a, ...b])
+    : Promise.all([wikiEn!, local.length ? fetchWikipediaPlaces(cell, f, local, addPart) : Promise.resolve([] as Place[])]).then(([a, b]) => [...a, ...b])
   const [osm, wiki] = await Promise.all([live('osm', osmRun).then(p => (sofar.osm = p)), live('wikipedia', wikiRun).then(p => (sofar.wiki = p))])
-  const all = merge(saved.places, osm, wiki)
+  // a source that failed as a whole still gave the parts that came before it failed: they are used, and the check says "partly"
+  const all = merge(saved.places, osm, wiki, sofar.part)
   return { places: all, admin: { names: admin.names }, countryCode: admin.countryCode, errors }
 }
 

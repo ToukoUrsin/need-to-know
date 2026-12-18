@@ -158,7 +158,7 @@ export function EvidencePage() {
         <h3 class="h3">Running cost</h3>
         <Budget />
         <h3 class="h3">Built with the AWS Agent Toolkit</h3>
-        <p>Claude Code built the app with the Agent Toolkit's <code>aws-amplify</code> skill installed: the install log (2026-12-08) and its screenshot, the skill's metadata and the skill files the agent read are in <a href={src('docs/agent-toolkit')}>docs/agent-toolkit</a>.</p>
+        <p>Claude Code built the app with the Agent Toolkit's <code>aws-amplify</code> skill installed: the install log (2026-12-08), its screenshot and the skill's version record are in <a href={src('docs/agent-toolkit')}>docs/agent-toolkit</a>. They prove the install, not each use: the build sessions are not published. The folder lists the skill's reference files for the parts of Amplify the app uses, and where the app does what they describe.</p>
       </section>
 
       <section class="wrap sect" id="heldout">

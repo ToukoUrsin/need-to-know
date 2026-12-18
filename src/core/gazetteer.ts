@@ -27,6 +27,19 @@ nwr["name"]["landuse"~"^(forest|meadow|quarry)$"](${b});
 );out tags bb;`
 }
 
+/** The same query in two parts, sent side by side. The first holds what a caption most often names (water, peaks, wetlands,
+ *  reserves, settlements, viewpoints, hiking routes) and is small, so a busy server still answers it within the square's 10 s;
+ *  the second holds the many small ones (paths, streams, parks, land use). Together they ask for exactly what overpassQuery asks. */
+export function overpassQueryParts(c: Cell, margin = 0.05): [string, string] {
+  const full = overpassQuery(c, margin).split('\n')
+  const head = full[0], tail = full[full.length - 1], body = full.slice(1, -1)
+  const detail = (l: string) => /"leisure"="park"|waterway"~"\^\(stream|"highway"|"landuse"/.test(l)
+  const core = body.map(l => l.replace('"waterway"~"^(stream|river|brook|waterfall)$"', '"waterway"~"^(river|waterfall)$"'))
+    .filter(l => !/"leisure"="park"|"highway"|"landuse"/.test(l))
+  const rest = body.filter(detail).map(l => l.replace('"waterway"~"^(stream|river|brook|waterfall)$"', '"waterway"~"^(stream|brook)$"'))
+  return [[head.replace('[timeout:30]', '[timeout:10]'), ...core, tail].join('\n'), [head, ...rest, tail].join('\n')]
+}
+
 function osmKind(t: Record<string, string>): string {
   return t.leisure ?? t.boundary ?? t.natural ?? t.waterway ?? t.highway ?? (t.route ? 'trail' : undefined) ?? t.place ?? t.tourism ?? t.landuse ?? 'osm'
 }
@@ -82,8 +95,8 @@ function anySignal(signals: AbortSignal[]): AbortSignal {
   return ctl.signal
 }
 
-export async function fetchOsmPlaces(c: Cell, f: Fetch, opts: { parallel?: number; hedgeMs?: number; servers?: string[] } = {}): Promise<Place[]> {
-  const body = 'data=' + encodeURIComponent(overpassQuery(c))
+export async function fetchOsmPlaces(c: Cell, f: Fetch, opts: { parallel?: number; hedgeMs?: number; servers?: string[]; query?: string } = {}): Promise<Place[]> {
+  const body = 'data=' + encodeURIComponent(opts.query ?? overpassQuery(c))
   const parallel = opts.parallel ?? 2, hedgeMs = opts.hedgeMs ?? HEDGE_MS
   // each server once, then a second pass over the ones that failed fast (a 429 or 504 often clears a second later)
   const first = (opts.servers ?? overpassOrder()).filter(u => !dead.has(u))
@@ -168,12 +181,33 @@ async function wikiGet(u: string, f: Fetch): Promise<any[]> {
   throw new Error('Wikipedia place lookup failed (HTTP ' + status + ')')
 }
 
-export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = ['en']): Promise<Place[]> {
+// type: the article's coordinate type (city, landmark, river...), so a city article can be told from a trail's
+const wikiPlaces = (gs: any[]): Place[] => gs.map((g: any) => ({ name: g.title, lat: g.lat, lon: g.lon, kind: 'wikipedia', source: 'wikipedia', ...(g.type ? { wtype: String(g.type) } : {}) }))
+
+/** onPage gets each answer as it arrives, so a square whose time runs out still uses the pages that came (and says it is partly checked). */
+export async function fetchWikipediaPlaces(c: Cell, f: Fetch, langs: string[] = ['en'], onPage?: (p: Place[]) => void): Promise<Place[]> {
   // all sample points at once (the page-wide limit above keeps the burst down)
   const pages = await Promise.all(langs.flatMap(lang => samplePoints(c).map(([la, lo]) =>
-    wikiGet(`https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la.toFixed(4)}%7C${lo.toFixed(4)}&gsradius=10000&gslimit=100&gsprop=type&format=json&origin=*`, f))))
-  // type: the article's coordinate type (city, landmark, river...), so a city article can be told from a trail's
-  return pages.flat().map((g: any) => ({ name: g.title, lat: g.lat, lon: g.lon, kind: 'wikipedia', source: 'wikipedia', ...(g.type ? { wtype: String(g.type) } : {}) }))
+    wikiGet(`https://${lang}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${la.toFixed(4)}%7C${lo.toFixed(4)}&gsradius=10000&gslimit=100&gsprop=type&format=json&origin=*`, f)
+      .then(g => { onPage?.(wikiPlaces(g)); return g }))))
+  return wikiPlaces(pages.flat())
+}
+
+/** The town or city at the square's centre, with its outline and population when OpenStreetMap has them (Nominatim, zoom 10).
+ *  Only the square's centre is sent. Outside the US there is no Census list, so this is how "Espoo" (326,280 people, an
+ *  outline larger than the square) is known to be a city as large as the square even when the Overpass servers do not answer. */
+export async function fetchCentreTown(c: Cell, f: Fetch): Promise<Place[]> {
+  const r = await f(`${NOMINATIM}?lat=${c.centerLat}&lon=${c.centerLon}&format=jsonv2&zoom=10&extratags=1&namedetails=1&accept-language=en`)
+  if (!r.ok) throw new Error('Town lookup failed (HTTP ' + r.status + ')')
+  const j = await r.json()
+  const type = String(j?.addresstype ?? '')
+  if (!j?.name || !/^(?:city|town|village|municipality)$/.test(type)) return []
+  const bb = (j.boundingbox ?? []).map(Number)
+  const pop = Number(String(j.extratags?.population ?? '').replace(/[ ,.]/g, ''))
+  const names = new Set<string>([j.name, j.namedetails?.name, j.namedetails?.['name:en']].filter((x: unknown): x is string => typeof x === 'string' && !!x.trim()))
+  return [...names].map(name => ({ name, lat: Number(j.lat), lon: Number(j.lon), kind: type === 'municipality' ? 'city' : type, source: 'osm' as const,
+    ...(bb.length === 4 && bb.every(Number.isFinite) ? { bbox: [bb[0], bb[2], bb[1], bb[3]] as [number, number, number, number] } : {}),
+    ...(pop > 0 && Number.isFinite(pop) ? { population: pop } : {}) }))
 }
 
 export async function fetchAdmin(c: Cell, f: Fetch): Promise<Admin & { countryCode?: string }> {

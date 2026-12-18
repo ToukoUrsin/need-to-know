@@ -18,11 +18,11 @@ import { isNetworkFailure, serverMsg, worthRetry, NETWORK_MSG } from '../netErro
 import { NetRetry } from '../ui/NetRetry'
 import * as I from '../ui/icons'
 
-interface Find { id: string; created_at: string; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
+interface Find { id: string; created_at: string; taxon_id: number | null; species: string; common_name: string | null; cell_id: string; cell_south: number; cell_west: number; cell_north: number; cell_east: number;
   caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean; expires_at?: string | null }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
 
-const FIND_COLS = 'id, created_at, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at'
+const FIND_COLS = 'id, created_at, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const KEY = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY as string
 
@@ -57,17 +57,19 @@ export function FindPage(p: { id: string }) {
   if (find === null) return <section class="wrap sect"><h2>No find here</h2><p>This link points to a find that was deleted, or that its owner made private.</p><a class="btn plain" href="/share">Share a find</a></section>
   const cell = { id: find.cell_id, south: find.cell_south, west: find.cell_west, north: find.cell_north, east: find.cell_east, centerLat: (find.cell_south + find.cell_north) / 2, centerLon: (find.cell_west + find.cell_east) / 2 }
   const img = find.image_b64 ? `data:${find.image_mime};base64,${find.image_b64}` : ''
-  const title = find.common_name ? find.common_name[0].toUpperCase() + find.common_name.slice(1) : find.species
+  const named = find.taxon_id == null && !find.common_name
+  const title = find.common_name ? find.common_name[0].toUpperCase() + find.common_name.slice(1) : named ? find.species[0].toUpperCase() + find.species.slice(1) : find.species
   return (
     <>
       <article class="wrap post">
         <figure class="post-photo">
           {img && <img src={img} alt={`${find.common_name ?? find.species}, photo`} />}
-          <figcaption>{find.credit ? 'Photo: ' + find.credit : 'Photo credit not given'} · shared {new Date(find.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</figcaption>
+          <figcaption>{find.credit ? 'Photo: ' + find.credit + ' · shared ' : 'Shared '}{new Date(find.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</figcaption>
         </figure>
         <div class="post-body">
           <h1>{title}</h1>
-          <p class="sci">{find.species}</p>
+          {/* a find named by its owner, not picked from iNaturalist ("osprey nest", "not identified"), has no scientific name */}
+          {named ? null : <p class="sci">{find.species}</p>}
           <p class="post-cap">{find.caption || <span class="quiet">No caption.</span>}</p>
           {find.expires_at && <p class="hint demo-note">Demo find: it, its exact point and its invite links are deleted at {new Date(find.expires_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p>}
           <TileMap cell={cell} point={secret ? { lat: secret.lat, lon: secret.lon } : null} />
@@ -137,7 +139,7 @@ function Owner(p: { find: Find; cell: any; img: string }) {
       {open.slice(0, 3).map(l => <LinkRow key={l.token} label="Invite link, unused" hint={'Expires ' + new Date(l.expires_at).toLocaleDateString('en-GB')} url={location.origin + '/i/' + l.token} title="Where it grows" />)}
       <div class="row-btns">
         <button class="btn plain" disabled={busy} onClick={make}><I.Link />{busy ? 'Making…' : 'New invite link'}</button>
-        {p.img && <button class="btn ghost" onClick={() => downloadCard({ image: p.img, species: p.find.species, common: p.find.common_name, caption: p.find.caption, credit: p.find.credit, cell: p.cell }, 'need-to-know-find.png')}><I.Down />Share card</button>}
+        {p.img && <button class="btn ghost" onClick={() => downloadCard({ image: p.img, species: p.find.species, common: p.find.common_name, named: p.find.taxon_id == null && !p.find.common_name, caption: p.find.caption, credit: p.find.credit, cell: p.cell }, 'need-to-know-find.png')}><I.Down />Share card</button>}
       </div>
       {err && <p class="err">{err}</p>}
       {net && <NetRetry msg={net.msg} onRetry={net.retry} busy={busy} />}
