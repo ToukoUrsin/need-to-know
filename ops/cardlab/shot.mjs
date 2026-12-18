@@ -1,0 +1,12 @@
+import { writeFileSync, mkdirSync } from 'node:fs'
+const { chromium } = await import(process.env.PLAYWRIGHT)
+const [base, out] = process.argv.slice(2)
+mkdirSync(out, { recursive: true })
+const b = await chromium.launch(); const p = await b.newPage()
+const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) })
+await p.goto(base + '/ops/cardlab/index.html')
+await p.waitForFunction(() => window.done === true, null, { timeout: 120000 }).catch(e => errs.push('timeout ' + e))
+const res = await p.evaluate(() => window.results)
+for (const [k, u] of Object.entries(res ?? {})) writeFileSync(out + '/' + k + '.png', Buffer.from(u.split(',')[1], 'base64'))
+console.log(JSON.stringify({ n: Object.keys(res ?? {}).length, errs }))
+await b.close()

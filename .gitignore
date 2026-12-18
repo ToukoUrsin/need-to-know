@@ -10,3 +10,4 @@ eval/cache/
 eval/private/
 .impeccable/
 *.tmp.json
+ops/cardlab/out/

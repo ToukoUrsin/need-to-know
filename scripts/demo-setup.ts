@@ -1,5 +1,7 @@
-// Sets up the sample find and the two shared demo accounts on one environment of the app, so the find page can show all
-// three audiences without anyone signing up. Re-runnable.
+// Sets up the sample find, the sample field journal and the three shared demo accounts on one environment of the app, so the
+// find page and the journal page can show every audience without anyone signing up. Re-runnable.
+//  - demo-journal-member@example.com: a member of the sample journal only (password public on purpose, in src/demo.ts)
+//  - the sample journal /j/sample: the sample find and three more (src/samples/sample-journal.json, photos in ops/samples)
 //  - shared-stranger@example.com: signed in, invited nowhere (password public on purpose, in src/demo.ts)
 //  - demo-invited-friend@example.com: invited to the sample find only (password public on purpose, in src/demo.ts)
 //  - the sample find: the CC0 photo of purple pitcher plants, set at a public botanical garden. It belongs to no account
@@ -10,17 +12,18 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DEMO, SAMPLE_FIND_ID, SAMPLE_POINT, SAMPLE_CAPTION, SAMPLE_CREDIT } from '../src/demo'
+import { DEMO, SAMPLE_FIND_ID, SAMPLE_POINT, SAMPLE_CAPTION, SAMPLE_CREDIT, SAMPLE_JOURNAL, SAMPLE_JOURNAL_TITLE } from '../src/demo'
 import { cellOf } from '../src/core/geo'
 import { scanCaption, rewrite } from '../src/core/caption'
+import { noMetadata } from './jpegStrip'
 
 const envName = process.argv[2] ?? 'preview'
 const AWS = process.env.AWS_BIN ?? 'aws'
 const aws = (a: string[], input?: string) => execFileSync(AWS, ['amplifygen3', ...a, '--app', 'need-to-know'],
   { encoding: 'utf8', input: input ?? '', stdio: ['pipe', 'pipe', 'pipe'] })
 
-// 1. the two demo accounts, with the passwords in the code (the admin API sets them even if the account already exists)
-for (const a of [DEMO.stranger, DEMO.friend]) {
+// 1. the three demo accounts, with the passwords in the code (the admin API sets them even if the account already exists)
+for (const a of [DEMO.stranger, DEMO.friend, DEMO.member]) {
   let exists = true
   try { aws(['backend', 'user', 'get', '--env', envName, '--email', a.email, '--output', 'json']) } catch { exists = false }
   // the password goes in on standard input, as the CLI asks
@@ -30,21 +33,7 @@ for (const a of [DEMO.stranger, DEMO.friend]) {
 }
 
 // 2. the public photo: the sample JPEG with every metadata block cut out (only the image data and its tables stay)
-function noMetadata(b: Buffer): Buffer {
-  const out: Buffer[] = [b.subarray(0, 2)]
-  let i = 2
-  while (i < b.length) {
-    if (b[i] !== 0xff) throw new Error('not a marker at ' + i)
-    const m = b[i + 1]
-    if (m === 0xda) { let end = b.length; while (end > i + 2 && !(b[end - 2] === 0xff && b[end - 1] === 0xd9)) end--; out.push(b.subarray(i, end)); break }
-    const len = (b[i + 2] << 8) | b[i + 3]
-    const keep = !((m >= 0xe1 && m <= 0xef) || m === 0xfe)   // drop APP1..APP15 and comments; APP0 (JFIF) stays
-    if (keep) out.push(b.subarray(i, i + 2 + len))
-    i += 2 + len
-  }
-  return Buffer.concat(out)
-}
-const jpeg = noMetadata(readFileSync('public/samples/pitcher-gps.jpg'))
+const jpeg = Buffer.from(noMetadata(readFileSync('public/samples/pitcher-gps.jpg')))
 const b64 = Buffer.from(jpeg).toString('base64')
 if (b64.length > 700000) throw new Error('photo too large: ' + b64.length)
 
@@ -55,6 +44,23 @@ const flags = scanCaption({ text: SAMPLE_CAPTION, lat, lon, places: gaz.places, 
 const clean = rewrite(SAMPLE_CAPTION, flags, gaz.admin, cellOf(lat, lon).id)
 const c = cellOf(lat, lon)
 const q = (s: string) => "'" + s.replace(/'/g, "''") + "'"
+// 4. the other entries of the sample journal (scripts/sample-journal.ts writes their clean captions): CC0/CC BY photos from
+//    Wikimedia Commons with every metadata block cut out, points in public botanical gardens
+const SJ = JSON.parse(readFileSync('src/samples/sample-journal.json', 'utf8')) as { entries: any[] }
+const journalSql = SJ.entries.filter(e => e.id !== SAMPLE_FIND_ID).map(e => {
+  const p = Buffer.from(noMetadata(readFileSync(e.photo))).toString('base64')
+  if (p.length > 700000) throw new Error('photo too large: ' + e.photo + ' ' + p.length)
+  const ec = cellOf(e.point[0], e.point[1])
+  return `
+insert into public.finds (id, created_at, owner_id, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, license,
+  image_mime, image_b64, sensitive, sensitivity_basis, demo)
+values (${q(e.id)}, clock_timestamp(), 'demo-sample-owner', ${e.taxonId}, ${q(e.species)}, ${q(e.common)}, ${q(ec.id)}, ${ec.south}, ${ec.west}, ${ec.north}, ${ec.east},
+  ${q(e.clean)}, ${q(e.credit)}, ${q(e.license)}, 'image/jpeg', ${q(p)}, true, 'sample', true)
+on conflict (id) do update set caption = excluded.caption, credit = excluded.credit, license = excluded.license, image_b64 = excluded.image_b64, demo = true;
+insert into public.find_secrets (find_id, owner_id, lat, lon, original_caption, taken_at)
+values (${q(e.id)}, 'demo-sample-owner', ${e.point[0]}, ${e.point[1]}, ${q(e.original)}, ${q(e.takenAt)})
+on conflict (find_id) do update set lat = excluded.lat, lon = excluded.lon, original_caption = excluded.original_caption;`
+}).join('\n')
 const sql = `
 insert into public.finds (id, owner_id, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, license,
   image_mime, image_b64, sensitive, sensitivity_basis, demo)
@@ -69,6 +75,17 @@ on conflict (find_id) do update set lat = excluded.lat, lon = excluded.lon, orig
 delete from public.find_viewers v using auth."user" u where u.id = v.viewer_id and lower(u.email) = ${q(DEMO.friend.email)} and v.find_id <> ${q(SAMPLE_FIND_ID)};
 insert into public.find_viewers (find_id, viewer_id, owner_id)
   select ${q(SAMPLE_FIND_ID)}, u.id, 'demo-sample-owner' from auth."user" u where lower(u.email) = ${q(DEMO.friend.email)}
+on conflict do nothing;
+-- the sample field journal: owned by no account (the sample owner), at /j/${SAMPLE_JOURNAL}; the sample find is its first entry
+insert into public.journals (owner_id, handle, title, demo) values ('demo-sample-owner', ${q(SAMPLE_JOURNAL)}, ${q(SAMPLE_JOURNAL_TITLE)}, true)
+on conflict (owner_id) do update set handle = excluded.handle, title = excluded.title, demo = true;
+update public.finds set journal_id = (select id from public.journals where owner_id = 'demo-sample-owner') where id = ${q(SAMPLE_FIND_ID)};
+${journalSql}
+-- the demo journal member is a member of the sample journal only
+delete from public.journal_members m using auth."user" u where u.id = m.viewer_id and lower(u.email) = ${q(DEMO.member.email)}
+  and m.journal_id <> (select id from public.journals where owner_id = 'demo-sample-owner');
+insert into public.journal_members (journal_id, viewer_id, owner_id)
+  select j.id, u.id, 'demo-sample-owner' from auth."user" u, public.journals j where lower(u.email) = ${q(DEMO.member.email)} and j.owner_id = 'demo-sample-owner'
 on conflict do nothing;
 `
 const dir = mkdtempSync(join(tmpdir(), 'ntk-demo-'))

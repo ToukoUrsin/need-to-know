@@ -248,9 +248,11 @@ export function Posted() {
           {who && (
             <div class="status" aria-live="polite" style={{ marginTop: '1.2rem' }}>
               <span class="row"><span class={'dot ' + (phase === 'user' ? 'run' : 'ok')} />{demo ? 'Demo account (made up for this page)' : <>Account <b>{who.login}</b></>}</span>
-              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}{phase !== 'notes' && (!demo && read > 0 && read < hidden
-                ? <>. <span class="num">{todo}</span> of the newest <span class="num">{read.toLocaleString('en-US')}</span> have notes</>
-                : <>. <span class="num">{todo}</span> of them have notes</>)}</span>}
+              {phase !== 'user' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class={'dot ' + (phase === 'notes' ? 'run' : 'ok')} />Observations with a hidden location{phase === 'notes' && !hidden ? <span class="quiet">: counting…</span> : <span class="num">&nbsp;{hidden.toLocaleString('en-US')}</span>}</span>}
+              {/* its own row: inside the row above, the sentence's full stop was a flex item of its own and wrapped onto a line alone */}
+              {phase !== 'user' && phase !== 'notes' && !(phase === 'error' && !hidden && !rows.length) && <span class="row"><span class="dot ok" /><span>{!demo && read > 0 && read < hidden
+                ? <><span class="num">{todo}</span> of the newest <span class="num">{read.toLocaleString('en-US')}</span> have notes</>
+                : <><span class="num">{todo}</span> of them have notes</>}</span></span>}
               {cells[1] > 0 && <span class="row"><span class={'dot ' + (cells[0] < cells[1] ? (phase === 'done' ? 'warn' : 'run') : failedSquares ? 'warn' : 'ok')} />Place names looked up for each public square<span class="num">&nbsp;{cells[0]}/{cells[1]}</span>{failedSquares ? <>; a source failed for<span class="num">&nbsp;{failedSquares}</span></> : null}{phase === 'done' && cells[0] < cells[1] ? <span class="quiet">; {cells[1] - cells[0]} not reached in the {ACCOUNT_CAP_MS / 1000} s</span> : null}</span>}
             </div>
           )}

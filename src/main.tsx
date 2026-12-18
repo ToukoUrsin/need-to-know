@@ -23,6 +23,9 @@ const Share = lazy(() => import('./pages/Share').then(m => m.Share))
 const Posted = lazy(() => import('./pages/Posted').then(m => m.Posted))
 const FindPage = lazy<{ id: string }>(() => import('./pages/Find').then(m => m.FindPage))
 const InvitePage = lazy<{ token: string }>(() => import('./pages/Find').then(m => m.InvitePage))
+const JournalPage = lazy<{ id: string }>(() => import('./pages/Journal').then(m => m.JournalPage))
+const JournalInvitePage = lazy<{ token: string }>(() => import('./pages/Journal').then(m => m.JournalInvitePage))
+import { NotFound } from './ui/NotFound'
 const EvidencePage = lazy(() => import('./pages/EvidencePage').then(m => m.EvidencePage))
 const SignIn = lazy<{ onDone?: () => void; h1?: boolean }>(() => import('./ui/SignIn').then(m => m.SignIn as any))
 import * as I from './ui/icons'
@@ -45,6 +48,7 @@ function Top({ path }: { path: string }) {
       {open && (
         <nav class="menu-panel" id="site-menu" aria-label="Menu">
           <a href="/share" aria-current={cur('/share')}>Share a find</a>
+          {user ? <a href="/j/me" aria-current={cur('/j/')}>Your journal</a> : <a href="/j/sample" aria-current={cur('/j/')}>Sample journal</a>}
           <a href="/posted" aria-current={cur('/posted')}>Already posted?</a>
           <a href="/evidence" aria-current={cur('/evidence')}>Evidence</a>
           {user ? <><span class="who">{whoLabel(user)}</span><a href="/" onClick={e => { e.preventDefault(); setOpen(false); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={cur('/signin')}>Sign in</a>}
@@ -52,6 +56,7 @@ function Top({ path }: { path: string }) {
       )}
       <nav class="nav" aria-label="Main">
         <a href="/share" aria-current={path.startsWith('/share') ? 'page' : undefined}>Share a find</a>
+        {user ? <a href="/j/me" class="opt" aria-current={path.startsWith('/j/') ? 'page' : undefined}>Your journal</a> : <a href="/j/sample" class="opt" aria-current={path.startsWith('/j/') ? 'page' : undefined}>Sample journal</a>}
         <a href="/posted" class="opt" aria-current={path.startsWith('/posted') ? 'page' : undefined}>Already posted?</a>
         <a href="/evidence" class="opt" aria-current={path.startsWith('/evidence') ? 'page' : undefined}>Evidence</a>
         {user ? <><span class="who">{whoLabel(user)}</span><a href="/" onClick={e => { e.preventDefault(); signOut() }}>Sign out</a></> : <a href="/signin" aria-current={path.startsWith('/signin') ? 'page' : undefined}>Sign in</a>}
@@ -73,12 +78,14 @@ function App() {
   let page
   if (pn.startsWith('/p/')) page = <FindPage id={pn.slice(3)} />
   else if (pn.startsWith('/i/')) page = <InvitePage token={pn.slice(3)} />
+  else if (pn.startsWith('/ji/')) page = <JournalInvitePage token={pn.slice(4)} />
+  else if (pn.startsWith('/j/') && pn.length > 3) page = <JournalPage id={decodeURIComponent(pn.slice(3)).replace(/\/$/, '')} />
   else if (pn === '/evidence') page = <EvidencePage />
   else if (pn === '/posted') page = <Posted />
   else if (pn === '/share') page = <Share />
   else if (pn === '/signin') page = <section class="wrap sect" style={{ maxWidth: '30rem' }}><SignIn h1 onDone={() => go('/')} /></section>
   else if (pn === '/' || pn === '/index.html') page = <Home />
-  else page = <section class="wrap sect" style={{ maxWidth: '40rem' }}><h1 class="h2">Nothing here</h1><p>This address is not a page of Need to Know. <a href="/share">Share a find</a> or read <a href="/evidence">the evidence</a>.</p></section>
+  else page = <NotFound />
   return (
     <>
       <Top path={pn} />
