@@ -231,14 +231,17 @@ function NoIndex() {
 /** Who can open the journal page: private (the default), unlisted or public. The database enforces it (open_journal,
  *  journal_find_ids and the row policy on journals in migrations/20261219100000_journal_visibility.sql). */
 function Visibility(p: { j: Journal; onChanged: (j: Journal) => void }) {
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  // the choice shows at once while it is saved; if the database refuses it, the old setting comes back with the reason
+  const [want, setWant] = useState<Visibility | null>(null); const [err, setErr] = useState('')
+  const busy = want !== null
+  const shown = want ?? p.j.visibility
   async function pick(v: Visibility) {
     if (busy || v === p.j.visibility) return
-    setBusy(true); setErr('')
-    const r: any = await backend.from('journals').update({ visibility: v }).eq('id', p.j.id).select(JOURNAL_COLS).maybeSingle()
-    setBusy(false)
-    if (r.error || !r.data) setErr('Not changed. ' + (r.error ? serverMsg(r.error, r.status) : 'Reload the page and try again.'))
+    setWant(v); setErr('')
+    const r: any = await backend.from('journals').update({ visibility: v }).eq('id', p.j.id).select(JOURNAL_COLS).maybeSingle().then((x: any) => x, (e: unknown) => ({ error: e }))
+    if (r.error || !r.data) setErr('Not changed. ' + (r.error ? (isNetworkFailure(r) ? NETWORK_MSG : serverMsg(r.error, r.status)) : 'Reload the page and try again.'))
     else p.onChanged(r.data)
+    setWant(null)
   }
   return (
     <section class="wrap keeper vis" aria-label="Who can open this journal">
@@ -246,8 +249,8 @@ function Visibility(p: { j: Journal; onChanged: (j: Journal) => void }) {
       <p class="hint"><I.Lock />{PRIVATE_WHY}</p>
       <div class="vis-opts" role="radiogroup" aria-label="Journal visibility">
         {(['private', 'unlisted', 'public'] as Visibility[]).map(v => (
-          <label key={v} class={'vis-opt' + (p.j.visibility === v ? ' on' : '')}>
-            <input type="radio" name="vis" value={v} checked={p.j.visibility === v} disabled={busy} onChange={() => pick(v)} />
+          <label key={v} class={'vis-opt' + (shown === v ? ' on' : '')}>
+            <input type="radio" name="vis" value={v} checked={shown === v} disabled={busy && shown !== v} onChange={() => pick(v)} />
             <span class="vis-name">{VISIBILITY[v].label}{v === 'private' ? ' (default)' : ''}</span>
             <span class="vis-says">{VISIBILITY[v].says}</span>
           </label>
