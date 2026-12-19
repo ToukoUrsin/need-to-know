@@ -4,7 +4,7 @@
   "label": "production",
   "backend": "need-to-know.backend.amplify.app",
   "rlsOff": false,
-  "at": "2026-12-18T22:01:09.609Z",
+  "at": "2026-12-19T11:13:08.580Z",
   "checks": 70,
   "passed": 70,
   "refusals": 58,
@@ -822,19 +822,19 @@
    }
   ],
   "journal": {
-   "checks": 53,
-   "passed": 53,
-   "refusals": 42,
-   "refusedAsExpected": 42,
+   "checks": 78,
+   "passed": 78,
+   "refusals": 58,
+   "refusedAsExpected": 58,
    "leaked": 0,
-   "allowedChecks": 11,
-   "allowedWorked": 11,
+   "allowedChecks": 20,
+   "allowedWorked": 20,
    "demoChecks": "ran",
    "rows": [
     {
      "n": 71,
      "who": "journal owner",
-     "what": "its finds are in its journal (finds.journal_id)",
+     "what": "its finds are in its journal (journal_find_ids)",
      "expect": "allowed",
      "status": 200,
      "code": null,
@@ -844,8 +844,30 @@
     },
     {
      "n": 72,
-     "who": "signed out",
-     "what": "read the journal page (title, finds' public half)",
+     "who": "journal owner",
+     "what": "open its private journal by its id",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 73,
+     "who": "journal member",
+     "what": "open the private journal",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 74,
+     "who": "journal member",
+     "what": "list the private journal's finds",
      "expect": "allowed",
      "status": 200,
      "code": null,
@@ -854,7 +876,263 @@
      "pass": true
     },
     {
-     "n": 73,
+     "n": 75,
+     "who": "signed out",
+     "what": "open a private journal by its id",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 76,
+     "who": "signed out",
+     "what": "list a private journal's finds",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 77,
+     "who": "signed out",
+     "what": "read a private journal from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 78,
+     "who": "signed out",
+     "what": "tie finds together by finds.journal_id",
+     "expect": "refused",
+     "status": 401,
+     "code": "42501",
+     "rows": null,
+     "got": false,
+     "pass": true,
+     "note": "permission denied for table finds"
+    },
+    {
+     "n": 79,
+     "who": "signed out",
+     "what": "filter finds by journal_id",
+     "expect": "refused",
+     "status": 401,
+     "code": "42501",
+     "rows": null,
+     "got": false,
+     "pass": true,
+     "note": "permission denied for table finds"
+    },
+    {
+     "n": 80,
+     "who": "signed out",
+     "what": "see a private journal from its find (find_journal)",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 81,
+     "who": "signed-in stranger",
+     "what": "open a private journal by its id",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 82,
+     "who": "signed-in stranger",
+     "what": "list a private journal's finds",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 83,
+     "who": "signed-in stranger",
+     "what": "read a private journal from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 84,
+     "who": "signed-in stranger",
+     "what": "tie finds together by finds.journal_id",
+     "expect": "refused",
+     "status": 403,
+     "code": "42501",
+     "rows": null,
+     "got": false,
+     "pass": true,
+     "note": "permission denied for table finds"
+    },
+    {
+     "n": 85,
+     "who": "signed-in stranger",
+     "what": "make another's journal public",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 86,
+     "who": "journal member",
+     "what": "make the journal public",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 87,
+     "who": "journal owner",
+     "what": "give its journal an address and make it unlisted",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 88,
+     "who": "signed out",
+     "what": "open an unlisted journal by its link (its id)",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 89,
+     "who": "signed out",
+     "what": "list an unlisted journal's finds by its link",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 2,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 90,
+     "who": "signed out",
+     "what": "open an unlisted journal by its address",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 91,
+     "who": "signed out",
+     "what": "list unlisted journals from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 92,
+     "who": "signed out",
+     "what": "see an unlisted journal from its find (find_journal)",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 93,
+     "who": "signed-in stranger",
+     "what": "list unlisted journals from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 94,
+     "who": "journal owner",
+     "what": "make its journal public",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 95,
+     "who": "signed out",
+     "what": "open a public journal by its address",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 96,
+     "who": "signed out",
+     "what": "read the public journal page (finds' public half)",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 2,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 97,
+     "who": "signed out",
+     "what": "see a public journal from its find (find_journal)",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 98,
      "who": "journal owner",
      "what": "owns_journal says yes",
      "expect": "allowed",
@@ -865,7 +1143,7 @@
      "pass": true
     },
     {
-     "n": 74,
+     "n": 99,
      "who": "journal owner",
      "what": "list the journal invite links",
      "expect": "allowed",
@@ -876,7 +1154,7 @@
      "pass": true
     },
     {
-     "n": 75,
+     "n": 100,
      "who": "journal owner",
      "what": "list the journal members",
      "expect": "allowed",
@@ -887,7 +1165,7 @@
      "pass": true
     },
     {
-     "n": 76,
+     "n": 101,
      "who": "journal owner",
      "what": "rename its journal",
      "expect": "allowed",
@@ -898,7 +1176,7 @@
      "pass": true
     },
     {
-     "n": 77,
+     "n": 102,
      "who": "journal member",
      "what": "read the exact points of every find in the journal (never invited to a find)",
      "expect": "allowed",
@@ -909,7 +1187,7 @@
      "pass": true
     },
     {
-     "n": 78,
+     "n": 103,
      "who": "journal member",
      "what": "read the original captions",
      "expect": "allowed",
@@ -920,7 +1198,7 @@
      "pass": true
     },
     {
-     "n": 79,
+     "n": 104,
      "who": "journal member",
      "what": "read the point of a find added after it joined",
      "expect": "allowed",
@@ -931,7 +1209,7 @@
      "pass": true
     },
     {
-     "n": 80,
+     "n": 105,
      "who": "signed out",
      "what": "read the journal's points",
      "expect": "refused",
@@ -943,7 +1221,7 @@
      "note": "permission denied for table find_secrets"
     },
     {
-     "n": 81,
+     "n": 106,
      "who": "signed out",
      "what": "list the journal members",
      "expect": "refused",
@@ -955,7 +1233,7 @@
      "note": "permission denied for table journal_members"
     },
     {
-     "n": 82,
+     "n": 107,
      "who": "signed out",
      "what": "list the journal invite links",
      "expect": "refused",
@@ -967,7 +1245,7 @@
      "note": "permission denied for table journal_invites"
     },
     {
-     "n": 83,
+     "n": 108,
      "who": "signed out",
      "what": "read who keeps the journal",
      "expect": "refused",
@@ -979,7 +1257,7 @@
      "note": "permission denied for table journals"
     },
     {
-     "n": 84,
+     "n": 109,
      "who": "signed out",
      "what": "accept a journal invite",
      "expect": "refused",
@@ -991,7 +1269,7 @@
      "note": "permission denied for function accept_journal_invite"
     },
     {
-     "n": 85,
+     "n": 110,
      "who": "signed out",
      "what": "open my_journal",
      "expect": "refused",
@@ -1003,7 +1281,7 @@
      "note": "permission denied for function my_journal"
     },
     {
-     "n": 86,
+     "n": 111,
      "who": "signed-in stranger",
      "what": "read the journal's points",
      "expect": "refused",
@@ -1014,7 +1292,7 @@
      "pass": true
     },
     {
-     "n": 87,
+     "n": 112,
      "who": "signed-in stranger",
      "what": "list the journal members",
      "expect": "refused",
@@ -1025,7 +1303,7 @@
      "pass": true
     },
     {
-     "n": 88,
+     "n": 113,
      "who": "signed-in stranger",
      "what": "list the journal invite links",
      "expect": "refused",
@@ -1036,7 +1314,7 @@
      "pass": true
     },
     {
-     "n": 89,
+     "n": 114,
      "who": "signed-in stranger",
      "what": "read who keeps the journal",
      "expect": "refused",
@@ -1048,7 +1326,7 @@
      "note": "permission denied for table journals"
     },
     {
-     "n": 90,
+     "n": 115,
      "who": "signed-in stranger",
      "what": "owns_journal says yes",
      "expect": "refused",
@@ -1059,7 +1337,7 @@
      "pass": true
     },
     {
-     "n": 91,
+     "n": 116,
      "who": "signed-in stranger",
      "what": "make an invite link to another's journal",
      "expect": "refused",
@@ -1071,7 +1349,7 @@
      "note": "the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it"
     },
     {
-     "n": 92,
+     "n": 117,
      "who": "signed-in stranger",
      "what": "add itself as a member",
      "expect": "refused",
@@ -1083,7 +1361,7 @@
      "note": "permission denied for table journal_members"
     },
     {
-     "n": 93,
+     "n": 118,
      "who": "signed-in stranger",
      "what": "rename another's journal",
      "expect": "refused",
@@ -1094,7 +1372,7 @@
      "pass": true
     },
     {
-     "n": 94,
+     "n": 119,
      "who": "signed-in stranger",
      "what": "move its find into the journal",
      "expect": "refused",
@@ -1106,7 +1384,7 @@
      "note": "permission denied for table finds"
     },
     {
-     "n": 95,
+     "n": 120,
      "who": "signed-in stranger",
      "what": "remove a member",
      "expect": "refused",
@@ -1117,7 +1395,7 @@
      "pass": true
     },
     {
-     "n": 96,
+     "n": 121,
      "who": "signed-in stranger",
      "what": "accept a made-up journal invite",
      "expect": "refused",
@@ -1129,7 +1407,7 @@
      "note": "this invite has expired or was already used"
     },
     {
-     "n": 97,
+     "n": 122,
      "who": "signed-in stranger",
      "what": "reuse the member's used journal invite",
      "expect": "refused",
@@ -1141,7 +1419,7 @@
      "note": "this invite has expired or was already used"
     },
     {
-     "n": 98,
+     "n": 123,
      "who": "signed-in stranger",
      "what": "use a find invite as a journal invite",
      "expect": "refused",
@@ -1153,7 +1431,7 @@
      "note": "this invite has expired or was already used"
     },
     {
-     "n": 99,
+     "n": 124,
      "who": "journal member",
      "what": "read a point outside the journal",
      "expect": "refused",
@@ -1164,7 +1442,7 @@
      "pass": true
     },
     {
-     "n": 100,
+     "n": 125,
      "who": "journal member",
      "what": "make a new journal invite (pass it on)",
      "expect": "refused",
@@ -1176,7 +1454,7 @@
      "note": "the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it"
     },
     {
-     "n": 101,
+     "n": 126,
      "who": "journal member",
      "what": "list the journal invite links",
      "expect": "refused",
@@ -1187,7 +1465,7 @@
      "pass": true
     },
     {
-     "n": 102,
+     "n": 127,
      "who": "journal member",
      "what": "see who else is a member",
      "expect": "refused",
@@ -1198,7 +1476,7 @@
      "pass": true
     },
     {
-     "n": 103,
+     "n": 128,
      "who": "journal member",
      "what": "remove the other member",
      "expect": "refused",
@@ -1209,7 +1487,7 @@
      "pass": true
     },
     {
-     "n": 104,
+     "n": 129,
      "who": "journal member",
      "what": "rename the journal",
      "expect": "refused",
@@ -1220,7 +1498,7 @@
      "pass": true
     },
     {
-     "n": 105,
+     "n": 130,
      "who": "journal member",
      "what": "rewrite the public caption of a journal find",
      "expect": "refused",
@@ -1231,7 +1509,7 @@
      "pass": true
     },
     {
-     "n": 106,
+     "n": 131,
      "who": "journal member",
      "what": "delete a point of the journal",
      "expect": "refused",
@@ -1242,7 +1520,7 @@
      "pass": true
     },
     {
-     "n": 107,
+     "n": 132,
      "who": "journal member",
      "what": "make an invite link to one find of the journal",
      "expect": "refused",
@@ -1254,7 +1532,7 @@
      "note": "the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it"
     },
     {
-     "n": 108,
+     "n": 133,
      "who": "owner",
      "what": "a journal title with coordinates",
      "expect": "refused",
@@ -1266,7 +1544,7 @@
      "note": "new row for relation \"journals\" violates check constraint \"journals_title_check\""
     },
     {
-     "n": 109,
+     "n": 134,
      "who": "two signed-in people",
      "what": "accept one journal invite at the same moment (round 1)",
      "expect": "refused",
@@ -1278,19 +1556,19 @@
      "note": "1 of 2 got in"
     },
     {
-     "n": 110,
+     "n": 135,
      "who": "two signed-in people",
      "what": "accept one journal invite at the same moment (round 2)",
      "expect": "refused",
      "status": null,
-     "code": "ok / P0001",
+     "code": "P0001 / ok",
      "rows": 1,
      "got": false,
      "pass": true,
      "note": "1 of 2 got in"
     },
     {
-     "n": 111,
+     "n": 136,
      "who": "two signed-in people",
      "what": "accept one journal invite at the same moment (round 3)",
      "expect": "refused",
@@ -1302,7 +1580,7 @@
      "note": "1 of 2 got in"
     },
     {
-     "n": 112,
+     "n": 137,
      "who": "removed member",
      "what": "read the journal's points after the keeper removed it",
      "expect": "refused",
@@ -1313,7 +1591,7 @@
      "pass": true
     },
     {
-     "n": 113,
+     "n": 138,
      "who": "journal member",
      "what": "read the point of a find the keeper deleted",
      "expect": "refused",
@@ -1324,7 +1602,7 @@
      "pass": true
     },
     {
-     "n": 114,
+     "n": 139,
      "who": "journal member",
      "what": "read the remaining points (control)",
      "expect": "allowed",
@@ -1335,7 +1613,7 @@
      "pass": true
     },
     {
-     "n": 115,
+     "n": 140,
      "who": "signed out",
      "what": "read the sample journal's points",
      "expect": "refused",
@@ -1347,7 +1625,7 @@
      "note": "permission denied for table find_secrets"
     },
     {
-     "n": 116,
+     "n": 141,
      "who": "shared stranger account",
      "what": "read the sample journal's points",
      "expect": "refused",
@@ -1358,7 +1636,7 @@
      "pass": true
     },
     {
-     "n": 117,
+     "n": 142,
      "who": "demo journal member",
      "what": "read every point of the sample journal",
      "expect": "allowed",
@@ -1369,7 +1647,7 @@
      "pass": true
     },
     {
-     "n": 118,
+     "n": 143,
      "who": "demo journal member",
      "what": "read any other point",
      "expect": "refused",
@@ -1380,7 +1658,7 @@
      "pass": true
     },
     {
-     "n": 119,
+     "n": 144,
      "who": "demo invited friend",
      "what": "read the sample journal's other points",
      "expect": "refused",
@@ -1391,7 +1669,7 @@
      "pass": true
     },
     {
-     "n": 120,
+     "n": 145,
      "who": "demo journal member",
      "what": "accept a journal invite",
      "expect": "refused",
@@ -1403,7 +1681,7 @@
      "note": "a shared demo account cannot accept invites"
     },
     {
-     "n": 121,
+     "n": 146,
      "who": "demo journal member",
      "what": "save a find",
      "expect": "refused",
@@ -1415,7 +1693,7 @@
      "note": "demo_account_read_only"
     },
     {
-     "n": 122,
+     "n": 147,
      "who": "demo journal member",
      "what": "make a journal invite to the sample journal",
      "expect": "refused",
@@ -1427,7 +1705,7 @@
      "note": "demo_account_read_only"
     },
     {
-     "n": 123,
+     "n": 148,
      "who": "demo journal member",
      "what": "open a journal of its own (my_journal)",
      "expect": "refused",
@@ -1440,14 +1718,14 @@
     }
    ]
   },
-  "commit": "3a4ae36",
-  "deployment": "ngtl20w29l"
+  "commit": "fe2da3c",
+  "deployment": "88y3yq83vd"
  },
  "preview": {
   "label": "preview",
   "backend": "source-upload-173b5f--need-to-know.backend.amplify.app",
   "rlsOff": false,
-  "at": "2026-12-18T21:46:02.003Z",
+  "at": "2026-12-19T10:57:27.814Z",
   "checks": 70,
   "passed": 70,
   "refusals": 58,
@@ -1966,7 +2244,7 @@
     "what": "accept one invite link at the same moment (round 2)",
     "expect": "refused",
     "status": null,
-    "code": "P0001 / ok",
+    "code": "ok / P0001",
     "rows": 1,
     "got": false,
     "pass": true,
@@ -1990,7 +2268,7 @@
     "what": "accept one invite link twice at the same moment",
     "expect": "refused",
     "status": null,
-    "code": "ok / P0001",
+    "code": "P0001 / ok",
     "rows": 1,
     "got": false,
     "pass": true,
@@ -2265,19 +2543,19 @@
    }
   ],
   "journal": {
-   "checks": 53,
-   "passed": 53,
-   "refusals": 42,
-   "refusedAsExpected": 42,
+   "checks": 78,
+   "passed": 78,
+   "refusals": 58,
+   "refusedAsExpected": 58,
    "leaked": 0,
-   "allowedChecks": 11,
-   "allowedWorked": 11,
+   "allowedChecks": 20,
+   "allowedWorked": 20,
    "demoChecks": "ran",
    "rows": [
     {
      "n": 71,
      "who": "journal owner",
-     "what": "its finds are in its journal (finds.journal_id)",
+     "what": "its finds are in its journal (journal_find_ids)",
      "expect": "allowed",
      "status": 200,
      "code": null,
@@ -2287,8 +2565,30 @@
     },
     {
      "n": 72,
-     "who": "signed out",
-     "what": "read the journal page (title, finds' public half)",
+     "who": "journal owner",
+     "what": "open its private journal by its id",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 73,
+     "who": "journal member",
+     "what": "open the private journal",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 74,
+     "who": "journal member",
+     "what": "list the private journal's finds",
      "expect": "allowed",
      "status": 200,
      "code": null,
@@ -2297,7 +2597,263 @@
      "pass": true
     },
     {
-     "n": 73,
+     "n": 75,
+     "who": "signed out",
+     "what": "open a private journal by its id",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 76,
+     "who": "signed out",
+     "what": "list a private journal's finds",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 77,
+     "who": "signed out",
+     "what": "read a private journal from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 78,
+     "who": "signed out",
+     "what": "tie finds together by finds.journal_id",
+     "expect": "refused",
+     "status": 401,
+     "code": "42501",
+     "rows": null,
+     "got": false,
+     "pass": true,
+     "note": "permission denied for table finds"
+    },
+    {
+     "n": 79,
+     "who": "signed out",
+     "what": "filter finds by journal_id",
+     "expect": "refused",
+     "status": 401,
+     "code": "42501",
+     "rows": null,
+     "got": false,
+     "pass": true,
+     "note": "permission denied for table finds"
+    },
+    {
+     "n": 80,
+     "who": "signed out",
+     "what": "see a private journal from its find (find_journal)",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 81,
+     "who": "signed-in stranger",
+     "what": "open a private journal by its id",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 82,
+     "who": "signed-in stranger",
+     "what": "list a private journal's finds",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 83,
+     "who": "signed-in stranger",
+     "what": "read a private journal from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 84,
+     "who": "signed-in stranger",
+     "what": "tie finds together by finds.journal_id",
+     "expect": "refused",
+     "status": 403,
+     "code": "42501",
+     "rows": null,
+     "got": false,
+     "pass": true,
+     "note": "permission denied for table finds"
+    },
+    {
+     "n": 85,
+     "who": "signed-in stranger",
+     "what": "make another's journal public",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 86,
+     "who": "journal member",
+     "what": "make the journal public",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 87,
+     "who": "journal owner",
+     "what": "give its journal an address and make it unlisted",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 88,
+     "who": "signed out",
+     "what": "open an unlisted journal by its link (its id)",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 89,
+     "who": "signed out",
+     "what": "list an unlisted journal's finds by its link",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 2,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 90,
+     "who": "signed out",
+     "what": "open an unlisted journal by its address",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 91,
+     "who": "signed out",
+     "what": "list unlisted journals from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 92,
+     "who": "signed out",
+     "what": "see an unlisted journal from its find (find_journal)",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 93,
+     "who": "signed-in stranger",
+     "what": "list unlisted journals from the table",
+     "expect": "refused",
+     "status": 200,
+     "code": null,
+     "rows": 0,
+     "got": false,
+     "pass": true
+    },
+    {
+     "n": 94,
+     "who": "journal owner",
+     "what": "make its journal public",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 95,
+     "who": "signed out",
+     "what": "open a public journal by its address",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 96,
+     "who": "signed out",
+     "what": "read the public journal page (finds' public half)",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 2,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 97,
+     "who": "signed out",
+     "what": "see a public journal from its find (find_journal)",
+     "expect": "allowed",
+     "status": 200,
+     "code": null,
+     "rows": 1,
+     "got": true,
+     "pass": true
+    },
+    {
+     "n": 98,
      "who": "journal owner",
      "what": "owns_journal says yes",
      "expect": "allowed",
@@ -2308,7 +2864,7 @@
      "pass": true
     },
     {
-     "n": 74,
+     "n": 99,
      "who": "journal owner",
      "what": "list the journal invite links",
      "expect": "allowed",
@@ -2319,7 +2875,7 @@
      "pass": true
     },
     {
-     "n": 75,
+     "n": 100,
      "who": "journal owner",
      "what": "list the journal members",
      "expect": "allowed",
@@ -2330,7 +2886,7 @@
      "pass": true
     },
     {
-     "n": 76,
+     "n": 101,
      "who": "journal owner",
      "what": "rename its journal",
      "expect": "allowed",
@@ -2341,7 +2897,7 @@
      "pass": true
     },
     {
-     "n": 77,
+     "n": 102,
      "who": "journal member",
      "what": "read the exact points of every find in the journal (never invited to a find)",
      "expect": "allowed",
@@ -2352,7 +2908,7 @@
      "pass": true
     },
     {
-     "n": 78,
+     "n": 103,
      "who": "journal member",
      "what": "read the original captions",
      "expect": "allowed",
@@ -2363,7 +2919,7 @@
      "pass": true
     },
     {
-     "n": 79,
+     "n": 104,
      "who": "journal member",
      "what": "read the point of a find added after it joined",
      "expect": "allowed",
@@ -2374,7 +2930,7 @@
      "pass": true
     },
     {
-     "n": 80,
+     "n": 105,
      "who": "signed out",
      "what": "read the journal's points",
      "expect": "refused",
@@ -2386,7 +2942,7 @@
      "note": "permission denied for table find_secrets"
     },
     {
-     "n": 81,
+     "n": 106,
      "who": "signed out",
      "what": "list the journal members",
      "expect": "refused",
@@ -2398,7 +2954,7 @@
      "note": "permission denied for table journal_members"
     },
     {
-     "n": 82,
+     "n": 107,
      "who": "signed out",
      "what": "list the journal invite links",
      "expect": "refused",
@@ -2410,7 +2966,7 @@
      "note": "permission denied for table journal_invites"
     },
     {
-     "n": 83,
+     "n": 108,
      "who": "signed out",
      "what": "read who keeps the journal",
      "expect": "refused",
@@ -2422,7 +2978,7 @@
      "note": "permission denied for table journals"
     },
     {
-     "n": 84,
+     "n": 109,
      "who": "signed out",
      "what": "accept a journal invite",
      "expect": "refused",
@@ -2434,7 +2990,7 @@
      "note": "permission denied for function accept_journal_invite"
     },
     {
-     "n": 85,
+     "n": 110,
      "who": "signed out",
      "what": "open my_journal",
      "expect": "refused",
@@ -2446,7 +3002,7 @@
      "note": "permission denied for function my_journal"
     },
     {
-     "n": 86,
+     "n": 111,
      "who": "signed-in stranger",
      "what": "read the journal's points",
      "expect": "refused",
@@ -2457,7 +3013,7 @@
      "pass": true
     },
     {
-     "n": 87,
+     "n": 112,
      "who": "signed-in stranger",
      "what": "list the journal members",
      "expect": "refused",
@@ -2468,7 +3024,7 @@
      "pass": true
     },
     {
-     "n": 88,
+     "n": 113,
      "who": "signed-in stranger",
      "what": "list the journal invite links",
      "expect": "refused",
@@ -2479,7 +3035,7 @@
      "pass": true
     },
     {
-     "n": 89,
+     "n": 114,
      "who": "signed-in stranger",
      "what": "read who keeps the journal",
      "expect": "refused",
@@ -2491,7 +3047,7 @@
      "note": "permission denied for table journals"
     },
     {
-     "n": 90,
+     "n": 115,
      "who": "signed-in stranger",
      "what": "owns_journal says yes",
      "expect": "refused",
@@ -2502,7 +3058,7 @@
      "pass": true
     },
     {
-     "n": 91,
+     "n": 116,
      "who": "signed-in stranger",
      "what": "make an invite link to another's journal",
      "expect": "refused",
@@ -2514,7 +3070,7 @@
      "note": "the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it"
     },
     {
-     "n": 92,
+     "n": 117,
      "who": "signed-in stranger",
      "what": "add itself as a member",
      "expect": "refused",
@@ -2526,7 +3082,7 @@
      "note": "permission denied for table journal_members"
     },
     {
-     "n": 93,
+     "n": 118,
      "who": "signed-in stranger",
      "what": "rename another's journal",
      "expect": "refused",
@@ -2537,7 +3093,7 @@
      "pass": true
     },
     {
-     "n": 94,
+     "n": 119,
      "who": "signed-in stranger",
      "what": "move its find into the journal",
      "expect": "refused",
@@ -2549,7 +3105,7 @@
      "note": "permission denied for table finds"
     },
     {
-     "n": 95,
+     "n": 120,
      "who": "signed-in stranger",
      "what": "remove a member",
      "expect": "refused",
@@ -2560,7 +3116,7 @@
      "pass": true
     },
     {
-     "n": 96,
+     "n": 121,
      "who": "signed-in stranger",
      "what": "accept a made-up journal invite",
      "expect": "refused",
@@ -2572,7 +3128,7 @@
      "note": "this invite has expired or was already used"
     },
     {
-     "n": 97,
+     "n": 122,
      "who": "signed-in stranger",
      "what": "reuse the member's used journal invite",
      "expect": "refused",
@@ -2584,7 +3140,7 @@
      "note": "this invite has expired or was already used"
     },
     {
-     "n": 98,
+     "n": 123,
      "who": "signed-in stranger",
      "what": "use a find invite as a journal invite",
      "expect": "refused",
@@ -2596,7 +3152,7 @@
      "note": "this invite has expired or was already used"
     },
     {
-     "n": 99,
+     "n": 124,
      "who": "journal member",
      "what": "read a point outside the journal",
      "expect": "refused",
@@ -2607,7 +3163,7 @@
      "pass": true
     },
     {
-     "n": 100,
+     "n": 125,
      "who": "journal member",
      "what": "make a new journal invite (pass it on)",
      "expect": "refused",
@@ -2619,7 +3175,7 @@
      "note": "the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it"
     },
     {
-     "n": 101,
+     "n": 126,
      "who": "journal member",
      "what": "list the journal invite links",
      "expect": "refused",
@@ -2630,7 +3186,7 @@
      "pass": true
     },
     {
-     "n": 102,
+     "n": 127,
      "who": "journal member",
      "what": "see who else is a member",
      "expect": "refused",
@@ -2641,7 +3197,7 @@
      "pass": true
     },
     {
-     "n": 103,
+     "n": 128,
      "who": "journal member",
      "what": "remove the other member",
      "expect": "refused",
@@ -2652,7 +3208,7 @@
      "pass": true
     },
     {
-     "n": 104,
+     "n": 129,
      "who": "journal member",
      "what": "rename the journal",
      "expect": "refused",
@@ -2663,7 +3219,7 @@
      "pass": true
     },
     {
-     "n": 105,
+     "n": 130,
      "who": "journal member",
      "what": "rewrite the public caption of a journal find",
      "expect": "refused",
@@ -2674,7 +3230,7 @@
      "pass": true
     },
     {
-     "n": 106,
+     "n": 131,
      "who": "journal member",
      "what": "delete a point of the journal",
      "expect": "refused",
@@ -2685,7 +3241,7 @@
      "pass": true
     },
     {
-     "n": 107,
+     "n": 132,
      "who": "journal member",
      "what": "make an invite link to one find of the journal",
      "expect": "refused",
@@ -2697,7 +3253,7 @@
      "note": "the write was refused: it conflicts with an existing row or a constraint, or a row-level security policy does not allow it"
     },
     {
-     "n": 108,
+     "n": 133,
      "who": "owner",
      "what": "a journal title with coordinates",
      "expect": "refused",
@@ -2709,21 +3265,9 @@
      "note": "new row for relation \"journals\" violates check constraint \"journals_title_check\""
     },
     {
-     "n": 109,
+     "n": 134,
      "who": "two signed-in people",
      "what": "accept one journal invite at the same moment (round 1)",
-     "expect": "refused",
-     "status": null,
-     "code": "P0001 / ok",
-     "rows": 1,
-     "got": false,
-     "pass": true,
-     "note": "1 of 2 got in"
-    },
-    {
-     "n": 110,
-     "who": "two signed-in people",
-     "what": "accept one journal invite at the same moment (round 2)",
      "expect": "refused",
      "status": null,
      "code": "ok / P0001",
@@ -2733,9 +3277,9 @@
      "note": "1 of 2 got in"
     },
     {
-     "n": 111,
+     "n": 135,
      "who": "two signed-in people",
-     "what": "accept one journal invite at the same moment (round 3)",
+     "what": "accept one journal invite at the same moment (round 2)",
      "expect": "refused",
      "status": null,
      "code": "P0001 / ok",
@@ -2745,7 +3289,19 @@
      "note": "1 of 2 got in"
     },
     {
-     "n": 112,
+     "n": 136,
+     "who": "two signed-in people",
+     "what": "accept one journal invite at the same moment (round 3)",
+     "expect": "refused",
+     "status": null,
+     "code": "ok / P0001",
+     "rows": 1,
+     "got": false,
+     "pass": true,
+     "note": "1 of 2 got in"
+    },
+    {
+     "n": 137,
      "who": "removed member",
      "what": "read the journal's points after the keeper removed it",
      "expect": "refused",
@@ -2756,7 +3312,7 @@
      "pass": true
     },
     {
-     "n": 113,
+     "n": 138,
      "who": "journal member",
      "what": "read the point of a find the keeper deleted",
      "expect": "refused",
@@ -2767,7 +3323,7 @@
      "pass": true
     },
     {
-     "n": 114,
+     "n": 139,
      "who": "journal member",
      "what": "read the remaining points (control)",
      "expect": "allowed",
@@ -2778,7 +3334,7 @@
      "pass": true
     },
     {
-     "n": 115,
+     "n": 140,
      "who": "signed out",
      "what": "read the sample journal's points",
      "expect": "refused",
@@ -2790,7 +3346,7 @@
      "note": "permission denied for table find_secrets"
     },
     {
-     "n": 116,
+     "n": 141,
      "who": "shared stranger account",
      "what": "read the sample journal's points",
      "expect": "refused",
@@ -2801,7 +3357,7 @@
      "pass": true
     },
     {
-     "n": 117,
+     "n": 142,
      "who": "demo journal member",
      "what": "read every point of the sample journal",
      "expect": "allowed",
@@ -2812,7 +3368,7 @@
      "pass": true
     },
     {
-     "n": 118,
+     "n": 143,
      "who": "demo journal member",
      "what": "read any other point",
      "expect": "refused",
@@ -2823,7 +3379,7 @@
      "pass": true
     },
     {
-     "n": 119,
+     "n": 144,
      "who": "demo invited friend",
      "what": "read the sample journal's other points",
      "expect": "refused",
@@ -2834,7 +3390,7 @@
      "pass": true
     },
     {
-     "n": 120,
+     "n": 145,
      "who": "demo journal member",
      "what": "accept a journal invite",
      "expect": "refused",
@@ -2846,7 +3402,7 @@
      "note": "a shared demo account cannot accept invites"
     },
     {
-     "n": 121,
+     "n": 146,
      "who": "demo journal member",
      "what": "save a find",
      "expect": "refused",
@@ -2858,7 +3414,7 @@
      "note": "demo_account_read_only"
     },
     {
-     "n": 122,
+     "n": 147,
      "who": "demo journal member",
      "what": "make a journal invite to the sample journal",
      "expect": "refused",
@@ -2870,7 +3426,7 @@
      "note": "demo_account_read_only"
     },
     {
-     "n": 123,
+     "n": 148,
      "who": "demo journal member",
      "what": "open a journal of its own (my_journal)",
      "expect": "refused",
@@ -2883,8 +3439,8 @@
     }
    ]
   },
-  "commit": "3a4ae36",
-  "deployment": "227dym227s"
+  "commit": "2cc30ef",
+  "deployment": "qwqrt011aa"
  },
  "rlsOff": {
   "label": "local-rls-off",
@@ -3559,7 +4115,7 @@
   "whyLocal": "A second cloud environment was not possible: aws amplifygen3 env create needs a new IAM role, and the account guardrail (HeliosDenyControlPlaneRoleMutation) refuses iam:CreateRole. Per the rules, no way around it was tried.",
   "deleted": "yes: aws amplifygen3 local destroy removed the container, its network and the database volume right after the run (2026-12-11T03:52Z)."
  },
- "note": "The production run (2026-12-18 22:01 UTC, deployment ngtl20w29l, app at 3a4ae36, right after it was deployed) is the one /evidence shows; the preview run before it (2026-12-18 21:46 UTC, deployment 227dym227s, same commit) is kept under \"preview\". The first 70 checks are the same as in every earlier run; the 53 journal checks were added with migration 20261218220000_journals. Each run leaves its throwaway live-check-*@example.com accounts (no finds; the finds it made are deleted at the end), an empty journal for each account that saved a find, and one name in the names cache of an open-ocean square (-200:-700) from the control call. The run with row level security off (rlsOff, 2026-12-11, Amplify local stack) did not include the journal checks.",
+ "note": "The production run (2026-12-19 11:13 UTC, deployment 88y3yq83vd, app at fe2da3c, right after it was deployed) is the one /evidence shows; the preview run before it (2026-12-19 10:57 UTC, deployment qwqrt011aa, app at 2cc30ef: the same database rules) is kept under \"preview\". The first 70 checks are the same as in every earlier run; the journal checks (78 since migration 20261219100000_journal_visibility, which added the visibility checks; 53 before) are reported apart. Each run leaves its throwaway live-check-*@example.com accounts (no finds; the finds it made are deleted at the end), an empty private journal for each account that saved a find, and one name in the names cache of an open-ocean square (-200:-700) from the control call. rlsOff (2026-12-11) is the first run with row level security off; rlsOffJournal (2026-12-19) is the same script on a local stack of the current schema, with and without row level security on eight tables, journal part shown.",
  "rlsOffJournal": {
   "label": "local-rls-off",
   "backend": "localhost:3001",
