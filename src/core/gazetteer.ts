@@ -16,14 +16,14 @@ export function overpassQuery(c: Cell, margin = 0.05): string {
 nwr["name"]["leisure"="nature_reserve"](${b});
 nwr["name"]["boundary"="protected_area"](${b});
 nwr["name"]["boundary"="national_park"](${b});
-nwr["name"]["leisure"="park"](${b});
+nwr["name"]["leisure"~"^(park|recreation_ground)$"](${b});
 nwr["name"]["natural"~"^(wetland|peak|bay|beach|cliff|spring|wood|heath|grassland|scrub|valley|ridge|saddle|cape|water|rock|cave_entrance|hill|fell|moor|bog|glacier)$"](${b});
 nwr["name"]["waterway"~"^(stream|river|brook|waterfall)$"](${b});
 way["name"]["highway"~"^(path|footway|track|bridleway)$"](${b});
 relation["name"]["route"="hiking"](${b});
 nwr["name"]["place"~"^(hamlet|village|town|city|locality|isolated_dwelling|neighbourhood|suburb|island|islet|farm)$"](${b});
 nwr["name"]["tourism"~"^(viewpoint|camp_site|picnic_site|attraction|information)$"](${b});
-nwr["name"]["landuse"~"^(forest|meadow|quarry)$"](${b});
+nwr["name"]["landuse"~"^(forest|meadow|quarry|recreation_ground)$"](${b});
 );out tags bb;`
 }
 
@@ -33,15 +33,19 @@ nwr["name"]["landuse"~"^(forest|meadow|quarry)$"](${b});
 export function overpassQueryParts(c: Cell, margin = 0.05): [string, string] {
   const full = overpassQuery(c, margin).split('\n')
   const head = full[0], tail = full[full.length - 1], body = full.slice(1, -1)
-  const detail = (l: string) => /"leisure"="park"|waterway"~"\^\(stream|"highway"|"landuse"/.test(l)
+  const detail = (l: string) => /"leisure"~"\^\(park|waterway"~"\^\(stream|"highway"|"landuse"/.test(l)
   const core = body.map(l => l.replace('"waterway"~"^(stream|river|brook|waterfall)$"', '"waterway"~"^(river|waterfall)$"'))
-    .filter(l => !/"leisure"="park"|"highway"|"landuse"/.test(l))
+    .filter(l => !/"leisure"~"\^\(park|"highway"|"landuse"/.test(l))
   const rest = body.filter(detail).map(l => l.replace('"waterway"~"^(stream|river|brook|waterfall)$"', '"waterway"~"^(stream|brook)$"'))
   return [[head.replace('[timeout:30]', '[timeout:10]'), ...core, tail].join('\n'), [head, ...rest, tail].join('\n')]
 }
 
-function osmKind(t: Record<string, string>): string {
-  return t.leisure ?? t.boundary ?? t.natural ?? t.waterway ?? t.highway ?? (t.route ? 'trail' : undefined) ?? t.place ?? t.tourism ?? t.landuse ?? 'osm'
+/** The kind of a mapped place, from the tag that says what it is: a leisure or protected-area tag before the land it is on, a
+ *  park or a recreation ground before a settlement node that shares the element ("Atsion Recreation Area" is
+ *  landuse=recreation_ground, not the hamlet of Atsion), an administrative boundary never. */
+export function osmKind(t: Record<string, string>): string {
+  const boundary = t.boundary === 'protected_area' || t.boundary === 'national_park' ? t.boundary : undefined
+  return t.leisure ?? boundary ?? t.natural ?? t.waterway ?? t.highway ?? (t.route ? 'trail' : undefined) ?? (t.landuse === 'recreation_ground' ? t.landuse : undefined) ?? t.place ?? t.tourism ?? t.landuse ?? t.boundary ?? 'osm'
 }
 
 export function parseOverpass(j: any): Place[] {

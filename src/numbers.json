@@ -825,7 +825,39 @@
         "deployment": "227dym227s"
       },
       "source": "eval/live-checks.json (production.journal)",
-      "migration": "20261218220000_journals"
+      "migration": "20261218220000_journals",
+      "rlsOff": {
+        "checks": 69,
+        "refusals": 50,
+        "refusedAsExpected": 30,
+        "leaked": 20,
+        "allowed": 19,
+        "allowedWorked": 18,
+        "withRls": {
+          "checks": 69,
+          "passed": 69,
+          "leaked": 0
+        },
+        "tables": 8,
+        "coreLeaked": 15,
+        "coreRefusals": 47,
+        "at": "2026-12-19T10:46:22.794Z",
+        "where": "Amplify local stack in a sandbox (a second cloud environment is refused by the account IAM guardrail); destroyed after the run",
+        "demoChecks": "not run (no sample journal on a local stack)",
+        "source": "eval/live-checks.json (rlsOffJournal)",
+        "script": "ops/rls-off/run.sh"
+      },
+      "visibility": {
+        "default": "private",
+        "options": [
+          "private",
+          "unlisted",
+          "public"
+        ],
+        "sample": "public",
+        "migration": "20261219100000_journal_visibility",
+        "enforcedBy": "row policy journals_read, open_journal(), journal_find_ids(), find_journal(); finds.journal_id not readable"
+      }
     }
   },
   "checkCap": {

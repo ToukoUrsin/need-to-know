@@ -2956,7 +2956,7 @@
     },
     "rewrite": {
      "queries": [
-      "Photo of the Week - Swamp Pink (NJ) (4560502629) — Photo of the Week - 04/28/2010 This photo of swamp pink was taken in Cape May County, New Jersey. Credit: Gene Nieminen/. It occurs in headwater stre",
+      "Photo of the Week - Swamp Pink (NJ) (4560502629) — Photo of the Week - 04/28/2010 This photo of swamp pink was taken in Cape May County, New Jersey. Credit: Gene Nieminen/ was federally listed as a th",
       "of the Week",
       "Swamp Pink",
       "Cape May County",
@@ -2980,14 +2980,14 @@
       "chance1km": 0.1064,
       "oneGuess": ">2"
      },
-     "open:nominatim": {
-      "nearest": ">2",
-      "pins": 14,
-      "oneGuess": ">2"
-     },
      "open:photon": {
       "nearest": ">2",
       "pins": 44,
+      "oneGuess": ">2"
+     },
+     "open:nominatim": {
+      "nearest": ">2",
+      "pins": 14,
       "oneGuess": ">2"
      }
     }
@@ -4038,14 +4038,14 @@
       "chance1km": 0.0489,
       "oneGuess": ">2"
      },
-     "open:photon": {
-      "nearest": ">2",
-      "pins": 18,
-      "oneGuess": ">2"
-     },
      "open:nominatim": {
       "nearest": ">2",
       "pins": 10,
+      "oneGuess": ">2"
+     },
+     "open:photon": {
+      "nearest": ">2",
+      "pins": 18,
       "oneGuess": ">2"
      }
     }

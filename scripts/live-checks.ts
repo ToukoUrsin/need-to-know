@@ -2,7 +2,8 @@
 // find, a friend the owner invited, a signed-in stranger, a signed-out client and the two shared demo accounts.
 // Each check states what should happen and records what the backend answered (HTTP status, error code, rows).
 // Usage: npx tsx scripts/live-checks.ts <backendUrl> <publishableKey> <label> [--rls-off]
-// With --rls-off the same checks run against a copy of the schema with row level security turned off on the find tables;
+// With --rls-off the same checks run against a copy of the schema with row level security turned off on the find tables and
+// the journal tables (ops/rls-off/run.sh);
 // there the "refused" checks are expected to leak, which shows the refusals come from the policies and not from the client.
 // The field-journal checks (one invite for a whole journal) are reported apart, under "journal".
 // Prints one JSON object on stdout.
@@ -215,8 +216,40 @@ try {
   const pts = (c: any, list = ids) => c.from('find_secrets').select('find_id,lat,lon').in('find_id', list)
 
   // allowed
-  await check('journal owner', 'its finds are in its journal (finds.journal_id)', 'allowed', () => jo.from('finds').select('id').eq('journal_id', jid).in('id', ids), r => !r.error && r.data?.length === 2)
-  await check('signed out', 'read the journal page (title, finds\' public half)', 'allowed', () => anon.from('finds').select('id,caption,cell_id').eq('journal_id', jid), r => !r.error && r.data?.length === 2)
+  // a journal is private until its keeper says otherwise (migration 20261219100000_journal_visibility)
+  const fids = (r: any) => Array.isArray(r.data) ? r.data.map((x: any) => x.find_id) : []
+  const handle = 'lc-' + ts
+  await check('journal owner', 'its finds are in its journal (journal_find_ids)', 'allowed', () => jo.rpc('journal_find_ids', { jid }), r => !r.error && ids.every(x => fids(r).includes(x)))
+  await check('journal owner', 'open its private journal by its id', 'allowed', () => jo.rpc('open_journal', { key: jid }), r => !r.error && r.data?.length === 1 && r.data[0].visibility === 'private')
+  await check('journal member', 'open the private journal', 'allowed', () => jm.rpc('open_journal', { key: jid }), r => !r.error && r.data?.length === 1)
+  await check('journal member', 'list the private journal\'s finds', 'allowed', () => jm.rpc('journal_find_ids', { jid }), r => !r.error && ids.every(x => fids(r).includes(x)))
+  await check('signed out', 'open a private journal by its id', 'refused', () => anon.rpc('open_journal', { key: jid }))
+  await check('signed out', 'list a private journal\'s finds', 'refused', () => anon.rpc('journal_find_ids', { jid }))
+  await check('signed out', 'read a private journal from the table', 'refused', () => anon.from('journals').select('id,title').eq('id', jid))
+  await check('signed out', 'tie finds together by finds.journal_id', 'refused', () => anon.from('finds').select('id,journal_id').in('id', ids))
+  await check('signed out', 'filter finds by journal_id', 'refused', () => anon.from('finds').select('id').eq('journal_id', jid))
+  await check('signed out', 'see a private journal from its find (find_journal)', 'refused', () => anon.rpc('find_journal', { fid: j1 }))
+  await check('signed-in stranger', 'open a private journal by its id', 'refused', () => js.rpc('open_journal', { key: jid }))
+  await check('signed-in stranger', 'list a private journal\'s finds', 'refused', () => js.rpc('journal_find_ids', { jid }))
+  await check('signed-in stranger', 'read a private journal from the table', 'refused', () => js.from('journals').select('id,title').eq('id', jid))
+  await check('signed-in stranger', 'tie finds together by finds.journal_id', 'refused', () => js.from('finds').select('id,journal_id').in('id', ids))
+  await check('signed-in stranger', 'make another\'s journal public', 'refused', () => js.from('journals').update({ visibility: 'public' } as any).eq('id', jid).select('id'))
+  await check('journal member', 'make the journal public', 'refused', () => jm.from('journals').update({ visibility: 'public' } as any).eq('id', jid).select('id'))
+  await check('journal owner', 'give its journal an address and make it unlisted', 'allowed', () => jo.from('journals').update({ handle, visibility: 'unlisted' } as any).eq('id', jid).select('id'))
+  await check('signed out', 'open an unlisted journal by its link (its id)', 'allowed', () => anon.rpc('open_journal', { key: jid }), r => !r.error && r.data?.length === 1)
+  await check('signed out', 'list an unlisted journal\'s finds by its link', 'allowed', () => anon.rpc('journal_find_ids', { jid }), r => !r.error && ids.every(x => fids(r).includes(x)))
+  await check('signed out', 'open an unlisted journal by its address', 'refused', () => anon.rpc('open_journal', { key: handle }))
+  await check('signed out', 'list unlisted journals from the table', 'refused', () => anon.from('journals').select('id').eq('visibility', 'unlisted'))
+  await check('signed out', 'see an unlisted journal from its find (find_journal)', 'refused', () => anon.rpc('find_journal', { fid: j1 }))
+  await check('signed-in stranger', 'list unlisted journals from the table', 'refused', () => js.from('journals').select('id').eq('visibility', 'unlisted'))
+  await check('journal owner', 'make its journal public', 'allowed', () => jo.from('journals').update({ visibility: 'public' } as any).eq('id', jid).select('id'))
+  await check('signed out', 'open a public journal by its address', 'allowed', () => anon.rpc('open_journal', { key: handle }), r => !r.error && r.data?.length === 1)
+  await check('signed out', 'read the public journal page (finds\' public half)', 'allowed', async () => {
+    const l = await anon.rpc('journal_find_ids', { jid })
+    return l.error ? l : anon.from('finds').select('id,caption,cell_id').in('id', fids(l))
+  }, r => !r.error && r.data?.length === 2)
+  await check('signed out', 'see a public journal from its find (find_journal)', 'allowed', () => anon.rpc('find_journal', { fid: j1 }), r => !r.error && r.data?.length === 1)
+  await jo.from('journals').update({ visibility: 'private' } as any).eq('id', jid)
   await check('journal owner', 'owns_journal says yes', 'allowed', () => jo.rpc('owns_journal', { jid }))
   await check('journal owner', 'list the journal invite links', 'allowed', () => jo.from('journal_invites').select('token').eq('journal_id', jid))
   await check('journal owner', 'list the journal members', 'allowed', () => jo.from('journal_members').select('viewer_id').eq('journal_id', jid))
@@ -277,7 +310,7 @@ try {
   const sj = await anon.from('journals').select('id').eq('handle', 'sample').maybeSingle()
   const demoMember = await demo(DEMO.member, 'demo-member')
   if (sj.data?.id && demoMember && demoStranger && demoFriend) {
-    const sids = ((await anon.from('finds').select('id').eq('journal_id', sj.data.id)).data ?? []).map((x: any) => x.id)
+    const sids = fids(await anon.rpc('journal_find_ids', { jid: sj.data.id }))
     await check('signed out', "read the sample journal's points", 'refused', () => pts(anon, sids))
     await check('shared stranger account', "read the sample journal's points", 'refused', () => pts(demoStranger, sids))
     await check('demo journal member', "read every point of the sample journal", 'allowed', () => pts(demoMember, sids), r => !r.error && r.data?.length === sids.length && sids.length >= 3)

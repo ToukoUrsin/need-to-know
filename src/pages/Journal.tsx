@@ -13,7 +13,7 @@ import { Probe } from '../ui/Probe'
 import { NotFound } from '../ui/NotFound'
 import { ActionError, acceptJournalInvite, makeJournalInvite } from '../actions'
 import { isNetworkFailure, serverMsg, worthRetry, NETWORK_MSG } from '../netError'
-import { HANDLE, JOURNAL_COLS, isUuid, journalName, journalPath, toHandle, type Journal } from '../journal'
+import { HANDLE, JOURNAL_COLS, PRIVATE_WHY, VISIBILITY, isUuid, journalName, journalPath, shareablePath, toHandle, type Journal, type Visibility } from '../journal'
 import type { Cell } from '../core/geo'
 import * as I from '../ui/icons'
 
@@ -40,7 +40,7 @@ function MyJournal() {
     <section class="wrap sect" style={{ maxWidth: '40rem' }}>
       <h1 class="h2">Your field journal</h1>
       {err ? <p class="err" role="alert">{err}</p> : ready && !user ? <>
-        <p>Every find you share goes into your journal: one public page with all of them. Sign in to open it, or try sharing as a demo first.</p>
+        <p>Every find you share goes into your journal: one page with all of them. It starts private: only you and the people you invite open it, because a list of all your finds is a list of places to search. Sign in to open it, or try sharing as a demo first.</p>
         <DemoStart title="Try it as a demo" button="Start a demo journal" why="No e-mail and no password: a throwaway account. Its finds and its journal are deleted after 24 hours." />
         <SignIn />
       </> : <p class="fine">Opening your journal…</p>}
@@ -67,23 +67,30 @@ function JournalView(p: { id: string }) {
     setFail('')
     const key = p.id.toLowerCase()
     if (!isUuid(key) && !HANDLE.test(key)) { setJ(null); return }
-    const q = backend.from('journals').select(JOURNAL_COLS)
-    ;(isUuid(key) ? q.eq('id', key) : q.eq('handle', key)).maybeSingle().then(async (r: any) => {
+    // the database decides who may open the journal (open_journal: public, unlisted by its id, or the keeper's and members' own),
+    // and which finds are in it (journal_find_ids); a private journal of someone else answers like a wrong address
+    backend.rpc('open_journal', { key }).then(async (r: any) => {
       if (!live) return
       if (r.error && worthRetry(r.error, r.status)) { setFail(failText(r)); return }
-      const jj = r.data as Journal | null
+      const row = (Array.isArray(r.data) ? r.data[0] : r.data) as (Journal & { mine: boolean; member: boolean }) | undefined
+      const jj = row ?? null
       setJ(jj)
       if (!jj) return
-      const f: any = await backend.from('finds').select(ENTRY_COLS).eq('journal_id', jj.id).order('created_at', { ascending: true })
+      setMine(!!row?.mine)
+      const ids: any = await backend.rpc('journal_find_ids', { jid: jj.id })
+      if (!live) return
+      if (ids.error && worthRetry(ids.error, ids.status)) { setFail(failText(ids)); return }
+      const order = ((ids.data ?? []) as { find_id: string }[]).map(x => x.find_id)
+      const f: any = order.length ? await backend.from('finds').select(ENTRY_COLS).in('id', order) : { data: [] }
       if (!live) return
       if (f.error && worthRetry(f.error, f.status)) { setFail(failText(f)); return }
-      const list = (f.data ?? []) as Entry[]
+      const byId = new Map(((f.data ?? []) as Entry[]).map(e => [e.id, e]))
+      const list = order.map(id => byId.get(id)).filter((e): e is Entry => !!e)
       setEntries(list)
       if (user && list.length) {
         const s: any = await backend.from('find_secrets').select('find_id, lat, lon').in('find_id', list.map(e => e.id))
         if (live && !s.error) setPoints(Object.fromEntries(((s.data ?? []) as Point[]).map(x => [x.find_id, x])))
       } else setPoints({})
-      if (user) backend.rpc('owns_journal', { jid: jj.id }).then((o: any) => live && setMine(o.data === true), () => {}); else setMine(false)
     }, (e: unknown) => live && setFail(failText(e)))
     return () => { live = false }
   }, [p.id, ready, user?.id, reload])
@@ -91,12 +98,16 @@ function JournalView(p: { id: string }) {
   if (fail) return <section class="wrap sect"><h1 class="h2">This journal did not load</h1><NetRetry msg={fail} onRetry={() => setReload(x => x + 1)} /></section>
   if (j === undefined) return <section class="wrap sect"><p class="fine" role="status">Loading the journal…</p></section>
   if (j === null) return <NotFound what="journal" />
+  // only a public journal may be indexed: an unlisted one is for people with its link, a private one for its keeper and members
+  const indexable = j.visibility === 'public'
   const list = entries ?? []
   const seen = Object.keys(points).length
   const cells = Object.fromEntries(list.map(e => [e.id, cellOfEntry(e)]))
   return (
     <>
+      {!indexable && <NoIndex />}
       <section class="wrap journal-head">
+        <p class={'vis-badge vis-' + j.visibility}><I.Lock />{VISIBILITY[j.visibility]?.label ?? 'Private'}{mine ? ' · ' + VISIBILITY[j.visibility]?.says : j.visibility === 'unlisted' ? ' · you opened it by its link' : j.visibility === 'private' ? ' · you are a member' : ''}</p>
         <h1>{journalName(j)}</h1>
         <p class="lede">{entries === null ? 'Reading the entries…' : list.length === 0 ? 'No finds yet.' : <><span class="num">{list.length}</span> {list.length === 1 ? 'find: its photo, a caption that names no place and the 0.2° square it is in.' : 'finds, each with its photo, a caption that names no place and the 0.2° square it is in.'} The exact {list.length === 1 ? 'point goes' : 'points go'} only to people the keeper invites.</>}</p>
         {j.demo && <p class="sample-note"><span class="sample-badge">Sample</span>Made-up finds in public botanical gardens (Garden in the Woods, Massachusetts; North Carolina Botanical Garden; Mt. Cuba Center, Delaware). Photos from Wikimedia Commons, credited on each entry. The exact points are the gardens', shown on purpose.</p>}
@@ -127,6 +138,7 @@ function JournalView(p: { id: string }) {
         </ol>
       )}
       {mine && <Keeper j={j} count={list.length} onRenamed={nj => { setJ(nj); if (nj.handle) history.replaceState(null, '', journalPath(nj)) }} />}
+      {mine && <Visibility j={j} onChanged={nj => setJ(nj)} />}
       {list.length > 0 && (j.demo
         ? <Probe ids={list.map(e => e.id)} cells={cells} invited="member" what="every exact point in this journal" title="Ask the database yourself"
             intro={'Each button asks for the exact points of all ' + list.length + ' finds in this journal at once and shows the answer as it came back.'} />
@@ -166,7 +178,7 @@ function Keeper(p: { j: Journal; count: number; onRenamed: (j: Journal) => void 
     e.preventDefault(); setErr(''); setSaved('')
     const h = handle.trim().toLowerCase()
     if (h && !HANDLE.test(h)) { setErr('The address takes 3 to 30 letters a-z, digits and hyphens, starting and ending with a letter or digit.'); return }
-    const r: any = await backend.from('journals').update({ title: title.trim(), handle: h || null }).eq('id', p.j.id).select('id, handle, title, created_at, expires_at, demo').maybeSingle()
+    const r: any = await backend.from('journals').update({ title: title.trim(), handle: h || null }).eq('id', p.j.id).select(JOURNAL_COLS).maybeSingle()
     if (r.error) setErr(r.status === 409 || r.error.code === '23505' ? 'That address is taken. Try another.' : /has_coordinates|check/i.test(String(r.error.message)) ? 'Not saved: the title has coordinates in it, or the address has characters it cannot take.' : 'Not saved. ' + serverMsg(r.error, r.status))
     else if (r.data) { setSaved('Saved.'); p.onRenamed(r.data) }
   }
@@ -186,7 +198,7 @@ function Keeper(p: { j: Journal; count: number; onRenamed: (j: Journal) => void 
           <label class="label" for="jh">Address</label>
           <div class="coord" style={{ gridTemplateColumns: 'auto 1fr' }}><span class="num handle-pre">/j/</span>
             <input id="jh" maxLength={30} value={handle} placeholder={toHandle(title) || 'bog-notes'} onInput={e => setHandle((e.target as HTMLInputElement).value)} autocomplete="off" spellcheck={false} /></div>
-          <span class="hint">Without one, the journal's address is its id.</span>
+          <span class="hint">Without one, the journal's address is its id.{p.j.visibility !== 'public' && ' The address opens it only for you and its members until you make it public.'}</span>
           <div class="row-btns"><button class="btn ghost">Save</button>{saved && <span class="hint" role="status">{saved}</span>}</div>
         </form>
         <div class="keeper-invite">
@@ -194,6 +206,7 @@ function Keeper(p: { j: Journal; count: number; onRenamed: (j: Journal) => void 
           <p>A member sees the exact point of every find in this journal, also the ones you add later. One link per person: it works once and expires after 14 days.</p>
           <p class="hint"><span class="num">{members}</span> {members === 1 ? 'member' : 'members'}.{members > 0 && <> <button type="button" class="link-btn danger" onClick={removeAll}>Remove every member</button></>}</p>
           {open.slice(0, 3).map(l => <LinkRow key={l.token} label="Journal invite, unused" hint={'Expires ' + new Date(l.expires_at).toLocaleDateString('en-GB')} url={location.origin + '/ji/' + l.token} title="My field journal" />)}
+          {p.j.visibility !== 'private' && <LinkRow label={p.j.visibility === 'public' ? 'Public link to the journal' : 'Unlisted link to the journal'} hint={p.j.visibility === 'public' ? 'Anyone can open it. Members also see the exact points.' : 'Anyone with this link can open the page; only members see the exact points.'} url={location.origin + shareablePath(p.j)} title={journalName(p.j)} />}
           <button class="btn plain" disabled={busy} onClick={invite}><I.Link />{busy ? 'Making…' : 'New journal invite'}</button>
           {p.j.expires_at && <p class="hint">Demo: open the link in a private window and press "Open as a demo guest" to see what a member sees.</p>}
         </div>
@@ -201,6 +214,47 @@ function Keeper(p: { j: Journal; count: number; onRenamed: (j: Journal) => void 
       {err && <p class="err" role="alert">{err}</p>}
       {net && <NetRetry msg={net.msg} onRetry={net.retry} busy={busy} />}
       {p.count === 0 && <p><a class="btn primary" href="/share">Share your first find</a></p>}
+    </section>
+  )
+}
+
+
+/** Asks search engines not to index the page (an unlisted or private journal). */
+function NoIndex() {
+  useEffect(() => {
+    const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m)
+    return () => { m.remove() }
+  }, [])
+  return null
+}
+
+/** Who can open the journal page: private (the default), unlisted or public. The database enforces it (open_journal,
+ *  journal_find_ids and the row policy on journals in migrations/20261219100000_journal_visibility.sql). */
+function Visibility(p: { j: Journal; onChanged: (j: Journal) => void }) {
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  async function pick(v: Visibility) {
+    if (busy || v === p.j.visibility) return
+    setBusy(true); setErr('')
+    const r: any = await backend.from('journals').update({ visibility: v }).eq('id', p.j.id).select(JOURNAL_COLS).maybeSingle()
+    setBusy(false)
+    if (r.error || !r.data) setErr('Not changed. ' + (r.error ? serverMsg(r.error, r.status) : 'Reload the page and try again.'))
+    else p.onChanged(r.data)
+  }
+  return (
+    <section class="wrap keeper vis" aria-label="Who can open this journal">
+      <h2 class="label">Who can open this journal</h2>
+      <p class="hint"><I.Lock />{PRIVATE_WHY}</p>
+      <div class="vis-opts" role="radiogroup" aria-label="Journal visibility">
+        {(['private', 'unlisted', 'public'] as Visibility[]).map(v => (
+          <label key={v} class={'vis-opt' + (p.j.visibility === v ? ' on' : '')}>
+            <input type="radio" name="vis" value={v} checked={p.j.visibility === v} disabled={busy} onChange={() => pick(v)} />
+            <span class="vis-name">{VISIBILITY[v].label}{v === 'private' ? ' (default)' : ''}</span>
+            <span class="vis-says">{VISIBILITY[v].says}</span>
+          </label>
+        ))}
+      </div>
+      <p class="fine">Whatever you pick, the exact points go only to members, and each find's own public page still works for the people you send it to. This setting decides who sees your finds listed together.</p>
+      {err && <p class="err" role="alert">{err}</p>}
     </section>
   )
 }

@@ -23,9 +23,9 @@ describe('a noun that belonged to the cut place goes with it (judge r8)', () => 
     const t = 'Calypso orchids just past the boat launch at Pine Ridge Campground.'
     expect(rewrite(t, [flag(t, 'Pine Ridge Campground')], nd)).toBe('Calypso orchids.')
   })
-  it('"on the shore of <lake>" goes whole', () => {
+  it('"on the shore of <lake>" keeps "on the shore": a habitat, not the way there (changed in judge round r11)', () => {
     const t = "Pink lady's slippers on the shore of Kalajärvi, in deep moss."
-    expect(rewrite(t, [flag(t, 'Kalajärvi')], { names: ['Uusimaa', 'Finland'] })).toBe("Pink lady's slippers, in deep moss.")
+    expect(rewrite(t, [flag(t, 'Kalajärvi')], { names: ['Uusimaa', 'Finland'] })).toBe("Pink lady's slippers on the shore, in deep moss.")
   })
   it('a noun phrase that did not belong to the place stays', () => {
     const t = "Pink lady's slippers in the woods behind the houses on Chestnut Street."
@@ -58,7 +58,8 @@ describe('Nuuksio, Finland, with OpenStreetMap timed out (judge r8)', () => {
   })
   it('the clean caption keeps the city and drops the lake and the centre', () => {
     const out = rewrite(caption, scan(caption).flags, fx.admin, cell.id)
-    expect(out).not.toMatch(/Kalaj|Haltia|shore/)
+    // (the shore stays since judge round r11: a habitat, not the way there)
+    expect(out).not.toMatch(/Kalaj|Haltia/)
     expect(out).toMatch(/^Calypso orchids/)
   })
 })

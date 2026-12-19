@@ -659,3 +659,17 @@ code, .cmd { font-family: var(--mono); font-size: 0.82em; }
 .probe-more[open] summary { margin-bottom: 0.7rem; }
 .probe-more > * + * { margin-top: 0.7rem; }
 .notfound .stamp { font-size: 0.9rem; margin-bottom: 0.6rem; }
+
+/* journal visibility (private by default) */
+.vis-badge { margin: 0; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.03em; color: var(--ink-2); max-width: 70ch; }
+.vis-badge svg { width: 0.9rem; height: 0.9rem; vertical-align: -0.12em; margin-right: 0.3rem; }
+.vis-badge.vis-public { color: var(--ink-2); }
+.vis .hint svg { width: 0.95rem; height: 0.95rem; vertical-align: -0.12em; margin-right: 0.3rem; }
+.vis .hint, .vis .fine { margin: 0; max-width: 66ch; }
+.vis-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+.vis-opt { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.55rem; align-items: start; padding: 0.75rem 0.85rem; border: 1px solid var(--rule-strong); border-radius: 3px; cursor: pointer; }
+.vis-opt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.vis-opt input { margin: 0.2rem 0 0; accent-color: var(--ink); }
+.vis-name { font-weight: 650; }
+.vis-says { grid-column: 2; font-size: 0.9rem; line-height: 1.4; color: var(--ink-2); }
+@media (max-width: 720px) { .vis-opts { grid-template-columns: 1fr; } }

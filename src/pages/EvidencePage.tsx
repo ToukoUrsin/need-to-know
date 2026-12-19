@@ -85,7 +85,9 @@ function Budget() {
 export function EvidencePage() {
   const h = (N as any).heldout, d = (N as any).dev, w = (N as any).wild, fw = (N as any).filmWall
   const sr = w?.secondRater, hr = h?.secondRater, sa = (N as any).searchAttack, ts = (N as any).inatScale, af = (N as any).afterFreeze
-  const pv = (LC as any).production, off = (LC as any).rlsOff
+  const pv = (LC as any).production, off = (LC as any).rlsOff, offJ = (LC as any).rlsOffJournal
+  const offJRefusals: LogRow[] = offJ ? offJ.rows.filter((r: LogRow) => r.expect === 'refused') : []
+  const offJSorted = [...offJRefusals.filter(r => r.got), ...offJRefusals.filter(r => !r.got)]
   const offRefusals: LogRow[] = off.rows.filter((r: LogRow) => r.expect === 'refused')
   const offSorted = [...offRefusals.filter(r => r.got), ...offRefusals.filter(r => !r.got)]
   return (
@@ -150,10 +152,15 @@ export function EvidencePage() {
 
         {pv.journal && <>
           <h3 class="h3">Field journals: one invite opens every point of one journal</h3>
-          <p>A journal invite makes the account that opens it a member of the whole journal: row level security then gives it the exact point of every find in that journal, also of finds added later, and nothing outside it. The same script signs up a keeper, two members, a stranger and two more accounts and asks {pv.journal.checks} more requests of production: members read every point, a stranger and a signed-out client read none, a member cannot pass the journal on, rename it or see who else is in it, a removed member loses the points at once, one invite opened by two accounts at the same moment lets exactly one in, and the shared demo member reads the sample journal and nothing else.</p>
+          <p>A journal lists every find of one account, and their squares together are a list of places to search, so a journal is private until its keeper makes it unlisted (anyone with the link to its id) or public. The database enforces that, not the page: the row policy on <code>journals</code>, <code>open_journal</code> and <code>journal_find_ids</code>, and <code>finds.journal_id</code> is no longer readable, so public finds cannot be tied together by it. A journal invite makes the account that opens it a member of the whole journal: row level security then gives it the exact point of every find in that journal, also of finds added later, and nothing outside it. The same script signs up a keeper, two members, a stranger and two more accounts and asks {pv.journal.checks} more requests of production: members read every point, a stranger and a signed-out client read none, a member cannot pass the journal on, rename it or see who else is in it, a removed member loses the points at once, one invite opened by two accounts at the same moment lets exactly one in, and the shared demo member reads the sample journal and nothing else.</p>
           <p class="stat"><span class="stat-n num">{pv.journal.passed}/{pv.journal.checks}</span> <span class="stat-l">as expected on production, {utc(pv.at)} (app at {commit(pv.commit)}): {pv.journal.refusedAsExpected} of {pv.journal.refusals} refusals held, {pv.journal.allowedWorked} of {pv.journal.allowedChecks} allowed requests worked.</span></p>
           <Log rows={pv.journal.rows} label={`All ${pv.journal.checks} journal requests of the production run on ${utc(pv.at)}`} />
-          <p class="fine">The run with row level security off, above, did not include these journal checks.</p>
+          {offJ ? <>
+            <h4 class="h3">Journals with row level security off: {offJ.leaked} of {offJ.refusals} refusals leaked</h4>
+            <p>The same script on the Amplify local stack, {utc(offJ.at)}: first as deployed ({offJ.withRls.journal.passed}/{offJ.withRls.journal.checks} journal requests as expected, {offJ.withRls.journal.leaked} leaked), then with row level security off on the eight tables (the five above and <code>journals</code>, <code>journal_members</code>, <code>journal_invites</code>; grants, constraints and functions unchanged). Without the policies a stranger reads a journal's points, lists its members and invites, renames it or makes it public, a member passes it on, and private and unlisted journals can be listed. The {offJ.refusedAsExpected} refusals that held come from grants (signed-out clients have none on these tables, and nobody can read <code>finds.journal_id</code>), from constraints, and from the functions that open a journal, which check the keeper, the members and the setting themselves. With the policies gone, later checks found what earlier leaks left: a stranger had removed members and a member had deleted a point. The leaks are listed first. There is no sample journal on a local stack, so the demo-member checks ran only in the cloud.</p>
+            <Log rows={offJSorted} rlsOff label={`The ${offJ.refusals} journal refusals with row level security off`} />
+            <p class="fine">Log: <a href={src('eval/live-checks.json')}>eval/live-checks.json</a> (<code>rlsOffJournal</code>); the run script: <a href={src('ops/rls-off/run.sh')}>ops/rls-off/run.sh</a>.</p>
+          </> : <p class="fine">The run with row level security off, above, did not include these journal checks.</p>}
         </>}
       </section>
 

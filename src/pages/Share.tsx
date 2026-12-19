@@ -2,7 +2,8 @@
 // The flow's state lives in this module, so Back and Forward between steps keep it. A reload keeps the draft too: the photo's
 // bytes in IndexedDB, everything else in sessionStorage (this tab only), and the step in the URL is restored with them.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { captionCoverage, norm, rewrite, scanCaptionFull, type Flag, type Hint } from '../core/caption'
+import { captionCoverage, norm, refineFlags, rewrite, scanCaptionFull, shapeNames, type Flag, type Hint } from '../core/caption'
+import { fetchShapes, type Shape } from '../core/nearest'
 import { cellOf, type Cell } from '../core/geo'
 import { findLivingNames, listedKey, loadSpeciesNames, nameKey, speciesNamesLoaded, variants } from '../core/speciesNames'
 import type { Gazetteer } from '../core/gazetteer'
@@ -24,7 +25,7 @@ import { SignIn } from '../ui/SignIn'
 import { TileMap } from '../ui/TileMap'
 import { Species, SensitivityNote, isNamed } from '../ui/Species'
 import { CardStudio } from '../ui/CardStudio'
-import { journalPath, JOURNAL_COLS, type Journal, journalName } from '../journal'
+import { journalPath, type Journal, journalName, visibilityLine } from '../journal'
 import * as I from '../ui/icons'
 
 type StepId = 'photo' | 'caption' | 'people' | 'share'
@@ -150,7 +151,18 @@ function useCheck(f: Flow) {
   const speciesNames = named ? [] : [f.taxon?.name, f.taxon?.commonName].filter(Boolean) as string[]
   const scan = useMemo(() => !f.gaz || !f.point ? { flags: [] as Flag[], hints: [] as Hint[] } : scanCaptionFull({ text: f.caption, lat: f.point.lat, lon: f.point.lon, places: f.gaz.places, admin: f.gaz.admin,
     species: speciesNames }), [f.caption, f.gaz, f.point, f.taxon, names])
-  const flags = scan.flags
+  // the rivers, trails and parks the caption names: their shapes are asked for by name inside the square's box (never the point),
+  // and each one's distance becomes the distance to its nearest point; until they come (or if they never do) the stored boxes give it
+  const [shapes, setShapes] = useState<{ key: string; map: Map<string, Shape> } | null>(null)
+  const wanted = useMemo(() => shapeNames(scan.flags), [scan.flags])
+  const shapeKey = f.point ? cellOf(f.point.lat, f.point.lon).id + '|' + wanted.join('|') : ''
+  useEffect(() => {
+    if (!f.point || !wanted.length || shapes?.key === shapeKey) return
+    let live = true
+    fetchShapes(cellOf(f.point.lat, f.point.lon), wanted, lookupFetch).then(map => { if (live) setShapes({ key: shapeKey, map }) }, () => {})
+    return () => { live = false }
+  }, [shapeKey])
+  const flags = useMemo(() => shapes && f.point && shapes.key === shapeKey ? refineFlags(scan.flags, f.point.lat, f.point.lon, shapes.map) : scan.flags, [scan.flags, shapes, shapeKey])
   // a name no map has is still a place until the photographer says it is not: the public caption leaves it out
   const allHints = scan.hints
   const hints = useMemo(() => allHints.filter(h => !f.keep.includes(norm(h.text))), [allHints, f.keep])
@@ -461,11 +473,10 @@ function ShareStep(p: { f: Flow }) {
   useEffect(() => {
     const id = f.created?.id
     if (!id) { setJournal(null); return }
-    backend.from('finds').select('journal_id').eq('id', id).maybeSingle().then(async (r: any) => {
-      const jid = r.data?.journal_id
-      if (!jid) return
-      const [j, l]: any[] = await Promise.all([backend.from('journals').select(JOURNAL_COLS).eq('id', jid).maybeSingle(), backend.from('finds').select('id').eq('journal_id', jid).order('created_at', { ascending: true })])
-      if (j.data) setJournal({ j: j.data, entry: Math.max(1, ((l.data ?? []) as any[]).findIndex(x => x.id === id) + 1) })
+    // the journal comes from the database (finds.journal_id is not readable: it would tie every find of an account together)
+    backend.rpc('find_journal', { fid: id }).then((r: any) => {
+      const j = (Array.isArray(r.data) ? r.data[0] : r.data) as (Journal & { no: number }) | undefined
+      if (j) setJournal({ j, entry: Math.max(1, j.no ?? 1) })
     }, () => {})
   }, [f.created?.id])
   async function create() {
@@ -527,7 +538,7 @@ function ShareStep(p: { f: Flow }) {
           {inv ? <LinkRow label="Invite link, works once" hint="For one person you trust: they sign in and see the exact point. Make more on the find's page." url={inv} title="Where it grows" />
             : <p class="err">The invite link could not be made. Make one on the find's page.</p>}
           {sandbox && <p class="hint">Demo: open the invite link in a private window or another browser and press "Open as a demo guest" to see what your friend sees.{created.expiresAt ? ' Everything here is deleted at ' + new Date(created.expiresAt).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : ''}</p>}
-          {journal && <LinkRow label="Your field journal" hint={`This find is No. ${String(journal.entry).padStart(2, '0')} in it. Everyone sees the journal; one journal invite opens every exact point in it.`} url={location.origin + journalPath(journal.j)} title={journalName(journal.j)} />}
+          {journal && <LinkRow label="Your field journal" hint={`This find is No. ${String(journal.entry).padStart(2, '0')} in it. ${visibilityLine(journal.j.visibility)} One journal invite opens every exact point in it.`} url={location.origin + journalPath(journal.j)} title={journalName(journal.j)} />}
           <div class="row-btns">
             <a class="btn plain" href={'/p/' + created.id}>Open the find</a>
             {journal && <a class="btn ghost" href={journalPath(journal.j)}>Open your journal</a>}
