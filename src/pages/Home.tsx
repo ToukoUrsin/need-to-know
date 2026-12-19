@@ -137,7 +137,7 @@ function JournalStrip() {
   return (
     <a class="journal-strip" href="/j/sample">
       <span class="js-thumbs" aria-hidden="true">{STRIP.map(s => <img key={s.src} src={s.src} alt="" loading="lazy" width={96} height={96} />)}</span>
-      <span class="js-text"><b>Sample field journal</b><span>4 finds on one public page. One journal invite opens every exact point.</span></span>
+      <span class="js-text"><b>Sample field journal</b><span>4 finds on one page (this one public; yours starts private). One journal invite opens every exact point.</span></span>
     </a>
   )
 }

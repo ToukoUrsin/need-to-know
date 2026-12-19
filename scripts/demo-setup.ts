@@ -77,8 +77,9 @@ insert into public.find_viewers (find_id, viewer_id, owner_id)
   select ${q(SAMPLE_FIND_ID)}, u.id, 'demo-sample-owner' from auth."user" u where lower(u.email) = ${q(DEMO.friend.email)}
 on conflict do nothing;
 -- the sample field journal: owned by no account (the sample owner), at /j/${SAMPLE_JOURNAL}; the sample find is its first entry
-insert into public.journals (owner_id, handle, title, demo) values ('demo-sample-owner', ${q(SAMPLE_JOURNAL)}, ${q(SAMPLE_JOURNAL_TITLE)}, true)
-on conflict (owner_id) do update set handle = excluded.handle, title = excluded.title, demo = true;
+-- (public: it is labelled sample and its finds are in public gardens; every other journal starts private)
+insert into public.journals (owner_id, handle, title, demo, visibility) values ('demo-sample-owner', ${q(SAMPLE_JOURNAL)}, ${q(SAMPLE_JOURNAL_TITLE)}, true, 'public')
+on conflict (owner_id) do update set handle = excluded.handle, title = excluded.title, demo = true, visibility = 'public';
 update public.finds set journal_id = (select id from public.journals where owner_id = 'demo-sample-owner') where id = ${q(SAMPLE_FIND_ID)};
 ${journalSql}
 -- the demo journal member is a member of the sample journal only

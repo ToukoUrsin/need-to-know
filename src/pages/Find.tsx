@@ -20,7 +20,7 @@ interface Find { id: string; created_at: string; taxon_id: number | null; specie
   caption: string; credit: string; image_mime: string | null; image_b64: string | null; sensitive: boolean; sensitivity_basis: string | null; demo?: boolean; expires_at?: string | null; journal_id?: string | null }
 interface Secret { lat: number; lon: number; original_caption: string; taken_at: string | null; accuracy_m: number | null }
 
-const FIND_COLS = 'id, created_at, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at, journal_id'
+const FIND_COLS = 'id, created_at, taxon_id, species, common_name, cell_id, cell_south, cell_west, cell_north, cell_east, caption, credit, image_mime, image_b64, sensitive, sensitivity_basis, demo, expires_at'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function FindPage(p: { id: string }) {
@@ -40,11 +40,12 @@ export function FindPage(p: { id: string }) {
     setLoadFail(''); setSecretFail('')
     backend.from('finds').select(FIND_COLS).eq('id', p.id).maybeSingle().then((r: any) => {
       if (r.error && worthRetry(r.error, r.status)) setLoadFail(failText(r)); else setFind(r.data as any)
-      const jid = (r.data as any)?.journal_id
-      if (jid) Promise.all([backend.from('journals').select('id, handle, title, created_at, expires_at, demo').eq('id', jid).maybeSingle(),
-        backend.from('finds').select('id').eq('journal_id', jid).order('created_at', { ascending: true })]).then(([j, l]: any[]) => {
-        if (j.data) setJournal({ j: j.data, entry: Math.max(1, ((l.data ?? []) as any[]).findIndex(x => x.id === p.id) + 1) })
-      }, () => {})
+      // the journal line shows only when the database says this reader may open the journal from here (public, or the keeper,
+      // or a member): a private or unlisted journal is not given away by its finds
+      if (r.data) backend.rpc('find_journal', { fid: p.id }).then((x: any) => {
+        const j = (Array.isArray(x.data) ? x.data[0] : x.data) as (Journal & { no: number }) | undefined
+        setJournal(j ? { j, entry: Math.max(1, j.no ?? 1) } : null)
+      }, () => setJournal(null))
       else setJournal(null)
     }, (e: unknown) => setLoadFail(failText(e)))
     // owner_id is not readable through the API; the database answers "is it mine?" instead

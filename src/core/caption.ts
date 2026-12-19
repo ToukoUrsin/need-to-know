@@ -3,6 +3,7 @@
 import { Cell, cellOf, cellSizeKm, km } from './geo'
 import US_AREAS from './us-areas.json'
 import { findLivingNames, nameKey, variants, type LivingName } from './speciesNames'
+import { nearestKm, type Shape } from './nearest'
 
 export interface Place {
   name: string
@@ -42,6 +43,12 @@ export interface Flag {
   link?: boolean
   /** for a name found after a word ("behind Haltia", "by Kalajärvi"): that word, so the chip says what triggered it */
   cue?: string
+  /** for a site named after a mapped place ("Atsion Recreation Area" after the hamlet Atsion): the mapped place's own kind */
+  base?: string
+  /** the mapped name the flag matched ("Sudbury River" for "by the Sudbury River"), so its shape can be asked for by name */
+  name?: string
+  /** km was measured to the nearest point of the place's shape on the map (true), or estimated from boxes (false or absent) */
+  exact?: boolean
 }
 
 /** A name or a "past the …" phrase that no rule flagged and no map knows: shown as "not on our maps, check this yourself".
@@ -63,6 +70,7 @@ const FEATURE_AFTER = [
   'State Park', 'Park', 'Garden Bog', 'Heath', 'Barrens', 'Prairie', 'Meadow', 'Meadows', 'Savanna', 'Glade', 'Glades', 'Bald', 'Knob',
   'Mountain', 'Mtn', 'Mount', 'Peak', 'Hill', 'Ridge', 'Bluff', 'Bluffs', 'Cliff', 'Cliffs', 'Rock', 'Rocks', 'Crag', 'Tor', 'Butte', 'Mesa', 'Pass', 'Gap', 'Notch', 'Saddle',
   'Head', 'Headland', 'Point', 'Beach', 'Dunes', 'Island', 'Isle', 'Key', 'Bay', 'Inlet', 'Falls', 'Cascade', 'Wood', 'Woods', 'Forest Preserve', 'Copse', 'Common',
+  'Recreation Area', 'Recreation Ground', 'Day Use Area',
   'Road', 'Rd', 'Lane', 'Highway', 'Street', 'St', 'Avenue', 'Ave', 'Drive', 'Boulevard', 'Blvd', 'Pike', 'Parkway', 'Pkwy', 'Turnpike', 'Quarry', 'Mine', 'Farm', 'Ranch', 'Campground', 'Overlook', 'Lookout', 'Down', 'Downs', 'Moor', 'Wetland', 'Wetlands',
   // abbreviations people write in notes ("Moss Ln", "Appalachian Trl", "Bear Mtn"), and site designations that make a name one
   // place ("Gait Barrows NNR", "Bombay Hook NWR", "Sandy Ridge SSSI")
@@ -260,6 +268,69 @@ export function distanceKm(lat: number, lon: number, p: Place): number {
   return km(lat, lon, clat, clon)
 }
 
+// a line on the map (its pieces' boxes say little about where its nearest point is) and an area (inside its box is near or inside it)
+const LINE_KIND = /^(?:river|stream|brook|canal|ditch|drain|path|footway|track|trail|route|hiking|bridleway|cycleway)$/
+const LINE_NAME = /\b(?:River|Creek|Brook|Stream|Run|Canal|Trail|Trl|Path|Greenway|Parkway|Rail Trail|Bikeway|Branch|Fork)$/i
+/** The key that ties together the pieces of one mapped feature: its name without a leading "the", in short forms. */
+export const featureKey = (name: string) => canonKey(name.replace(/^\s*the\s+/i, ''))
+const boxDiagKm = (b: [number, number, number, number]) => km(b[0], b[1], b[2], b[3])
+/** The distance from a point to a mapped feature given as its pieces (OpenStreetMap ways and outlines with their boxes,
+ *  Wikipedia points): to the nearest point of the nearest piece. A piece's box is a sure bound only when the point is
+ *  outside it, or when the piece is small; a long river or trail whose box holds the point may still be kilometres away, so
+ *  such a piece gives no number. A Wikipedia point for a river or a trail is its mouth or its start, so it gives none either.
+ *  km: the distance, or null when no piece gives a sure one (why then says what is known). piece: the nearest piece. */
+export function featureDistance(lat: number, lon: number, pieces: Place[]): { km: number | null; piece?: Place; inside?: boolean; approx?: boolean; why?: string } {
+  let best: { km: number; piece: Place; inside: boolean; approx?: boolean } | null = null
+  let lineInside: Place | null = null, wikiLine: Place | null = null
+  for (const p of pieces) {
+    if (p.bbox) {
+      const [s, w, n, e] = p.bbox
+      const inside = lat >= s && lat <= n && lon >= w && lon <= e
+      if (inside && LINE_KIND.test(p.kind) && boxDiagKm(p.bbox) > 1) { lineInside = lineInside ?? p; continue }
+      const d = distanceKm(lat, lon, p)
+      // the edge of a box is nearer than the line or outline inside it: for a piece more than 300 m across it is an estimate
+      if (!best || d < best.km) best = { km: d, piece: p, inside, approx: !inside && boxDiagKm(p.bbox) > 0.3 }
+      continue
+    }
+    // a point: an OpenStreetMap node (a spring, a peak, a viewpoint) is the place itself; a Wikipedia article's point for a
+    // river or a trail is not where its nearest bank is
+    if (p.source === 'wikipedia' && (LINE_NAME.test(p.name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim()) || /river|stream|waterbody|trail/i.test(p.wtype ?? ''))) { wikiLine = wikiLine ?? p; continue }
+    if (p.source === 'osm' && LINE_KIND.test(p.kind)) { wikiLine = wikiLine ?? p; continue }
+    const d = km(lat, lon, p.lat, p.lon)
+    if (!best || d < best.km) best = { km: d, piece: p, inside: false }
+  }
+  // a whole river or trail (a relation over 10 km across) holds the point in its box while its own ways, which are pieces of it,
+  // say where it runs; a shorter way that holds the point may pass nearer than the nearest other piece, so that is an estimate
+  if (best && (!lineInside || best.km < 0.5 || boxDiagKm(lineInside.bbox!) > 10)) return best
+  if (best) return { ...best, approx: true }
+  if (lineInside) return { km: null, piece: lineInside, why: `names a ${LINE_WORD[lineInside.kind] ?? 'river or trail'} that runs through this part of the square, near where you stood` }
+  if (wikiLine) return { km: null, piece: wikiLine, why: 'names a river or trail in or near the square (the map gives only one point for it, so no distance)' }
+  return best ?? { km: null }
+}
+const LINE_WORD: Record<string, string> = { river: 'river', stream: 'stream', brook: 'brook', canal: 'canal', path: 'path', footway: 'path', track: 'track', trail: 'trail', route: 'trail', hiking: 'trail', bridleway: 'trail', cycleway: 'trail' }
+
+// flags whose distance can be measured to a shape: a line or an area, not a settlement (named by its kind) or a point
+const SHAPE_WHY = /from where you stood|photo was taken|runs through this part|in or near the square|narrows the search to that stretch/
+const AREA_KIND = /^(?:water|lake|reservoir|pond|wetland|bog|marsh|swamp|park|nature_reserve|protected_area|national_park|recreation_ground|wood|forest|heath|grassland|scrub|meadow|beach|garden|common)$/
+/** The mapped names whose shapes would give a better distance than the stored boxes: lines and areas the caption names. */
+export function shapeNames(flags: Flag[]): string[] {
+  return [...new Set(flags.filter(f => f.name && !f.exact && f.reason === 'named-place' && SHAPE_WHY.test(f.why) &&
+    (LINE_KIND.test(f.kind ?? '') || AREA_KIND.test(f.kind ?? '') || (f.source === 'wikipedia' && f.km == null) || LINE_NAME.test(f.name))).map(f => f.name!))].slice(0, 12)
+}
+/** The flags again, with the distance of each line or area measured to the nearest point of its shape (0 inside an outline). */
+export function refineFlags(flags: Flag[], lat: number, lon: number, shapes: Map<string, Shape>): Flag[] {
+  return flags.map(f => {
+    if (!f.name || f.exact || f.reason !== 'named-place' || !SHAPE_WHY.test(f.why)) return f
+    const s = shapes.get(f.name), n = s ? nearestKm(lat, lon, s) : null
+    if (!n) return f
+    const d = Math.round(n.km * 10) / 10
+    // a river longer than the square keeps its reason, with where its nearest point is
+    if (f.why === LONG_SITE_WHY) return { ...f, km: d, exact: true, why: LONG_SITE_WHY + (n.km < 0.05 ? ' (you stood on it)' : ` (its nearest point is ${fmtKm(n.km)} from where you stood)`) }
+    return { ...f, km: d, exact: true, why: n.km < 0.05 ? (n.inside ? 'names the place the photo was taken (you stood inside its outline)' : 'names the place the photo was taken')
+      : `names a place ${fmtKm(n.km)} from where you stood (to its nearest point on the map)`, severity: f.severity === 'high' || d < 5 ? 'high' as const : 'medium' as const }
+  })
+}
+
 /** A place is coarse (safe to name) when its box is at least as large as the public cell in both directions. */
 export function isCoarsePlace(p: Place, cell: Cell): boolean {
   if (!p.bbox) return false
@@ -434,20 +505,28 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
   for (const k of cityNames) coarseNames.add(k)
   // A named place's flag: a settlement is named by its kind (its point is only its centre, so the distance to it is to the centre
   // whether or not its outline is known), any other place by its distance from the photo.
-  const sameName = new Map<string, number[]>()
-  for (const x of cands) if (!SETTLEMENT.test(x.p.kind)) { const k = x.key; sameName.set(k, [...(sameName.get(k) ?? []), x.d]) }
+  // Every mapped piece of a feature, by its name with any leading "the" and in short forms ("The Sudbury River", "Sudbury River"):
+  // a river, a trail or a park is mapped as many pieces (or as one outline), and its distance is to the nearest of them.
+  const sameName = new Map<string, Place[]>()
+  for (const x of cands) if (!SETTLEMENT.test(x.p.kind)) { const k = featureKey(x.name); sameName.set(k, [...(sameName.get(k) ?? []), x.p]) }
   const placeFlag = (c: { p: Place; d: number; rank: number; name: string; key: string }, s: number, end: number): Flag => {
     const p = c.p
     const unknownCity = unknownCities.has(c.key)
     const town = c.rank < 2 || SETTLEMENT.test(p.kind) || unknownCity
     const kind = c.rank === 1 || unknownCity ? 'city' : p.kind
-    // a stream, trail or ridge is mapped as many pieces: the distance is to the nearest piece (or its outline) carrying the name
-    const d = town ? km(lat, lon, p.lat, p.lon) : Math.min(c.d, ...(sameName.get(c.key) ?? []))
-    const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural/i.test(kind)
-    if (unknownCity) return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: 'medium',
+    // a stream, trail, river or park: the distance is to the nearest point of the nearest piece carrying the name, never to a
+    // label node or the middle of the feature (featureDistance)
+    const near = town ? null : featureDistance(lat, lon, [p, ...(sameName.get(featureKey(c.name)) ?? [])])
+    const d = town ? km(lat, lon, p.lat, p.lon) : near!.km ?? 0
+    const at: [number, number] = near?.piece ? [near.piece.lat, near.piece.lon] : [p.lat, p.lon]
+    const site = /reserve|preserve|wetland|bog|fen|marsh|swamp|path|footway|track|trail|stream|spring|peak|cliff|water|wood|heath|grassland|protected|park|meadow|valley|natural|recreation/i.test(kind)
+    if (unknownCity) return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, name: p.name, at, km: Math.round(d * 10) / 10, severity: 'medium',
       why: 'names a city that may be smaller than the square the public map shows' }
-    return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, at: [p.lat, p.lon], km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
-      why: town ? (kind === 'city' ? 'names a city smaller than the square the public map shows' : 'names a town, village or neighbourhood in the square') : d < 0.05 ? 'names the place the photo was taken' : `names a place ${fmtKm(d)} from where you stood` }
+    return { start: s, end, text: text.slice(s, end), reason: 'named-place', source: p.source, kind, name: p.name, at, km: Math.round(d * 10) / 10, severity: site || d < 5 ? 'high' : 'medium',
+      why: town ? (kind === 'city' ? 'names a city smaller than the square the public map shows' : 'names a town, village or neighbourhood in the square')
+        : near!.km == null ? (near!.why ?? 'names a place in the square')
+        : d < 0.05 ? (near!.inside ? 'names the place the photo was taken (you stood inside its outline)' : 'names the place the photo was taken')
+        : near!.approx ? `names a place about ${fmtKm(d)} from where you stood` : `names a place ${fmtKm(d)} from where you stood` }
   }
   const coarseMulti = [...coarseNames].filter(n => n.includes(' '))
   const coarseCanon = new Set([...coarseNames].map(canonKey))
@@ -535,7 +614,7 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
       const siteWord = tail ? tailSiteWord(tail[0]) : null
       if (siteWord && !sameKindWord(c.p.kind, siteWord)) {
         seen.add(key)
-        flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: c.p.source, kind: siteWord, severity: 'high', why: siteWhy(siteWord) })
+        flags.push({ start: s, end, text: text.slice(s, end), reason: 'named-place', source: c.p.source, kind: siteWord, base: c.p.kind, severity: 'high', why: siteWhy(siteWord) })
         continue
       }
       // "Washington Co.", "White Mountain National Forest": the name of a county or a big forest
@@ -557,7 +636,8 @@ export function scanCaptionFull(inp: ScanInput): { flags: Flag[]; hints: Hint[] 
     if (!mm) continue
     const x = (mm[1] ?? mm[2]).trim()
     for (const k of [c.key, 'the ' + x]) {
-      if (k.startsWith('the ') && (x.length < 4 || GENERIC.has(x) || COMMON.has(x) || speciesWords.has(x) || settlementKeys.has(x) || adminKeys.has(x))) continue
+      // (a short form that is itself a water name is another feature: "the Sudbury River" is not the Sudbury River Reservoir)
+      if (k.startsWith('the ') && (x.length < 4 || GENERIC.has(x) || COMMON.has(x) || speciesWords.has(x) || settlementKeys.has(x) || adminKeys.has(x) || WATER_NAME.test(x))) continue
       if (!water.has(k)) water.set(k, [])
       water.get(k)!.push(c)
     }
@@ -798,7 +878,7 @@ const CAPS_TAIL = new RegExp(`^(?:[ \\t]+${WORD}){0,2}?[ \\t]+(?:${TAIL_NOUNS.so
 // A lower-case site word after a mapped name: "the Nason Creek campground", "Bear Lake trailhead", "Hop Brook picnic area"
 const SITE_WORDS = 'campground|campsite|camp ground|trailhead|trail head|picnic area|picnic ground|picnic site|day[- ]use area|parking area|parking lot|car park|boat ramp|boat launch|overlook|lookout|preserve|reserve|sanctuary|refuge|natural area|wildlife area|boardwalk|bridge|dam|falls|cabin|shelter|lodge|visitor cent(?:er|re)'
 const SITE_TAIL = new RegExp(`^[ \\t]+(?:${SITE_WORDS})(?![\\p{L}])`, 'u')
-const SITE_NOUN = new RegExp(`(?:${SITE_WORDS}|${['Campground', 'Trailhead', 'Preserve', 'Nature Preserve', 'Reserve', 'Nature Reserve', 'Sanctuary', 'Refuge', 'Natural Area', 'Wildlife Area', 'Wildlife Management Area', 'Conservation Area', 'State Park', 'Park', 'Overlook', 'Lookout', 'Bog', 'Fen', 'Marsh', 'Swamp', 'Trail', 'Pond', 'Lake', 'Spring', 'Springs', 'Falls', 'Meadow', 'Meadows', 'Barrens', 'Glade', 'Glades', 'Quarry', 'Farm', 'Ranch', 'Station', 'Museum', 'Airport', 'Center', 'Centre', 'University', 'College', 'NNR', 'LNR', 'SSSI', 'NWR', 'WMA', 'SNA'].map(escapeRe).join('|')})$`, 'iu')
+const SITE_NOUN = new RegExp(`(?:${SITE_WORDS}|${['Recreation Area', 'Recreation Ground', 'Day Use Area', 'Campground', 'Trailhead', 'Preserve', 'Nature Preserve', 'Reserve', 'Nature Reserve', 'Sanctuary', 'Refuge', 'Natural Area', 'Wildlife Area', 'Wildlife Management Area', 'Conservation Area', 'State Park', 'Park', 'Overlook', 'Lookout', 'Bog', 'Fen', 'Marsh', 'Swamp', 'Trail', 'Pond', 'Lake', 'Spring', 'Springs', 'Falls', 'Meadow', 'Meadows', 'Barrens', 'Glade', 'Glades', 'Quarry', 'Farm', 'Ranch', 'Station', 'Museum', 'Airport', 'Center', 'Centre', 'University', 'College', 'NNR', 'LNR', 'SSSI', 'NWR', 'WMA', 'SNA'].map(escapeRe).join('|')})$`, 'iu')
 /** The site word a name's tail ends in ("campground", "Preserve"), lower case; null when the tail is not a site word. */
 function tailSiteWord(tail: string): string | null {
   const m = tail.trim().match(SITE_NOUN)
@@ -924,6 +1004,27 @@ const OWNED_GAP = /^\s*(?:of|at)\s+(?:the\s+)?$/i
 const OWNED = /(?:^|[\s,;])(?:(?:just|right)\s+)?(?:past|by|beyond|behind|near|at|off|along|across|below|above|beside|beneath|under|around|toward|towards|over|on|up|down)\s+(?:the|a|an)\s+[\p{Ll}'’-]+(?:\s+[\p{Ll}'’-]+){0,2}\s*$/u
 const OWNED_AT = /(?:^|[\s,;])(?:(?:just|right)\s+)?(?:past|by|beyond|behind|near|off|beside|across|toward|towards)\s+(?:the|a|an)\s+[\p{Ll}'’-]+(?:\s+[\p{Ll}'’-]+){0,2}\s*$/u
 
+// A habitat a plant grows in, owned by the place only by "of": "on the shore of", "along the banks of", "in the bogs of".
+const HABITAT_OWNED = /(?:^|[\s,;])(?:on|along|at|in|around|by|beside|near|above|below|over|across)\s+(?:the|a|an)\s+(?:(?:north|south|east|west|northern|southern|eastern|western|upper|lower|wet|sandy|rocky|boggy|marshy|muddy|grassy|open)\s+)?(?:shore|shores|shoreline|edge|edges|bank|banks|margin|margins|slope|slopes|flanks|floodplain|bogs|marshes|swamps|wetlands|woods|forests|meadows|fields|dunes|barrens|pine barrens|hills|hillsides)\s*$/i
+
+// What follows a place in its clause is about the place ("…Recreation Area beach", "…parking lot in Framingham") unless it goes
+// on about the find: a verb or a participle ("…were in full bloom", "…growing in wet sand"), or "with", "among". Then only the
+// place phrase goes and the rest of the clause stays. A lower-case noun or two between the place and that word belonged to the
+// place ("the Mud Lake boardwalk, covered in…" is cut at the comma anyway; "the Mud Lake bog growing…" keeps "growing…").
+const KEEP_MARK = /^(?:is|are|was|were|has|have|had|grow|grows|grew|growing|bloom|blooms|bloomed|blooming|flower|flowers|flowered|flowering|fruiting|budding|covered|covering|carpeting|carpeted|dotted|dotting|scattered|thriving|sprouting|emerging|nesting|feeding|foraging|basking|perched|sitting|hiding|climbing|looked|looks|look|seemed|seem|still|just\s+(?:coming|starting|opening|beginning)|coming\s+up|in\s+(?:full\s+|peak\s+)?(?:bloom|flower|fruit|seed|bud)|with|among|amongst|amid|amidst|alongside\s+(?:the\s+)?\p{Ll}+(?:s|es)\b|together\s+with|next\s+to\s+(?:the\s+)?\p{Ll}+(?:s|es)\b)(?![\p{L}])/iu
+const KEEP_GAP_WORD = /^\p{Ll}[\p{Ll}'’-]*$/u
+function keepFrom(text: string, from: number, end: number, nextFlag: number): number {
+  const stop = Math.min(end, nextFlag)
+  const words = [...text.slice(from, stop).matchAll(/\S+/g)]
+  for (let k = 0; k < words.length && k <= 3; k++) {
+    const w = words[k], at = from + w.index!
+    if (KEEP_MARK.test(text.slice(at, stop))) return at - (/\s/.test(text[at - 1] ?? '') ? 1 : 0)
+    // only lower-case nouns of the place may stand between it and the kept words: a preposition starts another place phrase
+    if (!KEEP_GAP_WORD.test(w[0]) || PREP.test(w[0]) || ART.test(w[0]) || REL.test(w[0])) break
+  }
+  return end
+}
+
 function trimLead(head: string): string {
   for (let k = 0; k < 4; k++) {
     const next = head.replace(LEAD, '').replace(CONNECT, '').replace(DIST_ONLY, '')
@@ -1019,7 +1120,8 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
       head = trimDangling(head, f.why !== DIST_WHY && !/[,;—]/.test(gap) && !/\b(?:in|at|on|near|by|from|along|off|of|to|past|around|round|behind|under|beside|above|below|inside|outside|opposite|im|am|an|bei)\b/i.test(gap))
       // "by the outflow of [Mud Lake]", "past the boat launch at [Pine Ridge Campground]": a lower-case noun that belonged to the place
       // goes with it, with its preposition, so the rewrite does not leave "by the outflow" pointing at nothing
-      if (OWNED_GAP.test(gap)) { const m = head.match(/^\s*of\b/i.test(gap) ? OWNED : OWNED_AT); if (m) head = head.slice(0, m.index! + (/^[,;]/.test(m[0]) ? 0 : m[0].length - m[0].trimStart().length)) }
+      // (a habitat noun is about the plant, not the way there: "on the shore of [Lake Cochituate]" keeps "on the shore")
+      if (OWNED_GAP.test(gap)) { const m = head.match(/^\s*of\b/i.test(gap) ? OWNED : OWNED_AT); if (m && !(/^\s*of\b/i.test(gap) && HABITAT_OWNED.test(m[0]))) head = head.slice(0, m.index! + (/^[,;]/.test(m[0]) ? 0 : m[0].length - m[0].trimStart().length)) }
       // a later clause or sentence left with only a word or two ("…in the fen, parked", "Delaware. Parked") goes with the place
       let cut = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('—')), keep = 0
       for (const m of head.matchAll(/[.!?](?=\s)/g)) if (m.index! > cut && !(head[m.index!] === '.' && ABBR.test(head.slice(Math.max(0, m.index! - 8), m.index!)))) { cut = m.index!; keep = 1 }
@@ -1028,7 +1130,7 @@ export function rewrite(text: string, flags: Flag[], admin: Admin, cellId?: stri
     }
     join = linked
     if (linked) { last = f.end; continue }
-    last = f.keepAfter ? f.end : clauseEnd(text, f.end)
+    last = f.keepAfter ? f.end : keepFrom(text, f.end, clauseEnd(text, f.end), sorted[i + 1]?.start ?? text.length)
     // a state code left alone after the place (", NC") goes with it; the area is added back below
     const code = text.slice(last).match(STATE_CODE_AFTER)
     if (code) last += code[0].length
